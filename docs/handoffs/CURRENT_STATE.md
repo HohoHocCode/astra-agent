@@ -1,6 +1,6 @@
-# Trạng thái Astra · 26/12/2026
+# Trạng thái Astra · 27/12/2026
 
-**Mốc hiện tại** — Gói 1.18, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.19, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -34,15 +34,18 @@ Gói 1.18 lấy `409b5a8` làm mốc đối chiếu. Cố định bộ X và ti�
 `22886ca`, chiến lược ở `5ea8879`. Sau lần đo đầu, `6f4a161` siết việc
 ghép kết quả và tách riêng trạng thái tái hiện. Bổ sung 40 bài smoke và
 kiểm tra trên Windows tại `f82904c`.
+Gói 1.19 lấy `6e30178` làm mốc. Chốt 32 dự án Y cùng đáp án ở
+`27751d8`, tiêu chí đánh giá ở `c62538e` và mã đo ở `c9aa144`
+trước khi chạy Check. X01 và 31 module nền vẫn giữ nguyên.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 571 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 285 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test`
-  đạt đỉnh 138,39 MiB. X01 đạt đỉnh 50,25 MiB khi đánh giá.
+- 654 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 330 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test`
+  đạt đỉnh 141,99 MiB. Khi chạy `generalization-evaluate`, đỉnh là 46,64 MiB.
   Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
@@ -113,6 +116,14 @@ kiểm tra trên Windows tại `f82904c`.
   đạt 9/16, X01 đạt 11/16. Ở mức 12 lượt cả hai đạt 16/16. Hai ca cải thiện
   đều có đường gọi trực tiếp. Chỉ thử mã đã đăng ký trong thư mục tạm.
   Chưa đổi chính sách mặc định hoặc cấp quyền tự áp dụng thay đổi.
+- S286–S330 kiểm tra [khả năng khái quát](../generalization-results.md).
+  Ở mức bốn lượt, X01 tăng từ 7/16 lên 11/16 trên Check khi dùng gợi ý
+  cài sẵn. Với lịch sử tự học, Hybrid và X01 cùng đạt 12/16. Hai dự án
+  tạo được gợi ý đổi nhánh và cả bốn lần sử dụng ở hai mức đều có ích.
+  Kết luận `STRESS_ONLY`, giữ X01 trong môi trường thử nghiệm.
+  Đã chạy 1.536 lượt chính, 104 lượt che gợi ý và 18 tình huống lỗi.
+  Mã smoke và CI ở `c06a8bd`. Báo cáo ở `d332726`. Bộ nguồn ngoại tuyến
+  có 265 tệp. Đừng thay đổi tiêu chí theo kết quả của bộ Y kiểm tra.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

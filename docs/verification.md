@@ -1,4 +1,41 @@
-# Verification record — 2026-12-26
+# Verification record — 2026-12-27
+
+## Phase 1.19 · Independent evaluation of X01
+
+Local runs on Windows with CPython 3.13.1, sequential measurements and a
+200 MiB job limit. The [full results](generalization-results.md) distinguish
+fault handling from benefit on naturally learned routes.
+
+| Command | Result | Parent peak working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `scripts/measure.py test` | 654 passed in 226.569 s | 61.33 MiB | 141.99 MiB | 0 |
+| `run.py test` under a supervising job | 654 passed in 193.613 s | Unmeasured | 154.17 MiB | 0 |
+| `scripts/measure.py bench` | 330/330 scripted checks | 49.55 MiB | 129.40 MiB | 0 |
+| `scripts/measure.py generalization-overview` | 32 projects and six policies | 27.80 MiB | 18.23 MiB | 0 |
+| `scripts/measure.py generalization-preflight` | Registered sources checked | 27.68 MiB | 17.94 MiB | 0 |
+| `scripts/measure.py generalization-preview` | 1,536 scheduled | 27.80 MiB | 17.87 MiB | 0 |
+| `scripts/measure.py generalization-history` | 16 cold tasks, three route lessons | 30.07 MiB | 18.88 MiB | 0 |
+| `scripts/measure.py generalization-reliability` | 18/18 fault drills | 33.52 MiB | 21.19 MiB | 0 |
+| `scripts/measure.py generalization-ablation` | 768 primary and 64 masked | 35.37 MiB | 45.04 MiB | 0 |
+| `scripts/measure.py generalization-evaluate` | 1,536 primary and 104 masked | 36.62 MiB | 46.64 MiB | 0 |
+
+The 83 added tests cover the split, learning provenance, single-edge
+policies, independent grading, decision thresholds and failure handling.
+The Markdown report independently reran the full grid and returned
+STRESS_ONLY. The candidate remained experimental.
+
+The first X regression run stopped when a shared grader file changed
+during execution. That run was discarded. Repeating with stable sources
+and then with the strengthened read audit reproduced the earlier 512
+primary investigations, 72 masks, four gains and zero losses. The Y
+audit rejects mismatched hint targets, incomplete live evidence and
+invalid masked timings.
+
+The remaining checks included retrieval, planning, experience, storage,
+lifecycle, self-analysis, agent and protocol demos, session resume across
+processes, checkout repair and rollback. Ten runtime cycles left zero
+workers. Live launch remained blocked on available RAM. The check suite
+did not require a live backend or an external dataset.
 
 ## Phase 1.18 · Testing a proposed improvement
 

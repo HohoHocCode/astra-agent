@@ -10,6 +10,43 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Does a fix help when the agent learns its own lessons?
+
+Astra learned to revisit a better starting point after a failed search.
+A proposed guard called X01 checks two direct edges before trusting a
+remembered route. On 16 new check projects at four tool calls, its value
+depended on where the route came from.
+
+| Source of route advice | Stateless | Adaptive Hybrid | Hybrid with X01 |
+| --- | ---: | ---: | ---: |
+| Deliberately seeded history | 10/16 | 7/16 | **11/16** |
+| History learned from a cold run | 10/16 | **12/16** | **12/16** |
+
+**Decision · Keep X01 experimental.** Only two check projects produced
+route lessons, and both suggestions helped at both budgets. The guard
+never intervened on learned history. Two simpler policies also matched
+its accuracy on these synthetic examples.
+
+```mermaid
+flowchart LR
+    A[32 synthetic projects] --> B[Seeded routes]
+    A --> C[Cold planner runs]
+    B --> D[Six policies at two budgets]
+    C --> D
+    D --> E[Verify current evidence]
+    E --> F[Compare paired outcomes]
+    F --> G[Human review]
+```
+
+```powershell
+py -3.13 -I -B -S run.py generalization preview
+py -3.13 -I -B -S run.py generalization report --format markdown
+```
+
+Read the [full results](docs/generalization-results.md), [study design](docs/generalization-benchmark.md),
+[one-edge comparison](docs/ablation-study.md) and [reproduction guide](docs/generalization.md).
+The report runs 1,536 primary investigations plus separate controls.
+
 ### Can Astra test its own suggestion?
 
 With four tool calls, following a misleading hint can leave too little
@@ -347,7 +384,10 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 285 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 330 scripted checks with per-case outcomes and `"model_score": null` |
+| `generalization overview`, `preflight`, `preview` | Study design, prerequisites and planned schedule |
+| `generalization history`, `ablation` | Observe learning and compare all six policies on development projects |
+| `generalization evaluate`, `reliability`, `report` | Complete grid, 18 fault drills or a freshly computed report |
 | `sandbox list`, `preflight`, `preview` | Registered policies, evidence and source checks, planned run counts |
 | `sandbox run`, `evaluate` | Reproduction on three origins and separate comparison on 32 fresh projects |
 | `sandbox recovery`, `report` | Controlled failures and a freshly computed JSON or Markdown evaluation |
@@ -440,7 +480,7 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [571 tests passed](docs/verification.md)
+On the development machine, [654 tests passed](docs/verification.md)
 within a 200 MiB Windows job limit. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -449,6 +489,8 @@ separate model and coding benchmarks.
 
 | Component | Responsibility |
 | --- | --- |
+| [Transfer evaluation](src/astra/generalization_runner.py) | Run controlled and learned histories in opposite execution orders |
+| [Transfer decision](src/astra/generalization_decision.py) | Require learned gains across independent check families |
 | [Experiment runner](src/astra/sandbox_runner.py) | Schedule paired trials, check both partitions and require rollback |
 | [Host grader](src/astra/sandbox_grader.py) | Cross-check reads, evidence and current call sites before scoring |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
