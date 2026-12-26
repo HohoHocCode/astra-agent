@@ -26,11 +26,12 @@ run `run.py coding-multi recovery`. Its first verification must show
 
 The parent records intended replacements before each install so an interruption
 immediately after a replace can still be compensated. An unchanged entry needs
-no restore. Cleanup runs even when restoring a file fails. The temporary tree
-is discarded on normal context exit, including files used to simulate an
-external change. There is no recovery service, disk journal, or persistence for
-user work. An abrupt exit of the parent can leave temporary data behind.
+no restore. The direct registry cases discard their temporary fixtures.
+The scripted checkout persists intent and snapshots in `runtime/recovery/`.
+After an interrupted parent, use `run.py recovery status` and inspect the
+transaction identifier. Follow [manual recovery](offline-recovery.md) in
+the original source tree. A source kit omits outstanding transactions.
 
 Treat `rollback_incomplete` as a failed run. Do not continue applying edits
-to that fixture. Keep only the fixed error code and task identifier for
-diagnosis. Never use the checkout runner against a real working tree.
+to that fixture. Leave any blocked transaction intact and share only the
+error code and task identifier. Never target a real working tree.

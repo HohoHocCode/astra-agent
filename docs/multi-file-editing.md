@@ -75,6 +75,11 @@ order, request peak and memory observations. `files_read` counts explicit
 excludes approval IDs and transport credentials. Reported rollbacks happen
 before teardown. Even a successful demo discards its edits on exit.
 
+Scripted edits record a snapshot and each install intent before replacing
+files. If the parent exits abruptly, inspect `run.py recovery status`.
+The [recovery guide](offline-recovery.md) covers explicit rollback in a new
+process. It cannot continue an interrupted agent turn.
+
 ## Limits
 
 The manifest allows at most eight Python files, 32 KiB per file and 256 KiB

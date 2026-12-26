@@ -1,5 +1,37 @@
 # Verification record — 2026-12-26
 
+## Phase 1.10 · Source recovery and interrupted rollback
+
+Local measurements on Windows with CPython 3.13.1 and Git for Windows.
+Each row is a separate run. The two measured jobs had a 200 MiB commit limit.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 149 passed in 97.693 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 149 passed in 101.510 s | 47.14 MiB | 128.48 MiB | 0 |
+| `scripts/measure.py bench` | 55/55 scripted checks | 42.73 MiB | 124.37 MiB | 0 |
+
+- `doctor offline` reported `READY`. The separate inference diagnostic
+  still blocked live launch. The scripted agent, JSON/SSE demo, session
+  resume (two restored steps and three new ones), calculator, supervisor,
+  project inspection and all three multi-file paths passed. Ten runtime
+  cycles left zero workers.
+- S55 restored 74 files and checked four workflows with local imports in
+  the standalone process. Negative controls included a damaged archive,
+  missing entries, a future schema, an occupied destination and a damaged
+  journal. The package cases use a test revision. A separate manual
+  `offline drill` with edited documentation stopped at `uncommitted_source`.
+- `recovery demo` observed process exits 61 after two changes and 62 after
+  one undo. A new process wrote the remaining file. Another invocation
+  wrote zero files. The final status check was `CLEAN`.
+
+The [Windows workflow](../.github/workflows/cpu.yml) also builds and verifies
+the checked-out commit and compares two fresh builds before restoring one.
+See [the workflow runs](https://github.com/HohoHocCode/astra-agent/actions/workflows/cpu.yml)
+for per-commit results. [Network observations](reproducibility.md) are limited
+to the instrumented Python probes. No physical power interruption, clean OS
+installation, model quality or external benchmark was measured.
+
 ## Phase 1.9 · Checkout group edits
 
 Measured locally on Windows with CPython 3.13.1. Each row is a separate

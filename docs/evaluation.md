@@ -54,6 +54,26 @@ dispatches. See the [runtime contract](runtime.md).
 | S38 | Lose the worker | Observe exit 17 after application and verify reverse rollback |
 | S39 | Try a new plan | Confirm recovery, distinct diffs and 13 successful checks |
 | S40 | Complete checkout task | Verify analysis, all three edits, fresh results and final bytes in 19 turns |
+| S41 | Check local prerequisites | Require CPU readiness with live launch still blocked |
+| S42 | Inspect the source list | Match approved files exactly and exclude runtime state |
+| S43 | Reverse input order | Obtain identical archive bytes and checksum reference |
+| S44 | Damage archive bytes | Reject the mismatched manifest |
+| S45 | Omit entries | Reject the incomplete inventory |
+| S46 | Change the package format | Reject an unsupported schema |
+| S47 | Restore into a fresh directory | Match the source bytes and exercise local imports |
+| S48 | Restore over an existing directory | Refuse and leave the marker untouched |
+| S49 | Exercise the guarded probes | Require local imports and zero external events in scope |
+| S50 | Override the Git check | Classify the simulated missing prerequisite as degraded |
+| S51 | Exit after two writes | Detect one outstanding transaction with two changes |
+| S52 | Restore in a fresh process | Reverse both changes and compare with the snapshot |
+| S53 | Truncate the journal | Block recovery and preserve all evidence |
+| S54 | Interrupt rollback too | Resume the remaining write and verify zero repeated writes |
+| S55 | Start the standalone helper | Check a new tree, correct import origins and all four probes |
+
+S41–S55 report `null` for agent steps, tool calls and request size. The
+package fixtures use a synthetic revision. The separate `offline drill`
+checks the actual commit. See [reproducibility](reproducibility.md) for
+the scope of network observations and prerequisites.
 
 S32, S33, S35 and S38–S40 use a separate scripted worker. The other checkout
 cases call the registry directly. The latter measure tool calls and have no

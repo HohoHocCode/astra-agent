@@ -62,7 +62,19 @@ It indexes Python definitions, references and reverse import edges. The
 parent checks the objective, required files, suite list and proposed templates.
 A one-use group preview precedes staged replacements and isolated checks.
 The parent owns rollback, including when the Windows worker exits mid-task.
-See [ADR-003](decisions/0003-multi-file-changes.md).
+See [ADR-003](decisions/0003-multi-file-changes.md). Scripted checkout edits
+also record an intended prefix and snapshots in `runtime/recovery/` before
+replacement. A new process can undo known changes without replaying a write
+or resuming the agent. See [ADR-004](decisions/0004-offline-recovery.md).
+
+### Offline recovery
+
+The [packager](../src/astra/offline_package.py) verifies reviewed source
+bytes against Git and writes under `artifacts/offline/`. The independent
+[restore helper](../scripts/restore_astra.py) checks the inventory and
+creates a new tree next to the kit. It invokes fresh interpreters there.
+Sessions, interrupted transactions, Git history and installed dependencies
+stay outside the [kit](reproducibility.md).
 
 ### Supervisor simulation
 

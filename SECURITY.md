@@ -86,12 +86,16 @@ selected contents. The fixed child runs matching package literals and
 independent tests. The agent cannot replace the grader, create files or
 supply Python source. Keep the temporary directory private.
 
-Rollback is compensating and in memory. Individual replacements can be
-observed before the whole group is complete. If restoration cannot be
-verified, the run fails. A foreign edit is never intentionally overwritten
-during rollback. The disposable directory is removed during final cleanup.
-There is no power-loss recovery or protection against a hostile concurrent
-writer. See [failure handling](docs/failure-recovery.md).
+Individual replacements can be observed before the whole group is complete.
+The scripted checkout uses a local rollback journal and snapshots. Recovery
+checks fixed template bytes and refuses unexpected contents. Preserve a
+blocked record. These checks do not guarantee recovery after power loss or
+protect against a hostile concurrent writer. See [failure handling](docs/failure-recovery.md).
+
+Trust the source and compare the helper and checksum-list hashes against an
+independent reference before running an [offline restore](docs/offline-recovery.md).
+Checksums alone cannot authenticate a modified kit. The probe's Python audit
+hook covers selected socket events. It provides no operating-system isolation.
 
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic

@@ -2,7 +2,7 @@
 
 **Review date 2026-12-26.** This is a documentation review. No dataset, image,
 model or evaluation environment was installed or run. The [CPU suite](evaluation.md)
-covers contracts. Its 40 cases carry no weight in the scores below.
+covers contracts. Its 55 cases carry no weight in the scores below.
 
 ## Decision
 

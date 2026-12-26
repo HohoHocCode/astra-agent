@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.9 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bản 1.10 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -157,21 +157,38 @@ Lệnh `recovery` thử lại bằng kế hoạch mới sau khi hoàn tác. Đ�
 Mỗi lệnh tạo thư mục tạm riêng và xóa khi kết thúc. Chỉ worker theo kịch bản
 được chọn phương án sửa đã duyệt. Không truyền đường dẫn repo cá nhân.
 Nếu gặp `rollback_incomplete`, phiên đã thất bại và không được thử ghi tiếp.
-Nhật ký hoàn tác nằm trong RAM nên chưa phục hồi được khi mất điện hay
-tiến trình cha bị tắt đột ngột. Xem [quy trình sửa](multi-file-editing.md)
-và [xử lý lỗi](failure-recovery.md).
+Nếu tiến trình cha dừng đột ngột, kiểm tra trạng thái hoàn tác của dự án mẫu
+bằng `run.py recovery status`. Giữ nguyên dữ liệu nếu thấy `RECOVERY_BLOCKED`.
+Xem [quy trình sửa](multi-file-editing.md) và [xử lý lỗi](failure-recovery.md).
 
-## Chạy 40 bài smoke trên CPU
+## Chuẩn bị bản khôi phục offline
+
+```powershell
+py -3.13 -I -B -S run.py doctor offline
+py -3.13 -I -B -S run.py offline build
+py -3.13 -I -B -S run.py offline verify
+py -3.13 -I -B -S run.py offline drill
+py -3.13 -I -B -S run.py recovery demo
+```
+
+Lệnh `build` lưu bộ mã nguồn theo commit trong `artifacts/offline/`.
+Lưu riêng hai mã đối chiếu theo [hướng dẫn khôi phục](recovery-guide-vi.md).
+Lệnh `drill` tạo hai bản tạm để so sánh và thử chạy sau khôi phục. Lệnh
+`recovery demo` kiểm tra việc hoàn tác khi tiến trình bị ngắt hai lần.
+Máy đích vẫn cần Python 3.13 và cần Git để chạy đủ các luồng.
+
+## Chạy 55 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 40 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 55 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
-phân tích dự án, sửa nhiều file và hoàn tác. Xem `statuses`
+phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
+đóng gói, khôi phục và xử lý gián đoạn. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

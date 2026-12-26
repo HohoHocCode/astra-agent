@@ -2,8 +2,13 @@
 
 The supervisor owns a single scripted Python worker in a Windows logon session.
 The default in-process mock and the signal-only supervisor remain available.
-The CLI accepts four operations and exposes no executable, URL, model, workspace
+The runtime subcommand accepts four operations and exposes no executable, URL, model, workspace
 or command arguments. No live engine can start through this path.
+
+The [offline diagnostic](offline-recovery.md) can start a short-lived worker
+to check loopback operation. Agent checkout writes use a separate recovery
+lease and local journal. Worker cleanup never grants permission to replay
+an interrupted write. See [recovery limits](reproducibility.md).
 
 | State | Required evidence | Failure handling |
 | --- | --- | --- |

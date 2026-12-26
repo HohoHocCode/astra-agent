@@ -10,6 +10,26 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Recover the CPU tools after losing a checkout
+
+Astra can build a small offline source kit from a trusted commit. Its standalone
+helper restores the files to a new directory, checks import locations and
+runs four scripted workflows with Python 3.13 and Git for Windows. The drill
+builds twice and checks byte equality. No model download or hosted API is required.
+
+```powershell
+py -3.13 -I -B -S run.py doctor offline
+py -3.13 -I -B -S run.py offline drill
+py -3.13 -I -B -S run.py recovery demo
+```
+
+The last command interrupts two child processes, once during a three-file edit
+and once during rollback. A fresh process must finish restoring the checkout.
+Another restore must write zero files. For a **retained** kit, follow the
+[backup and restore guide](docs/offline-recovery.md) or
+[hướng dẫn khôi phục](docs/recovery-guide-vi.md). See the
+[reproducibility and network limits](docs/reproducibility.md).
+
 ### Repair a checkout across three files
 
 The sample checkout charges for one item regardless of quantity. A scripted
@@ -126,7 +146,7 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 40 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 55 scripted checks with per-case outcomes and `"model_score": null` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
@@ -146,8 +166,8 @@ three new steps and a verified answer. In a new terminal, use an ID printed by
 `session list` in place of `$saved.session_id`.
 
 Checkpoints are local, reusable snapshots under the ignored `sessions/` directory.
-Only this synthetic scenario supports disk persistence. The runner never saves
-HTTP authorization or model reasoning.
+Only this synthetic scenario supports session resume. Interrupted checkout edits
+have a separate rollback journal. Neither stores HTTP authorization or model reasoning.
 
 ## Why validate the whole stream?
 
@@ -193,8 +213,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [129 tests passed](docs/verification.md) with a
-Python peak working set of 36.40 MiB and peak job commit of 95.21 MiB including
+On the development machine, [149 tests passed](docs/verification.md) with a
+Python peak working set of 47.14 MiB and peak job commit of 128.48 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -206,6 +226,8 @@ separate model and coding benchmarks.
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
 | [Project analysis](src/astra/project_analysis.py) | Static definitions, calls, imports and transitive impact |
 | [Group edits](src/astra/change_manager.py) · [Checkout cases](src/astra/multi_coding.py) | Plan validation, staged writes, fresh tests and reverse rollback |
+| [Source kit](src/astra/offline_package.py) · [Standalone restore](scripts/restore_astra.py) | Pinned inventory, reproducible ZIP, clean restore and probes |
+| [Journal](src/astra/recovery_journal.py) · [Interruption drill](src/astra/recovery_drill.py) | Durable edit intent, snapshot checks and repeatable rollback |
 | [Editing](src/astra/editing.py) · [Coding scenario](src/astra/coding.py) | One-file patches, isolated test process, rollback and verification |
 | [Supervisor simulation](src/astra/supervisor.py) | Synthetic resource gates, readiness, ownership checks and cleanup |
 | [Process backend](src/astra/process_backend.py) · [Windows job](src/astra/winjob.py) | Containment, bounded startup, listener ownership and verified teardown |

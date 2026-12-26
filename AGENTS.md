@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.9, including a disposable checkout.
+The current implementation is Phase 1.10, including CPU source recovery.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -15,6 +15,9 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   shell access, mutable checkpoints, write replay and cache reuse.
 - Check project inspect and coding-multi demo, rollback and recovery after
   changes to the checkout workflow. Verify S26–S40 alongside existing cases.
+- Check doctor offline, recovery status/demo and S41–S55. Keep the source
+  inventory explicit. After committing package inputs, run offline build,
+  verify and drill. Keep kits, references and recovery records local.
 - Distinguish synthetic fixtures, real model behavior and external benchmark results.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
