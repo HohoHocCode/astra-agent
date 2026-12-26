@@ -282,6 +282,28 @@ the target. The index provides no new ledger entries. Every accepted chain
 still requires verified definitions and links from the surviving evidence.
 The [grader](recovery-metrics.md) uses independent labels after execution.
 
+### Transferring the same retry rule to fresh projects
+
+Phase 1.21 keeps the 1.20 worker and strategies fixed. The
+[G workflow](recovery-generalization.md) varies the projects and measures
+how often R01 has an opportunity to intervene, which decisions change and
+which outcomes follow. The [registry](../src/astra/recovery_transfer_registry.py)
+checks the pinned implementation before a trial. The worker receives a project
+name, source map, query and order. The host retains the project ID, family,
+split and answer key. Each run starts with fresh search state.
+
+The host matches the returned packet to its input, arm and call cap. It checks
+the surviving evidence and reconstructs the bounded index signal before
+attributing an outcome to a retry. A route visible in the source graph may
+still exceed the remaining budget. A successful paired control provides
+stronger evidence that a failure was avoidable at the same cap.
+
+The [benchmark](recovery-transfer-benchmark.md) separates the mixed workload
+from stress cases designed around specific limits of the rule. The
+[methodology](recovery-transfer-methodology.md) defines which comparisons
+support transfer. The [results](recovery-transfer-results.md) inform human
+review. The study cannot change the default planner or write private memory.
+
 ## Target live architecture
 
 ```text

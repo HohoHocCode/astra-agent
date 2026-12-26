@@ -10,6 +10,35 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Does a better retry rule transfer to new code?
+
+R01 helped five projects in the [initial recovery study](docs/recovery-results.md).
+We froze the rule and tested it on 48 new synthetic Python projects.
+Two groups served different purposes. Mixed included straightforward
+tasks and refusals. Stress concentrated on known weaknesses.
+
+| Held-out projects at 12 calls | Adaptive | Shallow | Budget | Index control | R01 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mixed | 19/24 | 20/24 | 20/24 | 19/24 | **21/24** |
+| Stress | 2/8 | 0/8 | 0/8 | 2/8 | **2/8** |
+
+**Limited transfer.** R01 gained two Mixed projects. The predeclared
+threshold was three. Across three budgets the rule changed three Mixed
+decisions and helped on all three. It never switched on Stress, even
+though 14 project and budget pairs met the conditions for a probe.
+The default planner stays unchanged.
+
+```powershell
+py -3.13 -I -B -S run.py recovery-transfer preview
+py -3.13 -I -B -S run.py recovery-transfer compare
+```
+
+The comparison uses Dev only. The [full study](docs/recovery-transfer-results.md)
+reports 1,440 timed trials and 144 baseline replays. Explore the
+[failure analysis](docs/recovery-transfer-failure-analysis.md),
+[decision criteria](docs/recovery-transfer-methodology.md) and
+[reproduction guide](docs/recovery-generalization.md).
+
 ### Can a search fail with seven tool calls left?
 
 Yes. In the example below, the first function has two dead-end children.
@@ -422,7 +451,10 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 380 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 430 scripted checks with per-case outcomes and `"model_score": null` |
+| `recovery-transfer overview`, `preflight`, `preview` | Inspect the G registry, source pins and planned batches |
+| `recovery-transfer coverage`, `compare`, `failures` | Run the Dev grid and inspect interventions, comparisons or missed solutions |
+| `recovery-transfer reliability`, `evaluate`, `report` | Exercise 24 failure guards or rerun the full study in JSON or Markdown |
 | `search-recovery overview`, `preflight` | Registered budgets and local prerequisites |
 | `search-recovery diagnose`, `frontier`, `simulate` | Examine a Dev failure, alternatives and costs with `--task Z01` |
 | `search-recovery compare`, `reliability` | Run Dev or twenty separate fault drills |
@@ -522,7 +554,7 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [744 tests passed](docs/verification.md)
+On the development machine, [834 tests passed](docs/verification.md)
 within a 200 MiB Windows job limit. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -531,6 +563,9 @@ separate model and coding benchmarks.
 
 | Component | Responsibility |
 | --- | --- |
+| [G runner](src/astra/recovery_transfer_runner.py) · [Oracle audit](src/astra/recovery_transfer_grader.py) | Verify paths, frozen inputs and probes for two separate cohorts |
+| [Coverage](src/astra/recovery_transfer_coverage.py) · [Failure attribution](src/astra/recovery_transfer_failures.py) | Distinguish observed route properties from demonstrated recoveries |
+| [Transfer gates](src/astra/recovery_transfer_decision.py) | Compare paired wins against both simpler rules and enforce preservation |
 | [Frontier](src/astra/search_frontier.py) · [Projection](src/astra/recovery_feasibility.py) | Find alternatives and check the cost of changing a branch |
 | [Strategies](src/astra/recovery_strategies.py) · [Worker](src/astra/recovery_worker.py) | Isolate the policy and verify Adaptive against the original planner |
 | [Recovery evaluation](src/astra/recovery_evaluation.py) · [Decision](src/astra/recovery_decision.py) | Pair five strategies, audit evidence and veto regressions |

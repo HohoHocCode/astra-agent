@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.20, including the Z recovery experiment.
+The current implementation is Phase 1.21, including the G recovery transfer study.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -71,6 +71,18 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   drills separate. Preserve the read-only evidence boundary, the bounded
   index probe, the Adaptive control and the gates in docs/recovery-metrics.md.
   Keep planner defaults unchanged and leave adoption to human review.
+- Check S381–S430 and run the recovery-transfer commands in docs/START_VI.md
+  sequentially. Preserve the frozen 1.20 worker, strategies and Adaptive control.
+  Each of coverage, compare and failures runs 480 Dev trials and 48 parity
+  replays. Keep the 24 fault drills separate. Freeze G inputs, labels, policies,
+  measurement code and scoring after Dev checks. Never tune on G Check.
+  Use evaluate and report only for approved full evaluations. Each starts
+  1,440 timed trials and 144 parity replays. Report Mixed Check and Stress
+  Check separately. Keep planner defaults unchanged and adoption manual.
+  Follow the [workflow](docs/recovery-generalization.md),
+  [design](docs/recovery-transfer-benchmark.md) and
+  [methodology](docs/recovery-transfer-methodology.md). Record measured
+  outcomes in the [results](docs/recovery-transfer-results.md).
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

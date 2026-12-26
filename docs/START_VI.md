@@ -1,5 +1,10 @@
 # Chạy Astra trên Windows
 
+Bản 1.21 kiểm tra xem quy tắc chọn lại nhánh R01 có giúp Astra tìm
+đường gọi hàm trong 48 dự án Python mẫu mới hay không. Dùng nhóm lệnh
+`recovery-transfer` để xem thiết kế bộ G, đo trên tập phát triển và
+kiểm tra cách xử lý lỗi. Xem [quy trình bộ G](recovery-generalization.md).
+
 Bản 1.20 thử cách chọn lại nhánh khi Astra lần theo lời gọi hàm và
 gặp ngõ cụt. Bộ Z gồm 32 dự án Python mẫu. Bạn có thể xem từng quyết
 định trên một ví dụ hoặc so sánh năm chiến lược với cùng giới hạn lượt
@@ -528,14 +533,62 @@ Trong 15 ca đúng có 13 đường gọi đã xác minh và hai lần từ ch�
 Ở mức bốn lượt, cả hai chỉ từ chối đúng một ca. Xem [kết quả và chi phí](recovery-results.md).
 Đây là dữ liệu mẫu chạy trên CPU. R01 vẫn là chính sách thử nghiệm.
 
-## Chạy 380 bài smoke trên CPU
+## Kiểm tra R01 trên bộ G của bản 1.21
+
+Mở PowerShell ở thư mục chứa `run.py` và chạy lần lượt. Xem cấu hình
+bằng `overview`, kiểm tra điều kiện chạy bằng `preflight`, rồi dùng
+`preview` để xem lịch đo. Nếu kiểm tra điều kiện chạy thất bại, dừng
+và xử lý lỗi trước khi đo.
+
+```powershell
+py -3.13 -I -B -S run.py recovery-transfer overview
+py -3.13 -I -B -S run.py recovery-transfer preflight
+py -3.13 -I -B -S run.py recovery-transfer preview
+```
+
+Trên 16 dự án Dev, dùng `coverage` để xem khi nào R01 có thể can thiệp,
+`compare` để so sánh năm chiến lược và `failures` để tìm hiểu các ca
+chưa giải được. **Mỗi lệnh đo lại 480 lượt trên Dev** và chạy thêm 48
+lượt đối chiếu với Adaptive gốc. Lệnh `reliability` kiểm tra riêng 24
+tình huống lỗi. Kiểm tra cả `rollback_verified` và `cleanup_verified`.
+
+```powershell
+py -3.13 -I -B -S run.py recovery-transfer coverage
+py -3.13 -I -B -S run.py recovery-transfer compare
+py -3.13 -I -B -S run.py recovery-transfer failures
+py -3.13 -I -B -S run.py recovery-transfer reliability
+```
+
+Chỉ dùng hai lệnh sau khi đã chốt dữ liệu, đáp án, chiến lược, mã đo và
+tiêu chí sau bước Dev, đồng thời được duyệt đánh giá cả tập Check.
+**Mỗi lệnh chạy lại toàn bộ 1.440 lượt đo và 144 lượt đối chiếu.**
+Nếu chỉ cần báo cáo Markdown, dùng riêng lệnh `report`.
+
+```powershell
+py -3.13 -I -B -S run.py recovery-transfer evaluate
+py -3.13 -I -B -S run.py recovery-transfer report --format markdown
+```
+
+Đọc riêng 24 dự án Mixed Check và 8 dự án Stress Check. Mỗi dự án
+được chấm một lần cho từng chiến lược ở từng mức 4, 6 và 12 lượt gọi.
+Cả hai thứ tự chạy đều dùng để đo thời gian. Không dùng Check để tinh
+chỉnh. Xem [thiết kế bộ G](recovery-transfer-benchmark.md),
+[cách chấm](recovery-transfer-methodology.md) và
+[kết quả đánh giá](recovery-transfer-results.md).
+
+Ở mức 12 lượt, R01 đạt 21/24 trên Mixed Check. Adaptive đạt 19/24.
+Hai ca tăng thêm vẫn thấp hơn ngưỡng ba ca đã chốt. Trên Stress Check,
+cả hai đạt 2/8. Kết luận `LIMITED_GENERALIZATION`. Xem thêm
+[phân tích nguyên nhân](recovery-transfer-failure-analysis.md).
+
+## Chạy 430 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 380 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 430 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -551,6 +604,9 @@ thí nghiệm trên bản sao tạm, đối chứng và hoàn tác. S286–S330 
 hai kiểu lịch sử, các phương án so sánh và cách chấm trên dữ liệu Dev
 cùng các trường hợp mô phỏng. S331–S380 kiểm tra lý do dừng, lựa chọn
 khi gặp ngõ cụt, giới hạn thử lại, bằng chứng và cách chấm bộ Z.
+S381–S430 gồm 50 bài mới kiểm tra bộ G trên dữ liệu Dev và các tình
+huống mô phỏng. Để chạy riêng bài đầu, dùng
+`py -3.13 -I -B -S run.py bench --task S381`.
 Xem `statuses` của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

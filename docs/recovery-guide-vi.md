@@ -77,6 +77,34 @@ Chỉ dùng `evaluate` hoặc `report` khi đã chốt đầu vào và tiêu ch�
 thời có phê duyệt đánh giá cả 32 dự án. Mỗi lệnh bắt đầu lại 960 lượt đo.
 Xem [hướng dẫn chạy](START_VI.md) và [phạm vi đánh giá](recovery-benchmark.md).
 
+Với bộ 1.21 đã khôi phục, mở PowerShell trong thư mục mới và kiểm tra
+cấu hình bộ G. Nếu `preflight` báo lỗi, dừng và kiểm tra lại gói nguồn.
+Khi đủ điều kiện, xem lịch đo rồi diễn tập xử lý lỗi.
+
+```powershell
+py -3.13 -I -B -S run.py recovery-transfer overview
+py -3.13 -I -B -S run.py recovery-transfer preflight
+py -3.13 -I -B -S run.py recovery-transfer preview
+py -3.13 -I -B -S run.py recovery-transfer reliability
+```
+
+Kiểm tra `drills` và `passed` cùng bằng 24, cả `rollback_verified` và
+`cleanup_verified` đều bằng `true`. Có thể chạy riêng bài smoke đầu
+của bộ G bằng `py -3.13 -I -B -S run.py bench --task S381`.
+
+Nếu lần đo bị gián đoạn, giữ riêng phần dở dang. Chọn lệnh cần chạy lại
+theo [hướng dẫn](START_VI.md). Mỗi lệnh `coverage`, `compare` và
+`failures` bắt đầu lại 480 lượt đo trên Dev và 48 lượt đối chiếu.
+Mỗi lệnh `evaluate` và `report --format markdown` bắt đầu lại toàn bộ
+1.440 lượt đo và 144 lượt đối chiếu. Chỉ chạy toàn bộ khi đã chốt dữ
+liệu, đáp án, chiến lược, mã đo và tiêu chí sau bước Dev, đồng thời
+được duyệt dùng Check. Không tinh chỉnh theo Check.
+
+Xem [quy trình bộ G](recovery-generalization.md),
+[thiết kế dữ liệu](recovery-transfer-benchmark.md),
+[cách chấm](recovery-transfer-methodology.md) và
+[kết quả đánh giá](recovery-transfer-results.md).
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

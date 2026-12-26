@@ -2,7 +2,7 @@
 
 ## Reproducible CPU smoke suite
 
-Run `py -3.13 -I -B -S run.py bench` for all 380 cases, or add `--task S03` to run one case.
+Run `py -3.13 -I -B -S run.py bench` for all 430 cases, or add `--task S03` to run one case.
 The command exits nonzero on a failed check. The JSON report includes all attempted
 tasks, observed statuses and elapsed time. Each agent case gets a fresh registry
 and loopback session. Its peak request size is measured in UTF-8 bytes. The four
@@ -121,6 +121,23 @@ dispatches. See the [runtime contract](runtime.md).
 | S246–S285 | Sandbox | Registered experiments, matched controls, grading, rollback and cleanup |
 | S286–S330 | Generalization | Y registration, history isolation, ablations, scoring and preservation checks |
 | S331–S380 | Search recovery | Diagnose dead ends, compare retries, respect budgets and audit evidence and scoring |
+| S381–S430 | Recovery transfer | Check G registration, paired measurements, coverage, failure attribution and scoring on Dev and synthetic cases |
+
+Phase 1.21 adds 50 smoke cases. The [G benchmark](recovery-transfer-benchmark.md)
+pairs five frozen strategies at 4, 6 and 12 calls on 48 fresh projects.
+The [workflow](recovery-generalization.md) keeps smoke checks and 24 fault
+drills separate from the timed trials. Each of `recovery-transfer coverage`,
+`compare` and `failures` independently runs 480 timed Dev trials plus 48
+parity replays on 16 projects.
+
+Freeze the inputs, labels, policies, measurement code and
+[scoring rules](recovery-transfer-methodology.md) before an approved full
+evaluation. Never tune on G Check. Each of `recovery-transfer evaluate` and
+`recovery-transfer report --format markdown` starts a fresh grid of 1,440
+timed trials plus 144 parity replays. Score each project, cap and arm once.
+Use both orders for timing. Report 24 Mixed Check projects separately from
+eight Stress Check projects. Assess transfer using the registered comparisons
+and [measured outcomes](recovery-transfer-results.md).
 
 The [Z benchmark](recovery-benchmark.md) pairs five arms on 32 synthetic
 projects at caps of 4, 6 and 12 calls. Two execution orders produce 960 timed
