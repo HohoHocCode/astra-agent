@@ -20,7 +20,17 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S330")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S380")
+    study = commands.add_parser("search-recovery").add_subparsers(
+        dest="operation", required=True)
+    for op in ("overview", "preflight", "diagnose", "frontier", "simulate", "compare",
+               "evaluate", "reliability", "report"):
+        view = study.add_parser(op)
+        if op in ("diagnose", "frontier", "simulate"):
+            view.add_argument("--task", required=True, metavar="DEV_ID")
+            view.add_argument("--calls", type=int, choices=(4, 6, 12), default=12)
+        if op == "report":
+            view.add_argument("--format", choices=("json", "markdown"), default="json")
     generalization = commands.add_parser("generalization").add_subparsers(
         dest="operation", required=True)
     for op in ("overview", "preflight", "preview", "history", "ablation", "evaluate",
@@ -130,6 +140,18 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
+        if args.action == "search-recovery":
+            try:
+                from astra.recovery_report import dispatch, markdown
+                report = dispatch(args.operation, getattr(args, "task", None),
+                                  getattr(args, "calls", 12))
+            except (AstraError, OSError, ImportError) as error:
+                print(json.dumps(dict(verified=False, verdict="INVALID_EXPERIMENT",
+                                      reason=getattr(error, "code", "recovery_unavailable"))))
+                return 1
+            print(markdown(report) if getattr(args, "format", "json") == "markdown"
+                  else json.dumps(report, indent=2))
+            return 0 if report["verified"] else 1
         if args.action == "generalization":
             try:
                 from astra.generalization_runner import dispatch, markdown
