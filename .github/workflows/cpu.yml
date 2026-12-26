@@ -127,13 +127,30 @@ jobs:
           if (!$m.verified -or !$m.meets_targets -or !$m.safe -or $m.comparisons -ne 384 -or $m.model_loaded -or $m.default -ne 'off') { throw 'Memory checks failed' }
           $m.summary.warm.'12'.general | ConvertTo-Json -Compress
           if (Test-Path local/memory) { throw 'Evaluation used owner storage' }
-      - name: Verify 125 scripted smoke cases
+      - name: Compare route recall, size preflight and session costs
+        shell: pwsh
+        run: |
+          foreach ($kind in 'experience','compare','workload') {
+            $records = python -I -B -S scripts/measure.py $kind 2>&1
+            if ($LASTEXITCODE -ne 0) { throw "$kind measurement failed" }
+            $records | Where-Object { $_ -match 'job_peak_mib.*parent_peak' }
+            $result = (($records | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+            $expected = @{experience=640;compare=400;workload=1600}
+            if (!$result.verified -or !$result.safe -or $result.model_loaded -or $result.comparisons -ne $expected[$kind]) { throw "$kind evidence missing" }
+            if ($kind -eq 'experience') {
+              if (!$result.meets_targets -or $result.control_lookups -ne 0 -or $result.invalid_uses -ne 0 -or $result.false_completions -ne 0) { throw 'Selector regression' }
+              $result.routes.check.methods.hybrid | ConvertTo-Json -Compress
+            }
+            if (Test-Path local/memory) { throw 'Unexpected owner store' }
+          }
+      - name: Verify 150 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 125 -or $report.passed -ne 125 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 150 -or $report.passed -ne 150 -or $report.model_loaded) { throw 'Smoke failure' }
+          if (!$report.tasks[133].candidate_reordered -or !$report.tasks[133].size_applied -or $report.tasks[136].lookups -ne 0 -or $report.tasks[149].calls -ne 4) { throw 'Hybrid checks failed' }
           if ($report.tasks[123].outcome -ne 'cross_process' -or $report.tasks[124].before -ne 6 -or $report.tasks[124].calls -ne 4) { throw 'Experience reuse missing' }
           if (Test-Path local/memory) { throw 'Smoke used owner storage' }
           if ($report.tasks[95].calls -ne 0 -or $report.tasks[99].revisions -ne 1 -or $report.tasks[99].reused -ne 3) { throw 'Planning recovery missing' }

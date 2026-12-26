@@ -20,7 +20,7 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S125")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S150")
     memory = commands.add_parser("memory").add_subparsers(dest="operation", required=True)
     for op in ("status", "verify", "consolidate", "backup", "drill"):
         memory.add_parser(op)

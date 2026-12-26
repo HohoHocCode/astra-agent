@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-125-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-150-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -25,6 +25,7 @@ AGENTS.md
 README.md
 SECURITY.md
 docs/START_VI.md
+docs/adaptive-experience.md
 docs/adaptive-replanning.md
 docs/architecture.md
 docs/benchmark-selection.md
@@ -36,13 +37,19 @@ docs/decisions/0004-offline-recovery.md
 docs/decisions/0005-repository-context.md
 docs/decisions/0006-agent-planning.md
 docs/decisions/0007-experience-memory.md
+docs/decisions/0008-adaptive-experience.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
+docs/experience-benchmark.md
+docs/experience-cost-analysis.md
 docs/experience-memory.md
+docs/experience-results.md
+docs/experience-selector.md
 docs/failure-recovery.md
 docs/handoffs/CURRENT_STATE.md
 docs/handoffs/NEXT_STEPS.md
+docs/hybrid-strategy.md
 docs/memory-architecture.md
 docs/memory-consolidation.md
 docs/memory-evaluation.md
@@ -84,7 +91,13 @@ src/astra/diagnostics.py
 src/astra/editing.py
 src/astra/environment.py
 src/astra/evidence.py
+src/astra/experience_cases.py
+src/astra/experience_eval.py
 src/astra/experience_extractor.py
+src/astra/experience_fixture.py
+src/astra/experience_labels.py
+src/astra/experience_selector.py
+src/astra/experience_workload.py
 src/astra/fixture.py
 src/astra/investigation.py
 src/astra/memory_cases.py
@@ -143,6 +156,8 @@ tests/test_bench.py
 tests/test_change_manager.py
 tests/test_coding.py
 tests/test_environment.py
+tests/test_experience_eval.py
+tests/test_experience_selector.py
 tests/test_history.py
 tests/test_memory_planner.py
 tests/test_memory_store.py
