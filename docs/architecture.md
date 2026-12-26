@@ -237,6 +237,28 @@ uses 32 fresh projects. The host grades after execution, checks for
 regressions and leaves adoption to human review. `sandbox report` runs
 the evaluation again to produce a fresh report.
 
+### Testing X01 on new projects
+
+The [Y experiment](generalization.md) keeps the candidate fixed and
+separates two sources of route advice. In the controlled condition the
+host supplies a designated route, if present, bound to its source snapshot.
+For learned history the host starts with an empty session, runs Adaptive
+with a twelve-call limit and audits the trace. It binds any eligible
+episode to the project, current snapshot and goal. Each comparison gets a
+fresh session. A missing lesson stays absent. Stateless receives neither
+source of advice.
+
+The registry accepts development projects alone or the full registered
+set. Freeze the [benchmark](generalization-benchmark.md), code and scoring
+rules after development checks and obtain approval before a full run.
+Reserve check projects for evaluation. Workers receive the source, query
+and permitted history for their arm. Labels and split metadata stay on
+the host. Index Control measures the cost of examining both edges while
+retaining Hybrid's decision. Two single-edge variants isolate the effect
+of each lookup. The host grades the returned evidence against the current
+snapshot and applies the [decision rules](generalization-metrics.md).
+The ordinary planner, private memory and adoption workflow stay unchanged.
+
 ## Target live architecture
 
 ```text

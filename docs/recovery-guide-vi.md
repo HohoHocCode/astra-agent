@@ -38,6 +38,28 @@ trước khi thử lại. Lệnh `py -3.13 -I -B -S run.py sandbox recovery`
 diễn tập 15 tình huống lỗi trên dữ liệu tạm. Lệnh này không tiếp tục
 thí nghiệm cũ hay tìm thư mục còn sót lại.
 
+Với bộ 1.19 đã khôi phục, mở PowerShell trong thư mục mới. Xem cấu
+hình bộ Y rồi kiểm tra điều kiện chạy. Nếu `preflight` báo lỗi, dừng
+để xử lý trước khi diễn tập.
+
+```powershell
+py -3.13 -I -B -S run.py generalization overview
+py -3.13 -I -B -S run.py generalization preflight
+py -3.13 -I -B -S run.py generalization reliability
+```
+
+Lệnh `reliability` diễn tập 18 tình huống lỗi. Để kiểm tra lại bước
+học trên 16 dự án Dev, dùng `py -3.13 -I -B -S run.py generalization history`.
+Mỗi dự án bắt đầu với bộ nhớ trống. Các lệnh này không khôi phục lịch sử
+cá nhân hoặc tiếp tục lần đo trước.
+
+Nếu phép đo bị ngắt, giữ riêng kết quả dở dang. Chỉ chạy lại `evaluate`
+hoặc `report` khi dữ liệu, đáp án, chiến lược, mã đo và tiêu chí đã được
+chốt sau bước Dev và phạm vi duyệt cho phép đánh giá toàn bộ. Cả hai
+lệnh đều chạy lại 1.536 lượt chính, gồm cả Check. Giữ Check ngoài quá
+trình tinh chỉnh. Xem [quy trình bộ Y](generalization.md) và
+[hướng dẫn chạy](START_VI.md).
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

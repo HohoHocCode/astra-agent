@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-285-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-330-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -25,6 +25,7 @@ AGENTS.md
 README.md
 SECURITY.md
 docs/START_VI.md
+docs/ablation-study.md
 docs/adaptive-experience.md
 docs/adaptive-replanning.md
 docs/analysis-probes.md
@@ -44,6 +45,7 @@ docs/decisions/0009-memory-optimization.md
 docs/decisions/0010-experience-lifecycle.md
 docs/decisions/0011-self-analysis.md
 docs/decisions/0012-improvement-sandbox.md
+docs/decisions/0013-independent-validation.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
@@ -58,11 +60,17 @@ docs/experiment-design.md
 docs/experiment-lifecycle.md
 docs/failure-recovery.md
 docs/failure-taxonomy.md
+docs/generalization-benchmark.md
+docs/generalization-metrics.md
+docs/generalization-reliability.md
+docs/generalization-results.md
+docs/generalization.md
 docs/handoffs/CURRENT_STATE.md
 docs/handoffs/NEXT_STEPS.md
 docs/hybrid-strategy.md
 docs/improvement-proposals.md
 docs/improvement-sandbox.md
+docs/independent-validation.md
 docs/lifecycle-benchmark.md
 docs/lifecycle-results.md
 docs/memory-architecture.md
@@ -77,6 +85,7 @@ docs/memory-retrieval.md
 docs/memory-storage.md
 docs/memory-validation.md
 docs/multi-file-editing.md
+docs/natural-experience.md
 docs/offline-recovery.md
 docs/plan-validation.md
 docs/planning-engine.md
@@ -142,6 +151,19 @@ src/astra/experience_selector.py
 src/astra/experience_workload.py
 src/astra/experiment_registry.py
 src/astra/fixture.py
+src/astra/generalization_arms.py
+src/astra/generalization_audit.py
+src/astra/generalization_cases.py
+src/astra/generalization_check.py
+src/astra/generalization_check_labels.py
+src/astra/generalization_decision.py
+src/astra/generalization_fixture.py
+src/astra/generalization_history.py
+src/astra/generalization_labels.py
+src/astra/generalization_registry.py
+src/astra/generalization_reliability.py
+src/astra/generalization_runner.py
+src/astra/generalization_worker.py
 src/astra/improvement_proposal.py
 src/astra/investigation.py
 src/astra/lifecycle_cases.py
@@ -230,6 +252,11 @@ tests/test_experience_quality.py
 tests/test_experience_retention.py
 tests/test_experience_selector.py
 tests/test_experiment_registry.py
+tests/test_generalization_decision.py
+tests/test_generalization_fixture.py
+tests/test_generalization_history.py
+tests/test_generalization_reliability.py
+tests/test_generalization_runner.py
 tests/test_history.py
 tests/test_improvement_proposal.py
 tests/test_lifecycle.py

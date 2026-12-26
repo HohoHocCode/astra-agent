@@ -2,7 +2,7 @@
 
 ## Reproducible CPU smoke suite
 
-Run `py -3.13 -I -B -S run.py bench` for all 285 cases, or add `--task S03` to run one case.
+Run `py -3.13 -I -B -S run.py bench` for all 330 cases, or add `--task S03` to run one case.
 The command exits nonzero on a failed check. The JSON report includes all attempted
 tasks, observed statuses and elapsed time. Each agent case gets a fresh registry
 and loopback session. Its peak request size is measured in UTF-8 bytes. The four
@@ -119,6 +119,24 @@ dispatches. See the [runtime contract](runtime.md).
 | S236–S240 | Design | Priority, matched cost, limits, acceptance and rollback |
 | S241–S245 | Isolation | Empty input, abstention, failed pair, no application and human review |
 | S246–S285 | Sandbox | Registered experiments, matched controls, grading, rollback and cleanup |
+| S286–S330 | Generalization | Y registration, history isolation, ablations, scoring and preservation checks |
+
+The [Y benchmark](generalization-benchmark.md) uses 32 new projects across
+eight families. The smoke cases use development projects and small synthetic
+comparisons. The development ablation covers 16 projects and 768 primary
+investigations. Freeze inputs, labels, policies, measurement code and scoring
+rules after development checks. Run the full evaluation only with approval.
+Keep the check partition out of tuning. Both `generalization evaluate` and
+`generalization report` run the full evaluation.
+
+The full grid crosses two histories, two budgets and six arms. Run both
+orders for 1,536 primary investigations and score quality once for each of
+the 768 distinct cells. Account separately for learning, masked comparisons
+and 18 reliability drills. To support transfer, X01 must gain at least two
+correct answers over Hybrid in at least two families on learned check
+projects at four calls. Require all [preservation checks](generalization-metrics.md)
+in both histories, including behavioral parity at twelve calls. See the
+[workflow](generalization.md) and [results](generalization-results.md).
 
 The [X01 evaluation](sandbox-benchmark.md) keeps the three A09 reproductions
 separate from 32 fresh projects. Four policies at two caps yield 256 cells.

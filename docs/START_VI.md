@@ -1,8 +1,9 @@
 # Chạy Astra trên Windows
 
-Bản 1.18 cho phép thử một đề xuất cải tiến trên bản sao tạm và đối chiếu
-với chính sách hiện tại. Astra giữ nguyên mã nguồn và để bạn quyết định
-có nên áp dụng thay đổi hay không. Các bài thử chạy trên CPU, không cần nạp model.
+Bản 1.19 kiểm tra đề xuất X01 trên 32 dự án mẫu mới, tách gợi ý đặt
+trước khỏi kinh nghiệm Astra tự rút ra. Astra thử trên bản sao tạm và
+để bạn quyết định có nên áp dụng thay đổi hay không. Các bài thử chạy
+trên CPU, không cần nạp model.
 
 ## Bắt đầu
 
@@ -419,14 +420,64 @@ Xem [kết quả và chi phí đã đo](sandbox-results.md),
 [tiêu chí đánh giá](sandbox-benchmark.md) và
 [cách kiểm tra hoàn tác](sandbox-isolation.md).
 
-## Chạy 285 bài smoke trên CPU
+## Kiểm tra X01 trên các dự án mới
+
+Bộ Y có tám nhóm tình huống. Mỗi nhóm dành hai dự án cho phát triển
+(`Dev`) và hai dự án cho kiểm tra độc lập (`Check`). Chạy từng lệnh
+trong PowerShell. Xem cấu hình, kiểm tra điều kiện chạy và xem trước
+phép so sánh. Nếu `preflight` báo lỗi, dừng để xử lý lỗi trước khi đo.
+
+```powershell
+py -3.13 -I -B -S run.py generalization overview
+py -3.13 -I -B -S run.py generalization preflight
+py -3.13 -I -B -S run.py generalization preview
+```
+
+Trên 16 dự án Dev, `history` cho Astra bắt đầu với bộ nhớ trống và
+thử rút kinh nghiệm sau một lượt điều tra tối đa 12 lần gọi công cụ.
+Một dự án có thể không tạo ra gợi ý nào. Lệnh `ablation` chạy 768 lượt
+so sánh chính trên Dev, gồm sáu phương án, hai kiểu lịch sử, hai hạn mức
+và hai thứ tự chạy. Hai phương án chỉ xét một nhánh giúp kiểm tra liệu
+X01 có cần đối chiếu cả hai nhánh hay không.
+
+```powershell
+py -3.13 -I -B -S run.py generalization history
+py -3.13 -I -B -S run.py generalization ablation
+```
+
+Chỉ chuyển sang Check khi đã kiểm tra Dev, chốt dữ liệu, đáp án,
+chiến lược, mã đo và tiêu chí chấm, đồng thời đã được duyệt đánh giá
+toàn bộ. Giữ Check ngoài quá trình tinh chỉnh. Lệnh `evaluate` chạy
+1.536 lượt chính trên cả 32 dự án. Lệnh `reliability` diễn tập riêng
+18 tình huống lỗi.
+
+```powershell
+py -3.13 -I -B -S run.py generalization evaluate
+py -3.13 -I -B -S run.py generalization reliability
+```
+
+Nếu cần Markdown, có thể dùng lệnh dưới đây thay cho `evaluate`.
+**Mỗi lần gọi `report` đều chạy lại toàn bộ phép đánh giá, gồm cả Check.**
+
+```powershell
+py -3.13 -I -B -S run.py generalization report --format markdown
+```
+
+Khi đọc kết quả, xem riêng `learned` trên Check ở hạn mức bốn lượt.
+Cần thêm ít nhất hai đáp án đúng so với Hybrid ở ít nhất hai nhóm tình
+huống và vượt qua mọi điều kiện bảo toàn. Kết quả với gợi ý đặt trước
+(`controlled`) chỉ cho biết cách xử lý các tình huống được dựng sẵn.
+Xem [cách chạy](generalization.md), [tiêu chí chấm](generalization-metrics.md)
+và [kết quả](generalization-results.md). Astra không tự đổi chính sách.
+
+## Chạy 330 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 285 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 330 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -438,8 +489,9 @@ chọn ứng viên, đọc file lớn và chi phí tra cứu. S151–S180 kiểm
 gian, kết nối, phiên RAM, phục hồi và chi phí ghi. S181–S210 kiểm tra
 việc ghi công, vòng đời, lưu lịch sử và cô lập dữ liệu. S211–S245
 kiểm tra chẩn đoán, bằng chứng và đề xuất cải tiến. S246–S285 kiểm tra
-thí nghiệm trên bản sao tạm, đối chứng và hoàn tác. Xem `statuses`
-của từng bài. S05 cố ý yêu cầu dòng
+thí nghiệm trên bản sao tạm, đối chứng và hoàn tác. S286–S330 kiểm tra
+hai kiểu lịch sử, các phương án so sánh và cách chấm trên dữ liệu Dev
+cùng các trường hợp mô phỏng. Xem `statuses` của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống
 vì chưa gọi Qwen4. Xem [quy tắc chấm](evaluation.md).
