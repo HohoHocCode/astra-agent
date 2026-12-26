@@ -10,6 +10,28 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Repair a checkout across three files
+
+The sample checkout charges for one item regardless of quantity. A scripted
+agent traces the caller, proposes a coordinated edit to pricing, invoicing
+and validation, then checks the complete diff and runs the tests again.
+The parent verifies the resulting files before removing the temporary project.
+
+```powershell
+py -3.13 -I -B -S run.py project inspect
+py -3.13 -I -B -S run.py coding-multi demo
+py -3.13 -I -B -S run.py coding-multi recovery
+```
+
+| Windows example | Outcome |
+| --- | --- |
+| Three-file migration | 8/15 checks initially, 15/15 after repair, including four syntax checks |
+| Regression and recovery | The first edit charged for a free item. Integration checks passed, a regression check failed, both files were restored and a fresh plan passed 13/13 checks. |
+| Worker exit after application | Both changed files restored in reverse order without replaying writes |
+
+The agent selects approved templates. No command accepts a user repository.
+[Walk through the 19 turns](docs/multi-file-editing.md) · [Failure handling](docs/failure-recovery.md) · [Design decision](docs/decisions/0003-multi-file-changes.md)
+
 ### Supervise a local worker on Windows
 
 The agent now runs a scripted backend in a separate Python process. It verifies
@@ -104,7 +126,7 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 25 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 40 scripted checks with per-case outcomes and `"model_score": null` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
@@ -164,15 +186,15 @@ The default run permits eight model turns, twelve tool calls, two occurrences of
 one normalized call, two recoverable tool errors and 8,192 generated tokens.
 The 300-second run deadline is checked between operations and while delivering
 text. The fixture uses its own per-request timeout. The Git scenario stays
-read-only. Only the separate coding fixture accepts edits. Neither has a shell.
+read-only. Edits are limited to the calculator and checkout fixtures. Neither has a shell.
 
 The context budget covers the serialized UTF-8 request including tool schemas
 and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [107 tests passed](docs/verification.md) with a
-Python peak working set of 34.85 MiB and peak job commit of 93.99 MiB including
+On the development machine, [129 tests passed](docs/verification.md) with a
+Python peak working set of 36.40 MiB and peak job commit of 95.21 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -182,6 +204,8 @@ separate model and coding benchmarks.
 | Component | Responsibility |
 | --- | --- |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
+| [Project analysis](src/astra/project_analysis.py) | Static definitions, calls, imports and transitive impact |
+| [Group edits](src/astra/change_manager.py) · [Checkout cases](src/astra/multi_coding.py) | Plan validation, staged writes, fresh tests and reverse rollback |
 | [Editing](src/astra/editing.py) · [Coding scenario](src/astra/coding.py) | One-file patches, isolated test process, rollback and verification |
 | [Supervisor simulation](src/astra/supervisor.py) | Synthetic resource gates, readiness, ownership checks and cleanup |
 | [Process backend](src/astra/process_backend.py) · [Windows job](src/astra/winjob.py) | Containment, bounded startup, listener ownership and verified teardown |

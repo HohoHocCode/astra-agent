@@ -1,5 +1,34 @@
 # Verification record — 2026-12-26
 
+## Phase 1.9 · Checkout group edits
+
+Measured locally on Windows with CPython 3.13.1. Each row is a separate
+sequential invocation. The wrapper sets a 200 MiB job limit.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 129 tests passed in 85.594 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 129 passed in 73.003 s | 36.40 MiB | 95.21 MiB | 0 |
+| `scripts/measure.py bench` | 40/40 scripted checks | 31.18 MiB | 90.79 MiB | 0 |
+
+The previous instrumented suite recorded 93.99 MiB of job commit. The
+1.22 MiB difference is a comparison of single observations with different
+test counts. It cannot establish a stable memory cost per feature.
+
+| Check | Evidence |
+| --- | --- |
+| Dependency analysis | Pricing definition at line 3, invoice call at line 4, three affected test files |
+| Omission controls | All five cases omitting a required file across the two objectives failed grading |
+| S40 | 19 turns, 18 dispatches, 13,313-byte peak request. The baseline passed 8/15 checks. The repair passed 15/15 including four syntax checks. |
+| S35 and S39 | Incorrect minimum price passed all integration checks but failed the free-item regression. Restored invoice then pricing. A new patch passed 13/13 after 8/13 and 12/13. |
+| S36–S38 | Injected second-file failure, stale original and actual worker exit 17 all handled with the required disk checks |
+| Negative controls | Refused modified proposal, replay, unapproved targets, hard links, malformed results, incomplete evidence and unconfirmed rollback. A deliberately wrong smoke grade produced 39/40. |
+| Regression paths | Previous demos, launch-disabled doctor, session resume and all four process commands passed. Ten serial worker cycles left zero workers. |
+
+The 40 cases mix direct registry checks, simulations and scripted agent
+workflows. No LLM, GPU inference or public benchmark was involved.
+See [case definitions](evaluation.md) and [Windows commands](START_VI.md).
+
 ## Phase 1.8 · Independent CPU worker on Windows
 
 CPython 3.13.1 and Git for Windows 2.51.0. Each row reports a separate

@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.8 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bản 1.9 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -131,16 +131,47 @@ dùng `py -3.13 -I -B -S scripts/measure.py test`. Có thể thay `test` bằng
 `bench` hoặc `reliability`. Kết quả đo được in riêng trên stderr. Lệnh trực tiếp
 qua `run.py` không đặt giới hạn tổng này. Xem [cơ chế quản lý](runtime.md).
 
-## Chạy 25 bài smoke trên CPU
+## Sửa nhiều file trong dự án tính tiền mẫu
+
+```powershell
+py -3.13 -I -B -S run.py project inspect
+py -3.13 -I -B -S run.py coding-multi demo
+py -3.13 -I -B -S run.py coding-multi rollback
+py -3.13 -I -B -S run.py coding-multi recovery
+py -3.13 -I -B -S run.py bench --task S40
+```
+
+Dự án mẫu tính tiền cho một sản phẩm dù khách chọn nhiều sản phẩm.
+Lệnh `project inspect` cho biết hàm tính tiền nằm trong `pricing.py`,
+`invoice.py` gọi hàm đó và ba file test có liên quan. Lệnh `demo` thêm
+xử lý số lượng ở hai file trên và kiểm tra số lượng trong `validation.py`.
+Kết quả mong đợi là 19 lượt, 18 lần gọi công cụ và 15/15 kiểm tra đạt
+sau khi sửa, trong đó có 4 kiểm tra cú pháp.
+
+Lệnh `rollback` cố ý thử cách tính làm mất ưu đãi cho hàng miễn phí.
+Các test tích hợp vẫn đạt nhưng một test hồi quy thất bại. Xem
+`rollback_order` để kiểm tra hóa đơn được khôi phục trước bảng giá.
+Lệnh `recovery` thử lại bằng kế hoạch mới sau khi hoàn tác. Đối chiếu
+`plans`, `diffs` và `tests` để xem vì sao lần thứ hai đạt 13/13.
+
+Mỗi lệnh tạo thư mục tạm riêng và xóa khi kết thúc. Chỉ worker theo kịch bản
+được chọn phương án sửa đã duyệt. Không truyền đường dẫn repo cá nhân.
+Nếu gặp `rollback_incomplete`, phiên đã thất bại và không được thử ghi tiếp.
+Nhật ký hoàn tác nằm trong RAM nên chưa phục hồi được khi mất điện hay
+tiến trình cha bị tắt đột ngột. Xem [quy trình sửa](multi-file-editing.md)
+và [xử lý lỗi](failure-recovery.md).
+
+## Chạy 40 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 25 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 40 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
-tiến trình Windows thật với câu trả lời được lập sẵn. Xem `statuses`
+tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
+phân tích dự án, sửa nhiều file và hoàn tác. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

@@ -39,6 +39,27 @@ dispatches. See the [runtime contract](runtime.md).
 | S23 | Receive a truncated stream | Reject a missing terminal marker with zero dispatches |
 | S24 | Cancel after a write | Confirm cancellation and one verified rollback before fixture removal |
 | S25 | Repeat the lifecycle | Complete ten serial sessions with zero owned workers left after each |
+| S26 | Discover checkout | Match all nine manifest paths |
+| S27 | Locate a symbol | Find the pricing definition at line 3 |
+| S28 | Resolve dependencies | Identify the invoice call and static pricing import |
+| S29 | Analyze impact | Include both source files and three affected test files |
+| S30 | Plan changes | Declare the two ordered targets and all four mandatory checks |
+| S31 | Preview a group | Produce two diff hunks with no writes |
+| S32 | Repair two files | Update calculation and caller, then pass 13 checks |
+| S33 | Repair three files | Add quantity validation and pass 15 checks |
+| S34 | Refuse partial work | Block a missing caller before preview |
+| S35 | Detect regression | Restore both files when free products become chargeable |
+| S36 | Interrupt installation | Inject a failure before replacing file two and restore file one |
+| S37 | Reject a stale preview | Preserve the external fixture change and make zero writes |
+| S38 | Lose the worker | Observe exit 17 after application and verify reverse rollback |
+| S39 | Try a new plan | Confirm recovery, distinct diffs and 13 successful checks |
+| S40 | Complete checkout task | Verify analysis, all three edits, fresh results and final bytes in 19 turns |
+
+S32, S33, S35 and S38–S40 use a separate scripted worker. The other checkout
+cases call the registry directly. The latter measure tool calls and have no
+model request peak. The interrupted S38 run reports completed dispatches and
+no completed agent context summary. Checkout totals include syntax, unit,
+integration and regression checks. See the [checkout guide](multi-file-editing.md).
 
 S01–S06 allow six turns, five tool calls and 15 seconds of active loop time.
 The grader checks dispatch arguments, outcomes, trajectory and final answer.

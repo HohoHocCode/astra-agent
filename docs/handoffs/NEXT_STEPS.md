@@ -4,12 +4,13 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 25 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 40 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
-2. Hướng 1.9 có thể xem xét chỉnh sửa nhiều file mẫu trong thư mục tạm.
-   Trình trước quyền ghi, kiểm tra diff, cách hoàn tác cả nhóm và ngân sách.
-   Hiện chỉ được sửa fixture một file. Không mở shell hay nhận repo cá nhân.
+2. Đã có [sửa nhiều file](../multi-file-editing.md) và hoàn tác theo nhóm.
+   Gói 1.10 có thể xem xét tái lập môi trường offline. Trình kế hoạch riêng
+   trước khi triển khai. Duy trì giới hạn ba file nguồn theo mẫu trong dự án
+   tạm, không mở shell hay nhận đường dẫn repo cá nhân.
 3. Xem [đối chiếu benchmark](../benchmark-selection.md) và [quy tắc chấm](../evaluation.md).
    Chỉ xem xét thử BFCL sau khi xác minh tool calling với backend thật.
 4. Các lần công bố tiếp theo cần đúng phạm vi duyệt. Giữ riêng tư tệp nghiên cứu,

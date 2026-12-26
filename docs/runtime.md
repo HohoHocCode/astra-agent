@@ -21,7 +21,7 @@ or command arguments. No live engine can start through this path.
 | Process and lock | Local named lease and private Windows job | GPU lock, launch plan and containment review |
 | Transport | Ephemeral IPv4 loopback port and inherited private pipes | Live listener verification and continuous monitoring |
 | Authentication | Per-session key in memory and pipe only | Review any actual key file and its cleanup |
-| Files | No runtime state directory needed. Existing disposable Git and calculator fixtures retain their scope | Specify paths for pins, logs, telemetry and session state first |
+| Files | No runtime state directory needed. Disposable Git, calculator and checkout fixtures retain separate grants | Specify paths for pins, logs, telemetry and session state first |
 | Output | Allowlisted counters, timings, event names and failure codes | Review sensitive data before retaining real runs |
 
 Recovery may restart a read-only investigation once, from the original

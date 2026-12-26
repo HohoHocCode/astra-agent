@@ -1,19 +1,21 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.8, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.9, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
 là `2f69816`, supervisor giả lập và bộ 15 bài là `2ca0795`.
 Worker Windows là `fde1d90`, luồng phục hồi và bộ 25 bài là `fc288b8`.
+Phân tích AST và quản lý nhóm thay đổi là `b6bc8ea`, luồng sửa nhiều file
+và bộ 40 bài là `67bd91b`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 107 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 25 bài smoke đạt. Một lần đo ghi nhận 93,99 MiB bộ nhớ cam kết cao nhất
+- 129 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 40 bài smoke đạt. Một lần đo ghi nhận 95,21 MiB bộ nhớ cam kết cao nhất
   của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
@@ -24,6 +26,9 @@ Worker Windows là `fde1d90`, luồng phục hồi và bộ 25 bài là `fc288b8
   JSON/SSE, sửa file, crash, hủy và giải phóng tài nguyên. Cả 10 chu kỳ
   đều kết thúc với 0 worker còn lại. Chỉ luồng điều tra chỉ đọc có thể thử
   lại một lần khi worker báo mã crash đã định và đã dọn xong.
+- S26–S40 kiểm tra dự án tính tiền mẫu. `project inspect` phân tích mã Python.
+  `coding-multi demo` sửa ba file, `rollback` hoàn tác bản gây lỗi hồi quy,
+  `recovery` dùng bản khác sau khi khôi phục. Xem [quy trình](../multi-file-editing.md).
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.
@@ -38,9 +43,10 @@ Worker Windows là `fde1d90`, luồng phục hồi và bộ 25 bài là `fc288b8
 - Giữ nguyên model, launcher, pinned files, guard và dữ liệu nghiên cứu cũ.
   Xem [ràng buộc kiến trúc](../architecture.md) và [AGENTS.md](../../AGENTS.md).
 
-**Giới hạn quyết định** — Lời gọi do kịch bản tạo. Tám công cụ đọc chỉ xử lý
-bản chụp mẫu. Quyền sửa riêng chỉ có hai lựa chọn thay thế trên một dòng
-của `calc.py` và một bộ test cố định. Chưa biết model
+**Giới hạn quyết định** — Lời gọi do kịch bản tạo. Quyền sửa chỉ áp dụng
+cho máy tính một file và dự án tính tiền tạm tối đa ba file được sửa theo mẫu.
+Không cấp shell hay đường dẫn repo thật. Nhật ký hoàn tác chỉ ở trong RAM.
+Chưa biết model
 có chọn đúng tool, Hermes có tái tạo lịch sử đúng hay bộ nhớ có đủ không.
 Không báo M1 hoàn thành trước khi có Agent độc lập thực thi và xác minh task thật.
 

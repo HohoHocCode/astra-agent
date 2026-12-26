@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.8, including a Windows CPU worker.
+The current implementation is Phase 1.9, including a disposable checkout.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -10,8 +10,11 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   after process changes. Use scripts/measure.py to verify the 200 MiB job budget.
 - Restrict the process backend to the bundled worker. Preserve the lease,
   job assignment before startup, listener checks and single read-only retry.
-- Limit edits by the scripted agent to the disposable calculator. Keep the
-  fixed test program and prohibit shell access, mutable checkpoints and cache reuse.
+- Limit scripted edits to the disposable calculator and checkout templates.
+  Preserve the three-target bound and independent test programs. Prohibit
+  shell access, mutable checkpoints, write replay and cache reuse.
+- Check project inspect and coding-multi demo, rollback and recovery after
+  changes to the checkout workflow. Verify S26–S40 alongside existing cases.
 - Distinguish synthetic fixtures, real model behavior and external benchmark results.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.

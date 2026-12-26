@@ -77,6 +77,22 @@ The process boundary provides lifecycle management. It does not confine
 arbitrary code. Only a crash during the read-only investigation can qualify
 for one restart, and only after verified cleanup. See [runtime limits](docs/runtime.md).
 
+### Checkout group edits
+
+The checkout fixture allows named source replacements on at most three
+manifest entries. Helpers read the current files and check links, directory
+identity, lengths and exact bytes. A preview ID binds the plan and its
+selected contents. The fixed child runs matching package literals and
+independent tests. The agent cannot replace the grader, create files or
+supply Python source. Keep the temporary directory private.
+
+Rollback is compensating and in memory. Individual replacements can be
+observed before the whole group is complete. If restoration cannot be
+verified, the run fails. A foreign edit is never intentionally overwritten
+during rollback. The disposable directory is removed during final cleanup.
+There is no power-loss recovery or protection against a hostile concurrent
+writer. See [failure handling](docs/failure-recovery.md).
+
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic
 fixture and the failing test name.

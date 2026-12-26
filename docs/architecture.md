@@ -55,6 +55,15 @@ disables result reuse for every tool, including repeated reads and tests.
 The closed set of replacements lets the harness exercise file changes without
 granting arbitrary code execution. See [the trust boundary](../SECURITY.md).
 
+### Multi-file changes
+
+The [checkout workflow](multi-file-editing.md) uses a separate registry.
+It indexes Python definitions, references and reverse import edges. The
+parent checks the objective, required files, suite list and proposed templates.
+A one-use group preview precedes staged replacements and isolated checks.
+The parent owns rollback, including when the Windows worker exits mid-task.
+See [ADR-003](decisions/0003-multi-file-changes.md).
+
 ### Supervisor simulation
 
 `run.py supervisor` uses synthetic inputs only. Two simulated preflights use
