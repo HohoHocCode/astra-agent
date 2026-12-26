@@ -1,5 +1,41 @@
 # Verification record — 2026-12-27
 
+## Phase 1.20 · Adaptive recovery and branch selection
+
+Windows, CPython 3.13.1 and a 200 MiB Windows Job limit. All local
+workloads ran sequentially. The 90 additional tests cover instrumentation,
+recovery choices, evidence invalidation, experiment boundaries, pairing,
+fault drills and the extended smoke suite. The [result](recovery-results.md)
+is limited to synthetic projects. R01 remains experimental.
+
+| Command | Result | Parent peak working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `scripts/measure.py test` | 744 passed in 217.871 s | 63.66 MiB | 142.08 MiB | 0 |
+| `run.py test` under a supervising job | 744 passed in 223.087 s | Unmeasured | 153.51 MiB | 0 |
+| `scripts/measure.py bench` | 380/380 scripted checks | 49.80 MiB | 129.36 MiB | 0 |
+| `scripts/measure.py search-recovery-overview` | 32 projects and five arms | 27.90 MiB | 18.39 MiB | 0 |
+| `scripts/measure.py search-recovery-preflight` | Pinned inputs available | 28.14 MiB | 18.07 MiB | 0 |
+| `scripts/measure.py search-recovery-diagnose` | Z01 attempt limit with seven calls left | 28.96 MiB | 33.79 MiB | 0 |
+| `scripts/measure.py search-recovery-frontier` | Z01 two competing choices | 29.00 MiB | 32.89 MiB | 0 |
+| `scripts/measure.py search-recovery-simulate` | Z01 projected attempt limit | 29.02 MiB | 33.13 MiB | 0 |
+| `scripts/measure.py search-recovery-compare` | 480 Dev trials and 48 replays | 31.72 MiB | 38.29 MiB | 0 |
+| `scripts/measure.py search-recovery-reliability` | 20/20 separate fault drills | 32.50 MiB | 20.63 MiB | 0 |
+| `scripts/measure.py search-recovery-evaluate` | 960 timed trials and 96 replays | 34.20 MiB | 43.44 MiB | 0 |
+
+The second full run through `report --format markdown` reproduced all
+six rows and the RECOVERY_SUPPORTED verdict. Attempting single-case
+diagnosis of a Check key returned INVALID_EXPERIMENT with a nonzero exit.
+The post-run audit found 32 unique snapshots and verified the Check
+labels against all simple paths up to four definitions in the index.
+The two refusal cases were evaluated separately from valid paths.
+
+The earlier retrieval, planning, experience, storage, lifecycle, analysis,
+sandbox and transfer checks ran again. The frozen Y comparison retained
+STRESS_ONLY, with four gains on seeded history and zero on learned history.
+The agent, protocol demo, cross-process resume, repair, rollback and
+runtime checks used disposable inputs. No private memory directory was
+created. No live model or external benchmark ran.
+
 ## Phase 1.19 · Independent evaluation of X01
 
 Local runs on Windows with CPython 3.13.1, sequential measurements and a

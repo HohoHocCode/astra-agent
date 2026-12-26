@@ -1,6 +1,6 @@
 # Trạng thái Astra · 27/12/2026
 
-**Mốc hiện tại** — Gói 1.19, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.20, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -37,15 +37,18 @@ kiểm tra trên Windows tại `f82904c`.
 Gói 1.19 lấy `6e30178` làm mốc. Chốt 32 dự án Y cùng đáp án ở
 `27751d8`, tiêu chí đánh giá ở `c62538e` và mã đo ở `c9aa144`
 trước khi chạy Check. X01 và 31 module nền vẫn giữ nguyên.
+Gói 1.20 lấy `8aa8c47` làm mốc. Bộ Z và đáp án ở `825569c`, tiêu chí
+ở `7bfa53f`, R01 ở `0de7f98`, bộ đo ở `0be0fc3`. Lần đầu chạy Check
+sau khi cố định mã tại `12eacd1`. Danh sách tệp và CI ở `1aaa15c`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 654 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 330 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test`
-  đạt đỉnh 141,99 MiB. Khi chạy `generalization-evaluate`, đỉnh là 46,64 MiB.
+- 744 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 380 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test`
+  đạt đỉnh 142,08 MiB. Khi chạy `search-recovery-evaluate`, đỉnh là 43,44 MiB.
   Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
@@ -124,6 +127,14 @@ trước khi chạy Check. X01 và 31 module nền vẫn giữ nguyên.
   Đã chạy 1.536 lượt chính, 104 lượt che gợi ý và 18 tình huống lỗi.
   Mã smoke và CI ở `c06a8bd`. Báo cáo ở `d332726`. Bộ nguồn ngoại tuyến
   có 265 tệp. Đừng thay đổi tiêu chí theo kết quả của bộ Y kiểm tra.
+- S331–S380 kiểm tra [phục hồi khi gặp ngõ cụt](../adaptive-recovery.md).
+  Đã chạy 960 lượt trên 32 dự án mẫu, 96 lượt đối chiếu Planner gốc
+  và 20 tình huống lỗi. Trên 16 ca Check, R01 giữ nguyên 1/16 ở mức
+  bốn lượt, tăng từ 8 lên 11 ở sáu lượt và từ 10 lên 15 ở 12 lượt.
+  Tính chung ba mức, R01 tốn thêm sáu lượt gọi và 30 phép kiểm tra cạnh.
+  [Kết luận](../recovery-results.md) là `RECOVERY_SUPPORTED` trên bộ Z.
+  Giữ nguyên Planner mặc định. Không dùng lại Z Check để tinh chỉnh.
+  Bộ nguồn 1.20 có 295 tệp.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

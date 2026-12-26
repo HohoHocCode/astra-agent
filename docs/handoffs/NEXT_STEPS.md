@@ -4,7 +4,7 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 330 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 380 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
 2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
@@ -17,11 +17,13 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
    [Gói 1.18](../sandbox-results.md) thử X01 trên bản sao tạm. Mức tăng
    chỉ xuất hiện ở một nhóm đường gọi trực tiếp. [Gói 1.19](../generalization-results.md)
    cho kết quả `STRESS_ONLY`. Chưa đưa X01 vào chính sách mặc định.
-   Đề xuất nghiên cứu lỗi phát sinh khi học từ đầu. Một hướng là kiểm tra
-   trên bộ mới xem vì sao planner có thể hết số lần thử lại trước khi đổi
-   sang nhánh đúng dù còn lượt gọi. Đo số cơ hội phục hồi, chất lượng và
-   chi phí trước khi cân nhắc đổi cách lập kế hoạch. Giữ các nhóm A, X, Y
-   kiểm tra ngoài quá trình tinh chỉnh. Trình kế hoạch riêng và chờ duyệt.
+   [Gói 1.20](../recovery-results.md) cho kết quả `RECOVERY_SUPPORTED`
+   trên bộ Z. R01 giải thêm năm ca Check ở mức 12 lượt nhưng chưa giúp
+   ở mức bốn lượt. Hướng đề xuất là đo lại R01 đã cố định trên dự án
+   mới có nhiều lời gọi gián tiếp, tên trùng và đường đi hợp lệ ở nhánh sâu.
+   Đo cả tần suất gặp tình huống phù hợp, chi phí và số ca mất lời giải.
+   Giữ các nhóm Check A, X, Y và Z ngoài quá trình tinh chỉnh.
+   Trình kế hoạch riêng và chờ duyệt.
    Chưa cho phép áp dụng thay đổi tự động hay đọc repo cá nhân.
    Tiếp tục giữ Planner chỉ đọc, không mở shell hay nhận đường dẫn repo cá nhân.
    Giữ nguyên [khôi phục mã nguồn](../recovery-guide-vi.md) và giới hạn
