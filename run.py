@@ -20,7 +20,20 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S75")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S100")
+    plans = commands.add_parser("plan").add_subparsers(dest="operation", required=True)
+    for op in ("create", "validate", "run", "graph"):
+        command = plans.add_parser(op)
+        command.add_argument("--task", required=True, metavar="P01..P24")
+        if op == "run":
+            command.add_argument("--policy", choices=("fixed", "static", "adaptive"))
+            command.add_argument("--calls", type=int, choices=range(1, 13), default=12)
+        if op == "graph":
+            command.add_argument("--executed", action="store_true")
+    plans.add_parser("demo").add_argument("--scenario", required=True, choices=("replan",))
+    plan_eval = plans.add_parser("evaluate")
+    plan_eval.add_argument("--split", choices=("dev", "check", "all"), default="all")
+    plan_eval.add_argument("--details", action="store_true")
     project = commands.add_parser("project").add_subparsers(dest="operation", required=True)
     project.add_parser("inspect")
     for op in ("index", "graph"):
@@ -64,7 +77,10 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
-        if args.action == "offline":
+        if args.action == "plan":
+            from astra.planning_report import command as plan_command
+            report = plan_command(args)
+        elif args.action == "offline":
             from astra.offline_package import offline
             report = offline(args.operation)
         elif args.action == "recovery":
@@ -112,6 +128,8 @@ def main() -> int:
             from astra.demo import run_demo
             report = run_demo()
         print(json.dumps(report, indent=2))
+        if args.action == "plan" and report.get("status") not in (None, "completed"):
+            return 1
         if report.get("status") in ("BLOCKED", "UNKNOWN", "RECOVERY_BLOCKED"):
             return 1
         if args.action == "bench" and report["passed"] != report["attempted"]:
