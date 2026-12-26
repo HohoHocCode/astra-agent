@@ -29,8 +29,14 @@ def main() -> int:
     memory_eval.add_argument("--split", choices=("dev", "check", "all"), default="all")
     memory_eval.add_argument("--details", action="store_true")
     experience = commands.add_parser("experience").add_subparsers(dest="operation", required=True)
-    for op in ("profile", "storage", "selective", "reliability"):
+    for op in ("profile", "storage", "selective", "reliability", "retention"):
         experience.add_parser(op)
+    for op in ("quality", "timeline", "lifecycle", "quality-evaluate"):
+        diagnostic = experience.add_parser(op)
+        diagnostic.add_argument("--split", choices=("dev", "check", "all"),
+                                default="all" if op == "quality-evaluate" else "dev")
+        if op == "quality-evaluate":
+            diagnostic.add_argument("--details", action="store_true")
     sessions = experience.add_parser("session")
     sessions.add_argument("--storage", choices=("off", "session", "persistent", "persistent-session"),
                           default="session")
@@ -109,14 +115,18 @@ def main() -> int:
                 from astra.storage_workload import session_demo, storage_workload
                 from astra.storage_policy import selective
                 from astra.storage_reliability import reliability
+                from astra.experience_retention import retention
+                from astra.lifecycle_eval import evaluate as lifecycle
             except ImportError as error:
                 if error.name not in ("sqlite3", "_sqlite3"):
                     raise
                 raise AstraError("memory_unavailable") from None
             operations = {"profile": profile, "storage": scaling, "selective": selective,
-                          "reliability": reliability}
+                          "reliability": reliability, "retention": retention}
             if args.operation in operations:
                 report = operations[args.operation]()
+            elif args.operation in ("quality", "timeline", "lifecycle", "quality-evaluate"):
+                report = lifecycle(args.split, mode=args.operation, details=getattr(args, "details", False))
             elif args.operation == "session":
                 report = session_demo(args.storage)
             elif args.operation == "storage-workload":

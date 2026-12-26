@@ -19,6 +19,9 @@ def main():
                "profile": ["experience", "profile"], "storage": ["experience", "storage"],
                "storage-workload": ["experience", "storage-workload"],
                "storage-reliability": ["experience", "reliability"],
+               "retention": ["experience", "retention"], "quality": ["experience", "quality"],
+               "timeline": ["experience", "timeline"], "lifecycle": ["experience", "lifecycle"],
+               "quality-evaluate": ["experience", "quality-evaluate"],
                "selective": ["experience", "selective"], "session": ["experience", "session"]}
     if len(sys.argv) != 2 or sys.argv[1] not in options:
         raise SystemExit("Usage: python -I -B -S scripts/measure.py " + "|".join(options))
