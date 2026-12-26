@@ -16,8 +16,10 @@ class Tool:
     execute: Callable[..., dict]
 
     def schema(self, name: str) -> dict:
-        properties = {key: {"type": "integer" if kind is int else "string"}
-                      for key, kind in self.parameters}
+        types = {int: {"type": "integer"}, str: {"type": "string"},
+                 list: {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                        "maxItems": 8, "uniqueItems": True}}
+        properties = {key: types[kind] for key, kind in self.parameters}
         return {"type": "function", "function": {
             "name": name, "description": self.description,
             "parameters": {"type": "object", "properties": properties,
@@ -31,6 +33,10 @@ class Tool:
             require(type(value) is kind, "invalid_arguments")
             if kind is str:
                 require(len(text(value)) <= 160, "invalid_arguments")
+            if kind is list:
+                require(1 <= len(value) <= 8 and all(type(item) is str and 0 < len(item) <= 160
+                                                     for item in value)
+                        and len(set(value)) == len(value), "invalid_arguments")
         return self.execute(**args)
 
 
