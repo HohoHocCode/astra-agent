@@ -156,8 +156,9 @@ class SessionTests(unittest.TestCase):
 
     def test_wrong_content_type_rejected(self):
         class Wrong(FixtureHandler):
-            def do_POST(self):
-                self.send_body(b"{}", "text/plain")
+            def reply(self, body):
+                # Let the normal handler consume the POST before closing the socket.
+                return "text/plain", b"{}"
         with MockBackend(Wrong) as backend:
             with self.assertRaisesRegex(AstraError, "content_type"):
                 backend.complete(PROMPT)
