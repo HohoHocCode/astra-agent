@@ -4,13 +4,14 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Lập bảng các đường dẫn supervisor phải ghi, cách lấy GPU lock, xác minh
-   ownership, hủy và cleanup. Trình phạm vi ghi riêng trước khi chạy.
-2. Đã có checkpoint, sửa file mẫu có hoàn tác, mô phỏng supervisor và 15 bài
-   smoke theo kịch bản. Giữ phạm vi ghi của Agent trong fixture có sẵn.
-   Không mở shell, không nhận đường dẫn repo từ bên ngoài. Nếu cần mở rộng,
-   trình trước phạm vi và cách kiểm chứng.
-3. Xem [kế hoạch đánh giá](../evaluation.md) trước khi chọn benchmark bên ngoài.
+1. Đã có [runtime CPU](../runtime.md) và 25 bài smoke. Trước khi nối engine
+   thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
+   và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
+2. Hướng 1.9 có thể xem xét chỉnh sửa nhiều file mẫu trong thư mục tạm.
+   Trình trước quyền ghi, kiểm tra diff, cách hoàn tác cả nhóm và ngân sách.
+   Hiện chỉ được sửa fixture một file. Không mở shell hay nhận repo cá nhân.
+3. Xem [đối chiếu benchmark](../benchmark-selection.md) và [quy tắc chấm](../evaluation.md).
+   Chỉ xem xét thử BFCL sau khi xác minh tool calling với backend thật.
 4. Các lần công bố tiếp theo cần đúng phạm vi duyệt. Giữ riêng tư tệp nghiên cứu,
    cấu hình máy, bản cài và log chưa lọc.
 

@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.7 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bản 1.8 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -99,15 +99,48 @@ dùng số liệu giả lập cho một phiên bình thường. S15 mô phỏng 
 82 °C và phải trả về `thermal_limit`. Cả hai chỉ kiểm tra logic xử lý tín hiệu.
 Không có thao tác đọc GPU hoặc khởi động engine.
 
-## Chạy 15 bài smoke trên CPU
+## Chạy backend mẫu ở tiến trình riêng
+
+Mở PowerShell từ thư mục gốc của Astra trên Windows. Chạy tuần tự từng lệnh.
+
+```powershell
+py -3.13 -I -B -S run.py runtime check
+py -3.13 -I -B -S run.py runtime demo
+py -3.13 -I -B -S run.py runtime coding
+py -3.13 -I -B -S run.py runtime reliability
+```
+
+| Lệnh | Kết quả cần kiểm tra |
+| --- | --- |
+| `check` | `sessions[0].separate_process` và `cleanup_verified` bằng `true` |
+| `demo` | Agent điều tra repo mẫu trong 5 lượt, gọi 4 công cụ |
+| `coding` | Kết quả test tăng từ 2/4 lên 4/4 và file tạm đã được dọn |
+| `reliability` | `cycles` bằng 10 và `remaining_workers` bằng 0 |
+
+Để xem phục hồi sau sự cố, chạy `py -3.13 -I -B -S run.py bench --task S22`.
+Worker mẫu chủ động thoát khi nhận yêu cầu chat. Astra dọn phiên, mở lại
+đúng một lần rồi điều tra từ đầu trên cùng bản chụp chỉ đọc. S23 kiểm tra
+luồng phản hồi bị ngắt. S24 hủy sau khi sửa và xác minh hoàn tác.
+
+Nếu thấy `runtime_busy`, chờ phiên CPU kia kết thúc. Nếu thấy `foreign_listener`,
+`job_assignment_failed` hoặc `cleanup_unverified`, dừng thử nghiệm và ghi lại
+mã lỗi. Không tắt tiến trình khác hay nới quyền để bỏ qua kiểm tra.
+
+Muốn giới hạn bộ nhớ cam kết của lệnh kiểm thử và tiến trình con ở 200 MiB,
+dùng `py -3.13 -I -B -S scripts/measure.py test`. Có thể thay `test` bằng
+`bench` hoặc `reliability`. Kết quả đo được in riêng trên stderr. Lệnh trực tiếp
+qua `run.py` không đặt giới hạn tổng này. Xem [cơ chế quản lý](runtime.md).
+
+## Chạy 25 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 15 khi chạy cả bộ. S01–S06 dùng dữ liệu
-chỉ đọc, S07–S11 dùng file mẫu và S12–S15 mô phỏng supervisor. Xem `statuses`
+Kiểm tra `passed` và `attempted` cùng bằng 25 khi chạy cả bộ. S01–S06 dùng dữ liệu
+chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
+tiến trình Windows thật với câu trả lời được lập sẵn. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

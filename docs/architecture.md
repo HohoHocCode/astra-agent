@@ -2,6 +2,12 @@
 
 ## Implemented path
 
+The original in-process mock and [separate CPU worker](runtime.md) implement
+the same inference contract. The latter exercises Windows process lifetime,
+per-session authorization and loopback ownership with a scripted responder.
+The signal simulation remains separate so thermal and launch rules can be
+tested without touching a live backend.
+
 ### Agent scenario
 
 ```text

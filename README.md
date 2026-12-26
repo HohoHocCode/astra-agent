@@ -10,6 +10,27 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Supervise a local worker on Windows
+
+The agent now runs a scripted backend in a separate Python process. It verifies
+the loopback listener owner and session before making requests. The supervisor
+waits for shutdown, checks that the worker job is empty and confirms listener
+release. The backend runs on CPU without a cloud account or downloaded weights.
+
+```powershell
+py -3.13 -I -B -S run.py runtime check
+py -3.13 -I -B -S run.py runtime demo
+py -3.13 -I -B -S run.py runtime coding
+py -3.13 -I -B -S run.py runtime reliability
+```
+
+The four commands check readiness, investigate a change, repair a disposable
+file and run ten clean start/stop cycles. Try `run.py bench --task S22` to
+induce a real exit in the scripted worker. A verified cleanup permits a
+single fresh read-only attempt. The edit path never retries a write.
+
+[Runtime sequence and failure behavior](docs/runtime.md) · [Design decision](docs/decisions/0002-runtime-supervision.md) · [Public benchmark review](docs/benchmark-selection.md)
+
 ### Repair a failing calculator
 
 `run.py coding` drives a seven-turn repair on a disposable Python file. The
@@ -59,7 +80,7 @@ behavior, Qwen4, Hermes and external benchmark scores remain unverified.
 
 ## Run it
 
-From the repository root in PowerShell with Python 3.13 and Git on PATH:
+Use Windows, CPython 3.13 and Git on PATH. Run from the repository root in PowerShell.
 
 ```powershell
 py -3.13 -I -B -S run.py agent
@@ -83,7 +104,7 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 15 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 25 scripted checks with per-case outcomes and `"model_score": null` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
@@ -150,8 +171,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [91 tests passed](docs/verification.md) with a
-Python peak working set of 34.04 MiB and peak job commit of 93.39 MiB including
+On the development machine, [107 tests passed](docs/verification.md) with a
+Python peak working set of 34.85 MiB and peak job commit of 93.99 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -163,6 +184,8 @@ separate model and coding benchmarks.
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
 | [Editing](src/astra/editing.py) · [Coding scenario](src/astra/coding.py) | One-file patches, isolated test process, rollback and verification |
 | [Supervisor simulation](src/astra/supervisor.py) | Synthetic resource gates, readiness, ownership checks and cleanup |
+| [Process backend](src/astra/process_backend.py) · [Windows job](src/astra/winjob.py) | Containment, bounded startup, listener ownership and verified teardown |
+| [Runtime scenarios](src/astra/runtime.py) | Cross-process agent, editing, cancellation, recovery and measurement |
 | [Checkpoints](src/astra/sessions.py) | Restore validated history and counters across Python processes |
 | [Smoke runner](src/astra/bench.py) | Independent answer, argument, outcome and dispatch checks |
 | [Windows CI](.github/workflows/cpu.yml) | Sequential tests, demo checks, cross-process resume and smoke cases |

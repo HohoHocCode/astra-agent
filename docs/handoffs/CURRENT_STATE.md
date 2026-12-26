@@ -1,24 +1,32 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.7, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.8, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
 là `2f69816`, supervisor giả lập và bộ 15 bài là `2ca0795`.
+Worker Windows là `fde1d90`, luồng phục hồi và bộ 25 bài là `fc288b8`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 91 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 15 bài smoke đạt. Một lần đo ghi nhận 93,39 MiB bộ nhớ cam kết cao nhất
+- 107 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 25 bài smoke đạt. Một lần đo ghi nhận 93,99 MiB bộ nhớ cam kết cao nhất
   của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
   S08 thử phép nhân và xác minh tự hoàn tác. Không lưu phiên khi đang sửa.
 - Lệnh `supervisor` chỉ mô phỏng tín hiệu. S12–S15 kiểm tra phiên bình thường,
   thiếu RAM, sai chủ sở hữu cổng và chạm ngưỡng nhiệt.
+- Lệnh `runtime` dùng worker Python riêng. S16–S25 kiểm tra phiên độc lập,
+  JSON/SSE, sửa file, crash, hủy và giải phóng tài nguyên. Cả 10 chu kỳ
+  đều kết thúc với 0 worker còn lại. Chỉ luồng điều tra chỉ đọc có thể thử
+  lại một lần khi worker báo mã crash đã định và đã dọn xong.
+- Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
+  Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
+  xác minh tool calling thật và được duyệt riêng cho bước đó.
   Chạy [hướng dẫn Windows](../START_VI.md)
   và đọc [kết quả kiểm tra](../verification.md).
 - Tham chiếu cho giai đoạn tiếp theo là Qwen4-35B-A3B, Basalt-Ada Boost

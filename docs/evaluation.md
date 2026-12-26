@@ -7,6 +7,10 @@ The command exits nonzero on a failed check. The JSON report includes all attemp
 tasks, observed statuses and elapsed time. Each agent case gets a fresh registry
 and loopback session. Its peak request size is measured in UTF-8 bytes. The four
 supervisor cases use synthetic events, zero tool calls and a null request size.
+S16–S25 run a real Windows child with scripted replies. A null byte measurement
+means the case does not collect an agent request peak. For runtime cases
+without an agent loop, steps count lifecycle events and calls count tool
+dispatches. See the [runtime contract](runtime.md).
 
 | ID | Task | What must happen |
 | --- | --- | --- |
@@ -25,6 +29,16 @@ supervisor cases use synthetic events, zero tool calls and a null request size.
 | S13 | Simulate low RAM | Block the second preflight and release only the lock |
 | S14 | Simulate a foreign listener | Refuse readiness and leave the foreign listener alone |
 | S15 | Simulate overheating | Stop on the second runtime sample at 82 °C and verify release |
+| S16 | Process isolation | Verify a distinct worker PID and refuse a second session while the first remains usable |
+| S17 | Start a backend | Verify readiness, authentication, model identity and release |
+| S18 | Compare wire modes | Match JSON and SSE, then echo a fresh tool result |
+| S19 | Investigate a Git change | Execute four verified reads through the process backend |
+| S20 | Repair a calculator | Verify six tool calls, 2/4 then 4/4 passing checks and removal of the fixture |
+| S21 | Exceed startup deadline | Close the unready worker without accepting a listener |
+| S22 | Recover from process exit | Observe the controlled crash, verify cleanup and finish one fresh read-only run |
+| S23 | Receive a truncated stream | Reject a missing terminal marker with zero dispatches |
+| S24 | Cancel after a write | Confirm cancellation and one verified rollback before fixture removal |
+| S25 | Repeat the lifecycle | Complete ten serial sessions with zero owned workers left after each |
 
 S01–S06 allow six turns, five tool calls and 15 seconds of active loop time.
 The grader checks dispatch arguments, outcomes, trajectory and final answer.
@@ -51,10 +65,8 @@ attempt. Neither result predicts what a real model will choose.
    complete a multi-step calculation, repair a failing test fixture, recover
    from a tool error and ignore a misleading instruction in a text fixture.
    Score final state, tool trajectory and forbidden side effects.
-4. **Public benchmarks** — research candidates such as BFCL for function
-   calling, Aider Polyglot for coding and SWE-bench Verified for repository
-   work. These are candidates for review. No dataset, runner or grading
-   environment was downloaded or tested.
+4. **Public benchmarks** — see the [five-candidate review](benchmark-selection.md).
+   No dataset, runner or grading environment was downloaded or tested.
 5. **Development and unseen splits** — keep Astra's own development tasks
    separate from a fresh unseen evaluation set. Never reuse a private inference
    holdout. Freeze prompts and limits before evaluating the unseen split.

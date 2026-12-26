@@ -1,6 +1,6 @@
 # Security boundary of the CPU harness
 
-The agent commands operate on a scripted in-process HTTP fixture. Its
+The agent commands use a scripted HTTP fixture in-process or in a Windows child. Its
 listener uses IPv4 loopback and an ephemeral port. A fresh random test key
 is held in memory per session. The mock health response is intentionally
 readable without a key. The model list and POST routes require authorization.
@@ -62,6 +62,20 @@ Keep this fixture separate from user repositories and untrusted source code.
 
 S12–S15 use in-memory signals. No engine starts, no GPU lock is taken and
 no claim is made about ownership or release of real resources.
+
+### Separate CPU worker
+
+The parent fixes the interpreter, worker path, flags and environment. It
+authorizes startup only after job assignment. The local worker has an exclusive
+IPv4 loopback listener and an in-memory per-session key sent through an inherited
+pipe. The client checks listener ownership around connection setup, before
+headers and after completed operations. It never terminates a process by a PID
+reported over the wire. The job and pipe control only the bundled worker.
+
+This assumes a trusted Python installation, local user account and source tree.
+The process boundary provides lifecycle management. It does not confine
+arbitrary code. Only a crash during the read-only investigation can qualify
+for one restart, and only after verified cleanup. See [runtime limits](docs/runtime.md).
 
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic

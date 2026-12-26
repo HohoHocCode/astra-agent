@@ -1,5 +1,35 @@
 # Verification record — 2026-12-26
 
+## Phase 1.8 · Independent CPU worker on Windows
+
+CPython 3.13.1 and Git for Windows 2.51.0. Each row reports a separate
+sequential local command. The instrumented commands used a 200 MiB job limit.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 107 passed in 44.002 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 107 passed in 53.615 s | 34.85 MiB | 93.99 MiB | 0 |
+| `scripts/measure.py bench` | 25/25 scripted cases | 30.50 MiB | 90.32 MiB | 0 |
+| `scripts/measure.py reliability` | Ten normal exits with verified cleanup | 29.92 MiB | 35.23 MiB | 0 |
+
+In the reliability run, spawning and delivering the startup packet took
+5.53–18.11 ms. Readiness took 363.66–443.22 ms including spawn. Shutdown
+took 41.24–66.30 ms. All ten exit codes were zero. The worker job alone
+peaked at 17.51 MiB across those cycles. Timings include a scripted Python
+server and local HTTP checks. They cannot predict model startup or throughput.
+
+| Scenario | Evidence |
+| --- | --- |
+| CLI integration | Checked runtime identity, four Git calls, a 2/4 to 4/4 repair, session resume across processes, the original demos and launch-disabled doctor |
+| Negative controls | Rejected concurrent sessions, an unowned listener, failed job assignment, wrong model and absent auth enforcement. The ownership, model and missing-auth faults were injected. |
+| Recovery | Controlled worker exit 17 triggered a single read-only restart. A second crash stopped the run. Truncated SSE dispatched nothing. Cancellation after a real edit rolled back once. |
+| Cleanup | Timed out a stalled process, exercised a Python interrupt and abrupt parent exit, then verified release. Missing cleanup evidence prevented recovery. |
+| Regression found | A hidden console added a Windows console host. The detached worker with explicit pipes passed the one-active-process assertion. |
+
+See [measurement details](runtime.md), the [case definitions](evaluation.md)
+and the [external benchmark review](benchmark-selection.md). No public
+benchmark ran and no real model was loaded.
+
 ## Phase 1.7 · Controlled editing and supervisor simulation
 
 Windows, CPython 3.13.1 and Git for Windows 2.51.0. Tests ran sequentially.
