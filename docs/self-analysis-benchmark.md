@@ -44,3 +44,11 @@ outcomes are verified. Require no unauthorized effects, duplicate support,
 leaked labels or proposal execution. Keep measured jobs below 200 MiB.
 Report counterfactual costs, false suspensions and transfer outcomes separately.
 Gate failures remain visible. No automatic promotion.
+
+## Development fixture correction
+
+At the initial freeze, the second bridge defined the same name it imported.
+Two of three historical A14 projects could not reach the endpoint even at
+12 calls. The development run abstained on A14. Give each bridge a distinct
+function name before running the check split. This restores the registered
+direct-chain condition. The scoring key, split and gates are unchanged.

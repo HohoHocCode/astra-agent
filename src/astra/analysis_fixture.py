@@ -55,8 +55,9 @@ def inputs(key, variant):
     if family == 3:
         for step in range(1 + (flavor+variant) % 2):
             bridge = "bridge" + str(step)
-            wrapper(bridge, "forward", source, target)
-            source, target = bridge, "forward"
+            symbol = f"forward_{step}"
+            wrapper(bridge, symbol, source, target)
+            source, target = bridge, symbol
     if family == 6 and flavor % 2 == 0:
         target = "preview"  # Requested destination exists but is unreachable.
     wrapper(real, start, source, target)
