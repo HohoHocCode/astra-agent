@@ -1,0 +1,312 @@
+"""Standalone CPU source verifier and restorer. Requires Python, never imports Astra."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
+           "tool_contract": 1, "evaluation": "cpu-55-v1"}
+ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
+               "pip_dependencies": [], "model_included": False}
+# A reviewed inventory, independent of archive entries and manifest claims.
+FILES = tuple(""".gitattributes
+.gitignore
+AGENTS.md
+README.md
+SECURITY.md
+docs/START_VI.md
+docs/architecture.md
+docs/benchmark-selection.md
+docs/decisions/0001-local-first.md
+docs/decisions/0002-runtime-supervision.md
+docs/decisions/0003-multi-file-changes.md
+docs/decisions/0004-offline-recovery.md
+docs/evaluation.md
+docs/failure-recovery.md
+docs/handoffs/CURRENT_STATE.md
+docs/handoffs/NEXT_STEPS.md
+docs/multi-file-editing.md
+docs/offline-recovery.md
+docs/recovery-guide-vi.md
+docs/reproducibility.md
+docs/runtime.md
+docs/verification.md
+pyproject.toml
+run.py
+scripts/measure.py
+scripts/restore_astra.py
+src/astra/__init__.py
+src/astra/_calc_suite.py
+src/astra/agent.py
+src/astra/bench.py
+src/astra/change_manager.py
+src/astra/checkout_suite.py
+src/astra/client.py
+src/astra/coding.py
+src/astra/demo.py
+src/astra/diagnostics.py
+src/astra/editing.py
+src/astra/environment.py
+src/astra/fixture.py
+src/astra/mock.py
+src/astra/mock_worker.py
+src/astra/multi_coding.py
+src/astra/multi_fixture.py
+src/astra/offline_cases.py
+src/astra/offline_package.py
+src/astra/process_backend.py
+src/astra/project_analysis.py
+src/astra/protocol.py
+src/astra/recovery_drill.py
+src/astra/recovery_journal.py
+src/astra/responses.py
+src/astra/runtime.py
+src/astra/scenario.py
+src/astra/sessions.py
+src/astra/supervisor.py
+src/astra/tools.py
+src/astra/winjob.py
+tests/test_agent.py
+tests/test_bench.py
+tests/test_change_manager.py
+tests/test_coding.py
+tests/test_environment.py
+tests/test_history.py
+tests/test_multi_coding.py
+tests/test_offline_package.py
+tests/test_process_backend.py
+tests/test_project_analysis.py
+tests/test_protocol.py
+tests/test_recovery_journal.py
+tests/test_responses.py
+tests/test_runtime.py
+tests/test_session.py
+tests/test_supervisor.py
+tests/test_tools.py""".splitlines())
+GUIDES = {"RECOVERY_GUIDE.md": "docs/offline-recovery.md",
+          "HUONG_DAN_KHOI_PHUC.md": "docs/recovery-guide-vi.md",
+          "restore_astra.py": "scripts/restore_astra.py"}
+MAX_FILE = 200_000
+MAX_ARCHIVE = 4 * 1024 * 1024
+
+
+class RecoveryError(Exception):
+    pass
+
+
+def check(ok, code):
+    if not ok:
+        raise RecoveryError(code)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical(value):
+    return (json.dumps(value, ensure_ascii=True, allow_nan=False, sort_keys=True,
+                       separators=(",", ":")) + "\n").encode()
+
+
+def regular(path, limit=MAX_FILE):
+    info = path.lstat()
+    check(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+          and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+          and info.st_size <= limit, "invalid_file")
+    with path.open("rb") as stream:
+        check(os.path.samestat(info, os.fstat(stream.fileno())), "file_changed")
+        data = stream.read(limit + 1)
+    check(len(data) == info.st_size, "file_changed")
+    return data
+
+
+def directory(path):
+    check(path.is_dir() and not path.is_symlink() and not path.is_junction(), "unsafe_directory")
+
+
+def read_source(root):
+    directory(root)
+    files = {}
+    for name in FILES:
+        path = root / name
+        for folder in path.relative_to(root).parents:
+            directory(root / folder)
+        files[name] = regular(path)
+    return files
+
+
+def archive(files):
+    check(set(files) == set(FILES), "inventory_mismatch")
+    check(sum(map(len, files.values())) <= MAX_ARCHIVE - 65536, "package_too_large")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as output:
+        for name in FILES:
+            check(len(files[name]) <= MAX_FILE, "file_too_large")
+            info = zipfile.ZipInfo(name, date_time=(2000, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            output.writestr(info, files[name])
+    return buf.getvalue()
+
+
+def assemble(files, commit):
+    check(type(commit) is str and re.fullmatch("[0-9a-f]{40}", commit), "invalid_commit")
+    payload = {"astra-source.zip": archive(files), "environment.json": canonical(ENVIRONMENT)}
+    payload.update({name: files[path] for name, path in GUIDES.items()})
+    payload["manifest.json"] = canonical({
+        "project": "astra-agent", "package_type": "cpu-source", "schemas": SCHEMAS,
+        "source_commit": commit, "python": ENVIRONMENT["tested_python"],
+        "files": [{"path": p, "size_bytes": len(files[p]), "sha256": digest(files[p])}
+                  for p in FILES],
+    })
+    payload["checksums.sha256"] = "".join(
+        f"{digest(payload[name])}  {name}\n" for name in sorted(payload)).encode()
+    return payload
+
+
+def verify(folder, reference=None):
+    directory(folder)
+    raw = regular(folder / "astra-source.zip", MAX_ARCHIVE)
+    manifest = regular(folder / "manifest.json")
+    try:
+        meta = json.loads(manifest)
+        check(isinstance(meta, dict) and meta.get("schemas") == SCHEMAS, "unsupported_schema")
+        commit = meta.get("source_commit")
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            check(tuple(zf.namelist()) == FILES, "inventory_mismatch")
+            files = {}
+            for entry in zf.infolist():
+                check(entry.compress_type == zipfile.ZIP_STORED
+                      and entry.compress_size == entry.file_size <= MAX_FILE
+                      and entry.external_attr == 0o100644 << 16 and not entry.flag_bits,
+                      "invalid_entry")
+                files[entry.filename] = zf.read(entry)
+    except (ValueError, RecursionError, zipfile.BadZipFile, RuntimeError, EOFError):
+        raise RecoveryError("invalid_package") from None
+    expected = assemble(files, commit)
+    check(raw == expected["astra-source.zip"], "archive_mismatch")
+    check(manifest == expected["manifest.json"], "manifest_mismatch")
+    for name, content in expected.items():
+        if name not in ("astra-source.zip", "manifest.json"):
+            check(regular(folder / name) == content, "package_mismatch")
+    fingerprint = digest(expected["checksums.sha256"])
+    if reference is not None:
+        check(reference == fingerprint, "reference_mismatch")
+    return files, {"verified": True, "source_commit": commit, "files": len(files),
+                   "archive_sha256": digest(raw), "reference": fingerprint,
+                   "reference_checked": reference is not None}
+
+
+# An application-level guard for the fresh parent interpreter only. No firewall changes.
+PROBE = r"""
+import json, runpy, sys, contextlib, io
+from pathlib import Path
+root = Path.cwd().resolve()
+blocked = []
+def guard(event, args):
+    if event in ('socket.connect', 'socket.bind', 'socket.sendto', 'socket.getaddrinfo'):
+        address = args[0] if event == 'socket.getaddrinfo' else args[-1]
+        host = address[0] if isinstance(address, tuple) else address
+        if host != '127.0.0.1':
+            blocked.append(event)
+            raise PermissionError('external_network_denied')
+sys.addaudithook(guard)
+try:
+    sys.audit('socket.connect', None, ('example.invalid', 443))
+except PermissionError:
+    pass
+if blocked != ['socket.connect']:
+    raise SystemExit(2)
+blocked.clear()
+output = io.StringIO()
+sys.argv[0] = str(root / 'run.py')
+with contextlib.redirect_stdout(output):
+    try:
+        runpy.run_path(sys.argv[0], run_name='__main__')
+    except SystemExit as stop:
+        if stop.code != 0:
+            raise
+modules = [m for n,m in sys.modules.items() if n=='astra' or n.startswith('astra.')]
+if not modules or blocked or any(not Path(m.__file__).resolve().is_relative_to(root/'src')
+                                 for m in modules):
+    raise SystemExit(3)
+data = json.loads(output.getvalue())
+if not (data.get('verified') or data.get('fixture_round_trip')) or data['model_loaded']:
+    raise SystemExit(4)
+print('local_only_ok')
+"""
+
+
+def probes(root):
+    env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "PATH", "TEMP", "TMP")
+           if k in os.environ}
+    commands = [("demo",), ("project", "inspect"), ("coding",)]
+    if shutil.which("git"):
+        commands.append(("agent",))
+    completed = []
+    for args in commands:
+        try:
+            result = subprocess.run([sys.executable, "-I", "-B", "-S", "-c", PROBE, *args],
+                                    cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                                    timeout=30, shell=False)
+        except subprocess.TimeoutExpired:
+            raise RecoveryError("probe_timeout") from None
+        check(result.returncode == 0 and result.stdout.strip() == b"local_only_ok",
+              "restored_probe_failed")
+        completed.append(" ".join(args))
+    return {"probes": completed, "external_requests": 0, "local_imports": True,
+            "network_scope": "python_probe", "git_probe": "agent" in completed}
+
+
+def restore(folder, reference=None):
+    files, report = verify(folder, reference)
+    check(sys.platform == "win32" and sys.version_info >= (3, 13), "unsupported_runtime")
+    target = folder.parent / ("restored-astra-" + report["source_commit"][:12])
+    check(not os.path.lexists(target), "destination_exists")
+    check(shutil.disk_usage(folder.parent).free > MAX_ARCHIVE * 2, "storage_low")
+    # Construct only the reviewed regular files, then publish a new sibling on Windows.
+    with tempfile.TemporaryDirectory(dir=folder.parent, prefix="astra-restore-") as temp:
+        stage = Path(temp) / "source"
+        stage.mkdir()
+        for name in FILES:
+            path = stage / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("xb") as stream:
+                stream.write(files[name])
+        check(read_source(stage) == files, "restore_mismatch")
+        check(not os.path.lexists(target), "destination_exists")
+        stage.rename(target)
+    check(read_source(target) == files, "restore_mismatch")
+    results = probes(target)
+    check(read_source(target) == files, "post_probe_mismatch")
+    return {**report, **results, "restored": True, "directory": target.name}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Verify or restore the adjacent Astra bundle")
+    parser.add_argument("operation", choices=("check", "restore"))
+    parser.add_argument("--reference", help="Trusted SHA-256 of checksums.sha256")
+    args = parser.parse_args()
+    try:
+        folder = Path(__file__).resolve().parent
+        report = (verify(folder, args.reference)[1] if args.operation == "check"
+                  else restore(folder, args.reference))
+        print(json.dumps(report, indent=2))
+        return 0
+    except (RecoveryError, OSError) as exc:
+        code = str(exc) if isinstance(exc, RecoveryError) else "local_io"
+        print(f"Restore stopped ({code})", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

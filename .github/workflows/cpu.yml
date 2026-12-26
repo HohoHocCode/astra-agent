@@ -79,11 +79,28 @@ jobs:
           foreach ($case in @($multi, $revert, $retry)) {
             if (!$case.verified -or !$case.fixture_removed -or $case.model_loaded -ne $false -or $case.calls -gt 18 -or $case.peak_request_bytes -gt 65536) { throw 'Checkout evidence missing' }
           }
-      - name: Verify forty scripted smoke cases
+      - name: Verify reproducible CPU kits, restored imports and interrupted rollback
+        shell: pwsh
+        run: |
+          $readiness = python -I -B -S run.py doctor offline | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $readiness.status -ne 'READY' -or $readiness.live_launch_permitted -ne $false) { throw 'Offline environment unavailable' }
+          $kit = python -I -B -S run.py offline build | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$kit.verified -or $kit.source_commit -ne (git rev-parse HEAD)) { throw 'Package revision mismatch' }
+          $verified = python -I -B -S run.py offline verify | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$verified.reference_checked -or $verified.reference -ne $kit.reference) { throw 'Package verification failed' }
+          $drill = python -I -B -S run.py offline drill | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$drill.reproducible -or !$drill.restored -or $drill.reference -ne $kit.reference) { throw 'Independent builds or restore disagree' }
+          if (!$drill.local_imports -or !$drill.git_probe -or $drill.external_requests -ne 0 -or $drill.probes.Count -ne 4) { throw 'Restored probe evidence missing' }
+          $journal = python -I -B -S run.py recovery demo | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$journal.verified -or $journal.resumed_writes -ne 1 -or $journal.repeat_writes -ne 0) { throw 'Journal recovery failed' }
+          $status = python -I -B -S run.py recovery status | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $status.status -ne 'CLEAN') { throw 'Pending transaction' }
+      - name: Verify fifty-five scripted smoke cases
         shell: pwsh
         run: |
           $report = python -I -B -S run.py bench | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 40 -or $report.passed -ne 40 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 55 -or $report.passed -ne 55 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[42].outcome -ne 'byte_identical' -or $report.tasks[53].repeat_writes -ne 0 -or !$report.tasks[54].local_imports) { throw 'Offline evidence missing' }
           if ($report.tasks[35].rollbacks -ne 1 -or $report.tasks[36].attempts -ne 0 -or $report.tasks[37].outcome -ne 'worker_exit_restored' -or $report.tasks[39].files_written.Count -ne 3) { throw 'Multi-file recovery missing' }
           if ($report.tasks[21].restarts -ne 1 -or $report.tasks[22].calls -ne 0 -or $report.tasks[23].rollbacks -ne 1 -or $report.tasks[24].cycles -ne 10) { throw 'Failure recovery evidence missing' }
           if ($null -ne $report.model_score -or $report.tasks[7].rollbacks_before_cleanup -ne 1) { throw 'Unexpected score or rollback' }

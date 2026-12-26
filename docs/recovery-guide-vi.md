@@ -1,0 +1,72 @@
+# Khôi phục Astra khi mất mạng hoặc khi mã nguồn bị hỏng
+
+Bộ này dùng cho Windows có sẵn CPython 3.13. Cần thêm Git cho các tình huống
+đọc repo mẫu. Bạn có thể kiểm tra và khôi phục mã nguồn khi thiếu Git.
+Bộ này không chứa trình cài đặt, model, lịch sử Git hay phiên cá nhân.
+
+## Khi không mở được Astra cũ
+
+1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn
+   trống ít nhất 30 MiB. Giữ nguyên bản sao lưu ban đầu.
+2. Mở PowerShell tại thư mục vừa sao chép. Chạy lệnh dưới đây trước khi
+   khởi động công cụ phục hồi.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\restore_astra.py, .\checksums.sha256
+```
+
+3. Đối chiếu cả hai mã với giá trị đáng tin cậy đã cất riêng từ trước.
+   Nếu không khớp, dừng lại. Chỉ chạy công cụ khi tin cậy nguồn của nó.
+4. Kiểm tra gói rồi khôi phục.
+
+```powershell
+py -3.13 -I -B -S .\restore_astra.py check
+py -3.13 -I -B -S .\restore_astra.py restore
+```
+
+Có thể thêm `--reference` và mã SHA-256 viết thường đã lưu riêng của
+`checksums.sha256` vào cuối mỗi lệnh. Khi không dùng tùy chọn này, trường
+`reference_checked` bằng `false`. Kiểm tra nội bộ chỉ xác nhận sự nhất quán.
+
+5. Xem `directory` trong kết quả. Thư mục `restored-astra-...` nằm cạnh
+   thư mục bộ phục hồi. Phải có `verified`, `restored`, `local_imports`
+   bằng `true` và `external_requests` bằng 0. Nếu thiếu Git, `git_probe`
+   bằng `false`.
+6. Mở PowerShell trong thư mục mới rồi chạy lần lượt.
+
+```powershell
+py -3.13 -I -B -S run.py doctor offline
+py -3.13 -I -B -S run.py demo
+py -3.13 -I -B -S run.py coding-multi demo
+```
+
+Nếu có `destination_exists`, giữ nguyên dữ liệu và chuyển bản sao của bộ
+phục hồi sang thư mục cha trống khác. Nếu có `restored_probe_failed`,
+thư mục mới có thể đã được tạo nhưng chưa xác minh xong. Chưa sử dụng nó
+thay cho bản đang hoạt động. Khi thiếu Python, cần cài lại riêng từ nguồn
+tin cậy trước khi chạy công cụ.
+
+## Khi còn bản Git hoạt động
+
+```powershell
+py -3.13 -I -B -S run.py offline build
+py -3.13 -I -B -S run.py offline verify
+py -3.13 -I -B -S run.py offline drill
+```
+
+Gói nằm trong `artifacts/offline/`. Ghi lại mã tham chiếu và mã của script
+ở nơi khác. Bản sao cùng ổ đĩa vẫn có thể mất nếu ổ đĩa hỏng.
+
+## Khi phiên sửa nhiều file mẫu bị ngắt
+
+Trong đúng thư mục Astra có phiên bị ngắt, chạy
+`py -3.13 -I -B -S run.py recovery status`. Nếu có `RECOVERY_REQUIRED`,
+dùng `py -3.13 -I -B -S run.py recovery restore` kèm mã `transaction-...`
+được liệt kê. Lần phục hồi tiếp theo sau khi thành công phải ghi 0 file.
+Nếu gặp `RECOVERY_BLOCKED`, giữ nguyên dữ liệu trong `runtime/recovery/`.
+Không sửa nhật ký bằng tay hay ép ghi đè.
+
+Lệnh `py -3.13 -I -B -S run.py recovery demo` chỉ diễn tập trong thư mục
+tạm. Công cụ này chưa được kiểm chứng với mất điện vật lý. Nó không phục
+hồi model hoặc dự án riêng của người dùng. Hướng dẫn chi tiết nằm trong
+`docs/offline-recovery.md` của bản đã khôi phục.

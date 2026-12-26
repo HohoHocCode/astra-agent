@@ -12,9 +12,15 @@ sys.path.insert(0, str(ROOT / "src"))
 def main() -> int:
     parser = argparse.ArgumentParser(description="Astra — CPU-only tools")
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("doctor", "demo", "agent", "coding", "supervisor", "test"):
+    for name in ("demo", "agent", "coding", "supervisor", "test"):
         commands.add_parser(name)
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S40")
+    commands.add_parser("doctor").add_argument("operation", nargs="?", choices=("offline",))
+    commands.add_parser("offline").add_argument("operation", choices=("build", "verify", "drill"))
+    recovery = commands.add_parser("recovery").add_subparsers(dest="operation", required=True)
+    recovery.add_parser("status")
+    recovery.add_parser("demo")
+    recovery.add_parser("restore").add_argument("transaction")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S55")
     commands.add_parser("project").add_argument("operation", choices=("inspect",))
     commands.add_parser("coding-multi").add_argument(
         "operation", choices=("demo", "rollback", "recovery"))
@@ -32,10 +38,26 @@ def main() -> int:
             raise SystemExit("No tests found.")
         return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
 
-    from astra.diagnostics import dry_run, snapshot
+    if args.action == "doctor" and args.operation:
+        try:
+            from astra.environment import inspect
+            report = inspect()
+        except (ImportError, OSError, SyntaxError):
+            report = {"mode": "offline-doctor", "status": "BLOCKED", "checks": {"source": False},
+                      "live_launch_permitted": False, "inference": "UNKNOWN"}
+        print(json.dumps(report, indent=2))
+        return 0 if report["status"] in ("READY", "DEGRADED") else 1
+
     from astra.protocol import AstraError
     try:
-        if args.action == "doctor":
+        if args.action == "offline":
+            from astra.offline_package import offline
+            report = offline(args.operation)
+        elif args.action == "recovery":
+            from astra.recovery_drill import recovery
+            report = recovery(args.operation, getattr(args, "transaction", None))
+        elif args.action == "doctor":
+            from astra.diagnostics import dry_run, snapshot
             report = dry_run(snapshot())
         elif args.action in ("project", "coding-multi"):
             from astra.multi_coding import exercise
@@ -69,6 +91,8 @@ def main() -> int:
             from astra.demo import run_demo
             report = run_demo()
         print(json.dumps(report, indent=2))
+        if report.get("status") in ("BLOCKED", "UNKNOWN", "RECOVERY_BLOCKED"):
+            return 1
         if args.action == "bench" and report["passed"] != report["attempted"]:
             return 1
         return 0
