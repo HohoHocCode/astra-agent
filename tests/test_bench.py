@@ -17,17 +17,21 @@ class SmokeTests(unittest.TestCase):
     def test_end_to_end_registered_suite(self):
         from astra.recovery_evaluation import run
         from astra.recovery_fixture import DEV
+        from astra.recovery_transfer_fixture import DEV as transfer_dev
+        from astra.recovery_transfer_runner import run as transfer_run
 
-        with patch("astra.recovery_cases.run", wraps=run) as measured:
+        with (patch("astra.recovery_cases.run", wraps=run) as measured,
+              patch("astra.recovery_transfer_cases.run", wraps=transfer_run) as study):
             report = run_bench()
         measured.assert_called_once_with(DEV)
-        self.assertEqual((report["passed"], report["attempted"]), (380, 380))
+        study.assert_called_once_with(transfer_dev)
+        self.assertEqual((report["passed"], report["attempted"]), (430, 430))
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
         self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
         self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
-        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 381)])
+        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 431)])
         tasks = report["tasks"]
         self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in tasks[:11]))
         self.assertEqual([t["passed"] for t in tasks[6]["tests"]], [2, 4])
@@ -125,12 +129,26 @@ class SmokeTests(unittest.TestCase):
         self.assertEqual(len({t["outcome"] for t in recovery}), 50)
         self.assertEqual(recovery[0]["outcome"], "completed_reason")
         self.assertEqual(recovery[-1]["outcome"], "dev_verdict")
+        study_rows = tasks[380:430]
+        groups = ("registry", "schedule", "diagnosis", "evaluation", "coverage",
+                  "failures", "costs", "quality", "partitions", "reporting")
+        self.assertTrue(all(t["kind"] == "recovery_transfer" and t["cleanup_verified"]
+                            and t["review_required"] and not t["private_store"]
+                            and not t["automatic_changes"] and not t["model_loaded"]
+                            for t in study_rows))
+        self.assertEqual([t["group"] for t in study_rows], [g for g in groups for _ in range(5)])
+        self.assertEqual(len({t["outcome"] for t in study_rows}), 50)
+        self.assertEqual(study_rows[0]["outcome"], "registered_dev")
+        self.assertEqual(study_rows[-1]["outcome"], "manual_review")
 
     def test_one_task_and_unknown_name(self):
         self.assertEqual(run_bench("S03")["attempted"], 1)
         with patch("astra.recovery_cases.run") as measured:
             self.assertEqual(run_bench("S331")["passed"], 1)
             measured.assert_not_called()
+        with patch("astra.recovery_transfer_cases.run") as study:
+            self.assertEqual(run_bench("S381")["passed"], 1)
+            study.assert_not_called()
         with self.assertRaisesRegex(AstraError, "unknown_task"):
             run_bench("missing")
 
@@ -139,6 +157,25 @@ class SmokeTests(unittest.TestCase):
             task, = run_bench("S366")["tasks"]
         self.assertFalse(task["passed"])
         self.assertEqual(task["error"], "recovery_cleanup")
+
+    def test_transfer_smoke_rejects_unverified_cleanup(self):
+        with patch("astra.recovery_transfer_cases.run", return_value={"cleanup_verified": False}):
+            task, = run_bench("S430")["tasks"]
+        self.assertFalse(task["passed"])
+        self.assertEqual(task["error"], "recovery_transfer_cleanup")
+
+    def test_transfer_failure_cached_for_one_invocation_only(self):
+        from astra.recovery_transfer_fixture import DEV
+
+        with (patch("astra.bench.TASKS", ("S396", "S430")),
+              patch("astra.recovery_transfer_cases.run", side_effect=AstraError("bad_study")) as run):
+            first = run_bench()
+            run.assert_called_once_with(DEV)
+            self.assertEqual([t["error"] for t in first["tasks"]], ["bad_study", "bad_study"])
+            run.reset_mock()
+            second = run_bench("S430")
+            run.assert_called_once_with(DEV)
+            self.assertEqual(second["tasks"][0]["error"], "bad_study")
 
     def test_correct_answer_requires_dispatch_and_trace(self):
         for key in READ_TASKS:
@@ -174,6 +211,6 @@ class SmokeTests(unittest.TestCase):
 
         with patch("astra.bench.evaluate", one_failure):
             report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (379, 380))
+        self.assertEqual((report["passed"], report["attempted"]), (429, 430))
         self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
         self.assertTrue(report["tasks"][-1]["passed"])

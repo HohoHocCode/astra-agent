@@ -20,7 +20,14 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S380")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S430")
+    transfer = commands.add_parser("recovery-transfer").add_subparsers(
+        dest="operation", required=True)
+    for op in ("overview", "preflight", "preview", "coverage", "compare", "failures",
+               "reliability", "evaluate", "report"):
+        view = transfer.add_parser(op)
+        if op == "report":
+            view.add_argument("--format", choices=("json", "markdown"), default="json")
     study = commands.add_parser("search-recovery").add_subparsers(
         dest="operation", required=True)
     for op in ("overview", "preflight", "diagnose", "frontier", "simulate", "compare",
@@ -140,6 +147,17 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
+        if args.action == "recovery-transfer":
+            try:
+                from astra.recovery_transfer_report import dispatch, markdown
+                report = dispatch(args.operation)
+            except (AstraError, OSError, ImportError, KeyError, ValueError, TypeError) as error:
+                print(json.dumps(dict(verified=False, verdict="INVALID_EXPERIMENT",
+                                      reason=getattr(error, "code", "transfer_unavailable"))))
+                return 1
+            print(markdown(report) if getattr(args, "format", "json") == "markdown"
+                  else json.dumps(report, indent=2, allow_nan=False))
+            return 0 if report["verified"] else 1
         if args.action == "search-recovery":
             try:
                 from astra.recovery_report import dispatch, markdown

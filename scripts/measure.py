@@ -35,6 +35,9 @@ def main():
                  "evaluate", "reliability", "report"):
         task = ["--task", "Z01"] if view in ("diagnose", "frontier", "simulate") else []
         options["search-recovery-" + view] = ["search-recovery", view, *task]
+    for view in ("overview", "preflight", "preview", "coverage", "compare", "failures",
+                 "reliability", "evaluate", "report"):
+        options["recovery-transfer-" + view] = ["recovery-transfer", view]
     if len(sys.argv) != 2 or sys.argv[1] not in options:
         raise SystemExit("Usage: python -I -B -S scripts/measure.py " + "|".join(options))
     command = sys.argv[1]

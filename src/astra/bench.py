@@ -31,10 +31,11 @@ ANALYSIS_TASKS = tuple(f"S{i}" for i in range(211, 246))
 SANDBOX_TASKS = tuple(f"S{i}" for i in range(246, 286))
 GENERALIZATION_TASKS = tuple(f"S{i}" for i in range(286, 331))
 RECOVERY_TASKS = tuple(f"S{i}" for i in range(331, 381))
+RECOVERY_TRANSFER_TASKS = tuple(f"S{i}" for i in range(381, 431))
 TASKS = (*READ_TASKS, *coding.TASKS, *supervisor.TASKS, *runtime.TASKS, *multi_coding.TASKS,
          *offline_cases.TASKS, *retrieval_cases.TASKS, *planning_cases.TASKS, *MEMORY_TASKS,
          *EXPERIENCE_TASKS, *STORAGE_TASKS, *LIFECYCLE_TASKS, *ANALYSIS_TASKS, *SANDBOX_TASKS,
-         *GENERALIZATION_TASKS, *RECOVERY_TASKS)
+         *GENERALIZATION_TASKS, *RECOVERY_TASKS, *RECOVERY_TRANSFER_TASKS)
 LIMITS = Limits(steps=6, calls=5, errors=1, seconds=15, generated_tokens=512)
 
 
@@ -200,7 +201,13 @@ def evaluate(case: Case, result: Run, observed: list[Action]) -> None:
         require(all(patched(a, b) == n for a, b, n in vectors), "repair_failed")
 
 
-def _exercise(task: str, recovery: dict | None = None) -> dict:
+def _exercise(task: str, recovery: dict | None = None, transfer: dict | None = None) -> dict:
+    if task in RECOVERY_TRANSFER_TASKS:
+        try:
+            from .recovery_transfer_cases import bench_row
+        except ImportError:
+            raise AstraError("recovery_transfer_unavailable") from None
+        return bench_row(task, transfer)
     if task in RECOVERY_TASKS:
         try:
             from .recovery_cases import bench_row
@@ -284,12 +291,12 @@ def _exercise(task: str, recovery: dict | None = None) -> dict:
 def run_bench(key: str | None = None) -> dict:
     require(key is None or key in TASKS, "unknown_task")
     rows = []
-    recovery = {}  # Share one Dev run across this invocation only.
+    recovery, transfer = {}, {}  # Keep each study's Dev run local to this invocation.
     for task in (TASKS if key is None else (key,)):
         started = time.monotonic()
         row = {"id": task, "passed": False}
         try:
-            row.update(passed=True, **_exercise(task, recovery))
+            row.update(passed=True, **_exercise(task, recovery, transfer))
         except AstraError as error:
             row["error"] = error.code
         except OSError:
