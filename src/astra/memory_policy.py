@@ -1,5 +1,6 @@
 """Bounded admission policy. One recovery can support one rule once per origin."""
 from .memory_schema import ACTIONS, CONTRACT, STATES, digest, rule_id
+from .memory_profiler import timed
 from .protocol import require
 
 
@@ -24,6 +25,7 @@ def eligible(db, row):
     return proof[64:] == digest(CONTRACT, row["id"], origin, result["run"], proof[:64])
 
 
+@timed("record")
 def record(db, episode):
     e = episode
     require(not e.lessons or e.outcome == "completed", "ineligible_episode")

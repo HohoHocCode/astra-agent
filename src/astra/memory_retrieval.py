@@ -4,6 +4,7 @@ import time
 from .evidence import ref_for
 from .experience_extractor import goal_id
 from .memory_policy import general_support
+from .memory_profiler import timed
 from .memory_schema import CONTRACT, MAX_HINT_BYTES, MAX_HINTS, digest
 from .memory_validation import check, oversized, valid_now
 from .protocol import require
@@ -50,6 +51,7 @@ def preflight():
                     "target": "", "score": 1.0}])
 
 
+@timed("lookup")
 def retrieve(db, engine, goal, project, mode):
     require(mode in ("exact", "general", "route"), "invalid_memory_policy")
     index = engine.index

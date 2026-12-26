@@ -4,6 +4,7 @@ from time import perf_counter
 from .experience_extractor import extract
 from .experience_selector import Selector
 from .memory_policy import record
+from .memory_profiler import span
 from .memory_retrieval import Advice, preflight, retrieve
 from .memory_store import ROOT, STORAGE_ERRORS, connect, database
 from .planning_engine import execute
@@ -47,7 +48,8 @@ def experience_run(engine, query, project, *, mode, root=ROOT, policy="general",
     if permitted and mode == "learn" and status in ("EMPTY", "READY"):
         start = perf_counter()
         try:
-            episode = extract(engine, query, project, report, applied=advice.applied)
+            with span("extraction"):
+                episode = extract(engine, query, project, report, applied=advice.applied)
             with connect(root, write=True, create=True) as db:
                 stored = record(db, episode)
         except STORAGE_ERRORS:

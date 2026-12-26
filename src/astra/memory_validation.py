@@ -1,6 +1,7 @@
 """An active record is only a candidate until current conditions match."""
 from .experience_extractor import goal_id
 from .memory_policy import eligible
+from .memory_profiler import timed
 from .memory_schema import digest
 from .plan_schema import TOOL_BYTES
 
@@ -10,6 +11,7 @@ def oversized(index, path):
     return len(index.files[path].encode()) > TOOL_BYTES
 
 
+@timed("validation")
 def check(db, row, index, goal, project, mode):
     if not eligible(db, row):
         return False
