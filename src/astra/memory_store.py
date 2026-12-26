@@ -5,7 +5,7 @@ from pathlib import Path
 import sqlite3
 import stat
 
-from .memory_schema import DDL, EPISODES, FAILURES, MAX_DB, SCHEMA, STRATEGIES
+from .memory_schema import DDL, EPISODES, FAILURES, MAX_DB, SCHEMA, STATES, STRATEGIES
 from .protocol import AstraError, require
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,5 +120,6 @@ def stats(root=ROOT, *, verify=False):
         result = {name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
                   for name in ("episodes", "strategies", "failures", "memory_usage", "evidence_refs")}
         result["states"] = dict(db.execute("SELECT state,count(*) FROM strategies GROUP BY state"))
+        require(set(result["states"]) <= set(STATES), "invalid_state")
         return {"status": "HEALTHY", "bytes": path.stat().st_size, **result,
                 "active": result["states"].get("ACTIVE", 0)}

@@ -72,6 +72,7 @@ def retrieve(db, engine, goal, project, mode):
         same = r["goal"] == goal_id(goal)
         total, success = db.execute("""SELECT count(*),coalesce(sum(successful),0)
             FROM memory_usage WHERE suggestion=?""", (r["id"],)).fetchone()
+        require(type(success) is int and 0 <= success <= total, "invalid_usage")
         age = max(0, now-r["updated"])
         score = (.25 * (r["intent"] == goal.intent) + .25 + (.20 if same else .12)
                  + .15 * (1+success)/(1+total) + .10 * min(1, (1+success)/3)

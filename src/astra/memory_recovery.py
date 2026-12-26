@@ -8,6 +8,7 @@ import sqlite3
 import tempfile
 
 from .memory_schema import MAX_DB, SCHEMA
+from .memory_policy import integrity
 from .memory_store import DB_NAME, ROOT, database, folder, handle, safe_path, verify_db
 from .protocol import require
 
@@ -25,6 +26,7 @@ def copy_database(source, dest):
     require(not dest.exists(), "destination_exists")
     with handle(source) as db:
         verify_db(db)
+        integrity(db)
         with dest.open("xb"):
             pass
         target = sqlite3.connect(dest.as_uri() + "?mode=rw", uri=True, timeout=.5)
@@ -34,6 +36,7 @@ def copy_database(source, dest):
             target.close()
     with handle(dest) as db:
         verify_db(db)
+        integrity(db)
     return checksum(dest)
 
 

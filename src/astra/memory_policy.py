@@ -16,7 +16,9 @@ def eligible(db, row):
         WHERE r.strategy=? AND r.origin=? AND e.outcome='completed' AND e.revisions>0
         AND e.snapshot=? AND e.goal=? AND e.project=? AND e.intent=? AND length(r.proof)=128""",
         (row["id"], origin, row["snapshot"], row["goal"], row["project"], row["intent"])).fetchone()
-    if result is None or type(result["proof"]) is not str:
+    if (result is None or type(result["proof"]) is not str
+            or type(result["run"]) is not str or len(result["run"]) != 32
+            or any(c not in "0123456789abcdef" for c in result["run"] + result["proof"])):
         return False
     proof = result["proof"]
     return proof[64:] == digest(CONTRACT, row["id"], origin, result["run"], proof[:64])
@@ -69,7 +71,7 @@ def general_support(db):
     """Stream independent, verified sources. A majority cannot bypass a recorded dispute."""
     origins, projects = set(), set()
     for row in db.execute("SELECT * FROM strategies WHERE action='prefer_symbol' ORDER BY id LIMIT 250"):
-        if row["state"] == "DISPUTED":
+        if row["state"] in ("DISPUTED", "QUARANTINED"):
             return False
         if eligible(db, row):
             origins.add(digest(row["project"], row["snapshot"], row["goal"]))

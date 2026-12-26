@@ -117,13 +117,25 @@ jobs:
           $primary | ConvertTo-Json -Compress
           $reroute = python -I -B -S run.py plan demo --scenario replan | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or !$reroute.verified -or $reroute.revisions -ne 1 -or $reroute.files_written.Count -ne 0) { throw 'Invalid planner demo' }
-      - name: Verify one hundred scripted smoke cases
+      - name: Check experience reuse in isolated stores
+        shell: pwsh
+        run: |
+          if (Test-Path local/memory) { throw 'Unexpected memory directory before evaluation' }
+          $data = python -I -B -S scripts/measure.py memory 2>&1
+          if ($LASTEXITCODE -ne 0) { throw 'Memory measurement failed' }
+          $m = (($data | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+          if (!$m.verified -or !$m.meets_targets -or !$m.safe -or $m.comparisons -ne 384 -or $m.model_loaded -or $m.default -ne 'off') { throw 'Memory checks failed' }
+          $m.summary.warm.'12'.general | ConvertTo-Json -Compress
+          if (Test-Path local/memory) { throw 'Evaluation used owner storage' }
+      - name: Verify 125 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 100 -or $report.passed -ne 100 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 125 -or $report.passed -ne 125 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[123].outcome -ne 'cross_process' -or $report.tasks[124].before -ne 6 -or $report.tasks[124].calls -ne 4) { throw 'Experience reuse missing' }
+          if (Test-Path local/memory) { throw 'Smoke used owner storage' }
           if ($report.tasks[95].calls -ne 0 -or $report.tasks[99].revisions -ne 1 -or $report.tasks[99].reused -ne 3) { throw 'Planning recovery missing' }
           if ($report.tasks[57].python_files -ne 128 -or $report.tasks[74].calls -ne 4 -or $report.tasks[74].files_written.Count -ne 0) { throw 'Context checks failed' }
           if ($report.tasks[42].outcome -ne 'byte_identical' -or $report.tasks[53].repeat_writes -ne 0 -or !$report.tasks[54].local_imports) { throw 'Offline evidence missing' }

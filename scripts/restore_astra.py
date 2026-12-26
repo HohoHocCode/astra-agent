@@ -14,7 +14,8 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-100-v1", "plan": "astra.plan.v1"}
+           "tool_contract": 3, "evaluation": "cpu-125-v1", "plan": "astra.plan.v1",
+           "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
 # A reviewed inventory, independent of archive entries and manifest claims.
@@ -34,12 +35,22 @@ docs/decisions/0003-multi-file-changes.md
 docs/decisions/0004-offline-recovery.md
 docs/decisions/0005-repository-context.md
 docs/decisions/0006-agent-planning.md
+docs/decisions/0007-experience-memory.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
+docs/experience-memory.md
 docs/failure-recovery.md
 docs/handoffs/CURRENT_STATE.md
 docs/handoffs/NEXT_STEPS.md
+docs/memory-architecture.md
+docs/memory-consolidation.md
+docs/memory-evaluation.md
+docs/memory-recovery.md
+docs/memory-results.md
+docs/memory-retrieval.md
+docs/memory-storage.md
+docs/memory-validation.md
 docs/multi-file-editing.md
 docs/offline-recovery.md
 docs/plan-validation.md
@@ -73,8 +84,22 @@ src/astra/diagnostics.py
 src/astra/editing.py
 src/astra/environment.py
 src/astra/evidence.py
+src/astra/experience_extractor.py
 src/astra/fixture.py
 src/astra/investigation.py
+src/astra/memory_cases.py
+src/astra/memory_cli.py
+src/astra/memory_consolidation.py
+src/astra/memory_eval.py
+src/astra/memory_fixture.py
+src/astra/memory_labels.py
+src/astra/memory_planner.py
+src/astra/memory_policy.py
+src/astra/memory_recovery.py
+src/astra/memory_retrieval.py
+src/astra/memory_schema.py
+src/astra/memory_store.py
+src/astra/memory_validation.py
 src/astra/mock.py
 src/astra/mock_worker.py
 src/astra/multi_coding.py
@@ -119,6 +144,8 @@ tests/test_change_manager.py
 tests/test_coding.py
 tests/test_environment.py
 tests/test_history.py
+tests/test_memory_planner.py
+tests/test_memory_store.py
 tests/test_multi_coding.py
 tests/test_offline_package.py
 tests/test_planning.py
