@@ -105,13 +105,26 @@ jobs:
           $metrics.summary.all.graph.compact | ConvertTo-Json -Compress
           $read = python -I -B -S run.py project investigate --task R05 | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or !$read.verified -or $read.files_written.Count -ne 0 -or $read.calls -ne 4 -or $read.peak_request_bytes -gt 65536) { throw 'Read-only investigation failed' }
-      - name: Verify seventy-five scripted smoke cases
+      - name: Compare three policies, verify planning and recovery
+        shell: pwsh
+        run: |
+          $data = python -I -B -S scripts/measure.py planning 2>&1
+          if ($LASTEXITCODE -ne 0) { throw 'Planning measurement failed' }
+          $plan = (($data | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+          if (!$plan.verified -or !$plan.meets_targets -or $plan.comparisons -ne 144 -or $plan.runs_per_cell -ne 2 -or $plan.model_loaded) { throw 'Planning checks failed' }
+          $primary = $plan.summary.all.'12'.adaptive
+          if ($primary.false_completions -ne 0 -or $primary.recovered -ne 4 -or $primary.negative_passes -ne 4) { throw 'Planning results mismatch' }
+          $primary | ConvertTo-Json -Compress
+          $reroute = python -I -B -S run.py plan demo --scenario replan | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$reroute.verified -or $reroute.revisions -ne 1 -or $reroute.files_written.Count -ne 0) { throw 'Invalid planner demo' }
+      - name: Verify one hundred scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 75 -or $report.passed -ne 75 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 100 -or $report.passed -ne 100 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[95].calls -ne 0 -or $report.tasks[99].revisions -ne 1 -or $report.tasks[99].reused -ne 3) { throw 'Planning recovery missing' }
           if ($report.tasks[57].python_files -ne 128 -or $report.tasks[74].calls -ne 4 -or $report.tasks[74].files_written.Count -ne 0) { throw 'Context checks failed' }
           if ($report.tasks[42].outcome -ne 'byte_identical' -or $report.tasks[53].repeat_writes -ne 0 -or !$report.tasks[54].local_imports) { throw 'Offline evidence missing' }
           if ($report.tasks[35].rollbacks -ne 1 -or $report.tasks[36].attempts -ne 0 -or $report.tasks[37].outcome -ne 'worker_exit_restored' -or $report.tasks[39].files_written.Count -ne 3) { throw 'Multi-file recovery missing' }

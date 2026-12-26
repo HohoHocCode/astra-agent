@@ -16,13 +16,13 @@ def example(case):
 class SmokeTests(unittest.TestCase):
     def test_end_to_end_all_fifty_five(self):
         report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (75, 75))
+        self.assertEqual((report["passed"], report["attempted"]), (100, 100))
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
         self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
         self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
-        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 76)])
+        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 101)])
         tasks = report["tasks"]
         self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in tasks[:11]))
         self.assertEqual([t["passed"] for t in tasks[6]["tests"]], [2, 4])
@@ -58,9 +58,12 @@ class SmokeTests(unittest.TestCase):
             "recovery_blocked", "idempotent", "standalone_restore"])
         self.assertEqual(tasks[53]["repeat_writes"], 0)
         self.assertIn("agent", tasks[54]["probes"])
-        self.assertTrue(all(r["kind"] == "retrieval" and not r["files_written"] for r in tasks[55:]))
+        self.assertTrue(all(r["kind"] == "retrieval" and not r["files_written"] for r in tasks[55:75]))
         self.assertEqual([r["included"] for r in tasks[67:70]], [1, 3, 5])
-        self.assertEqual(tasks[-1]["calls"], 4)
+        self.assertEqual(tasks[74]["calls"], 4)
+        self.assertLessEqual(tasks[74]["peak_request_bytes"], 65536)
+        self.assertTrue(all(t["kind"] == "planning" and not t["files_written"] for t in tasks[75:]))
+        self.assertEqual((tasks[-1]["revisions"], tasks[-1]["reused"]), (1, 3))
         self.assertLessEqual(tasks[-1]["peak_request_bytes"], 65536)
 
     def test_one_task_and_unknown_name(self):
@@ -102,6 +105,6 @@ class SmokeTests(unittest.TestCase):
 
         with patch("astra.bench.evaluate", one_failure):
             report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (74, 75))
+        self.assertEqual((report["passed"], report["attempted"]), (99, 100))
         self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
         self.assertTrue(report["tasks"][-1]["passed"])

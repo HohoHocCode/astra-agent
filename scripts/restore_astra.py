@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 2, "evaluation": "cpu-75-v1"}
+           "tool_contract": 3, "evaluation": "cpu-100-v1", "plan": "astra.plan.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
 # A reviewed inventory, independent of archive entries and manifest claims.
@@ -24,6 +24,7 @@ AGENTS.md
 README.md
 SECURITY.md
 docs/START_VI.md
+docs/adaptive-replanning.md
 docs/architecture.md
 docs/benchmark-selection.md
 docs/context-selection.md
@@ -32,19 +33,26 @@ docs/decisions/0002-runtime-supervision.md
 docs/decisions/0003-multi-file-changes.md
 docs/decisions/0004-offline-recovery.md
 docs/decisions/0005-repository-context.md
+docs/decisions/0006-agent-planning.md
 docs/dependency-analysis.md
 docs/evaluation.md
+docs/evidence-verification.md
 docs/failure-recovery.md
 docs/handoffs/CURRENT_STATE.md
 docs/handoffs/NEXT_STEPS.md
 docs/multi-file-editing.md
 docs/offline-recovery.md
+docs/plan-validation.md
+docs/planning-engine.md
+docs/planning-evaluation.md
+docs/planning-results.md
 docs/recovery-guide-vi.md
 docs/repository-intelligence.md
 docs/reproducibility.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/runtime.md
+docs/task-decomposition.md
 docs/verification.md
 pyproject.toml
 run.py
@@ -64,6 +72,7 @@ src/astra/dependency_graph.py
 src/astra/diagnostics.py
 src/astra/editing.py
 src/astra/environment.py
+src/astra/evidence.py
 src/astra/fixture.py
 src/astra/investigation.py
 src/astra/mock.py
@@ -72,12 +81,22 @@ src/astra/multi_coding.py
 src/astra/multi_fixture.py
 src/astra/offline_cases.py
 src/astra/offline_package.py
+src/astra/plan_schema.py
+src/astra/plan_validator.py
+src/astra/plan_verifier.py
+src/astra/planning_cases.py
+src/astra/planning_engine.py
+src/astra/planning_eval.py
+src/astra/planning_fixture.py
+src/astra/planning_labels.py
+src/astra/planning_report.py
 src/astra/process_backend.py
 src/astra/project_analysis.py
 src/astra/protocol.py
 src/astra/recovery_drill.py
 src/astra/recovery_journal.py
 src/astra/relevance.py
+src/astra/replanner.py
 src/astra/repository_index.py
 src/astra/responses.py
 src/astra/retrieval_cases.py
@@ -89,6 +108,9 @@ src/astra/scenario.py
 src/astra/sessions.py
 src/astra/supervisor.py
 src/astra/task_analyzer.py
+src/astra/task_decomposer.py
+src/astra/task_scheduler.py
+src/astra/task_understanding.py
 src/astra/tools.py
 src/astra/winjob.py
 tests/test_agent.py
@@ -99,6 +121,8 @@ tests/test_environment.py
 tests/test_history.py
 tests/test_multi_coding.py
 tests/test_offline_package.py
+tests/test_planning.py
+tests/test_planning_execution.py
 tests/test_process_backend.py
 tests/test_project_analysis.py
 tests/test_protocol.py
