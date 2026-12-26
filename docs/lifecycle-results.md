@@ -1,6 +1,6 @@
 # Phase 1.16 · What did the route contribute?
 
-**Quality solved 105 of 128 check cells, up from 96 with Hybrid.**
+**Quality returned 105 correct outcomes in 128 check cells, up from 96 with Hybrid.**
 It prevented 21 of 28 harmful applications while preserving all 56 useful
 ones on this split. The check includes deliberately bad hints to exercise
 recovery. These are synthetic investigations on the Windows CPU harness.
@@ -52,8 +52,8 @@ an additional investigation. No end-to-end speedup is established.
 | No baseline application | 40 | 40 | 80 |
 
 Across the 256 baseline cells, Hybrid had 112 direct successes, 32 recovered
-successes and 32 failed uses. Eight pairs exhausted both budgets in the
-sense that both runs hit the same four-call cap. Coverage was 168/176
+successes and 32 failed uses. In eight pairs both runs hit the same
+four-call cap without completing the task. Coverage was 168/176
 (95.45%). No blocked use, false completion or budget overrun was recorded.
 The prevention rate of 75% reflects the cost of observing a first harmful
 use. Retrospective agreement checks a deterministic comparison against

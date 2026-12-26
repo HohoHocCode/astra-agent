@@ -4,16 +4,19 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 180 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 210 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
 2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
    [lập kế hoạch](../planning-engine.md) cùng [bộ nhớ](../experience-memory.md).
    [Gói 1.15](../storage-results.md) cho thấy RAM giảm chi phí so với
    Hybrid ghi đĩa. Chưa quan sát được lợi thế trung vị theo cặp so với
-   Stateless. Giữ mặc định tắt. Đề xuất đánh giá chất lượng kinh nghiệm
-   theo thời gian và chi phí loại bỏ lịch sử ở gói tiếp theo. Trình kế
-   hoạch riêng để duyệt trước khi triển khai.
+   Stateless. [Gói 1.16](../lifecycle-results.md) đã kiểm tra chất lượng
+   theo thời gian và chi phí bỏ lịch sử trên dữ liệu mẫu. Giữ mặc định tắt.
+   Đề xuất 1.17 tổng hợp lỗi lặp lại, đưa ra giả thuyết cải tiến kèm bằng
+   chứng và tiêu chí bác bỏ. Cần kiểm tra trên nhiều cấu trúc dự án hơn,
+   đảo thứ tự nhánh, tính chi phí chạy đối chứng và theo dõi trường hợp
+   tạm dừng nhầm. Chưa cho phép tự sửa mã. Trình kế hoạch riêng để duyệt.
    Tiếp tục giữ Planner chỉ đọc, không mở shell hay nhận đường dẫn repo cá nhân.
    Giữ nguyên [khôi phục mã nguồn](../recovery-guide-vi.md) và giới hạn
    ba file nguồn cho luồng sửa theo mẫu.

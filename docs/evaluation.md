@@ -105,6 +105,15 @@ dispatches. See the [runtime contract](runtime.md).
 | S166–S170 | Admission | Preserve independent origins, usage, failures and disputes |
 | S171–S175 | Recovery | Lock, damaged bytes, rollback, interruption and capacity |
 | S176–S180 | Equivalence | Matched decisions, repeat mix, read-only access and closed handles |
+| S181–S185 | Quality | Independent sources, direct benefit, missing and inconclusive pairs |
+| S186–S190 | Attribution | Recovery, lost answer, single masked route and size preflight |
+| S191–S195 | Lifecycle | Dispute, damaged proof, quarantine, archival and suspension |
+| S196–S200 | Time | Old useful routes, drift, clock skew and past-only observations |
+| S201–S205 | Retention | Project five histories and recheck a useful route |
+| S206–S210 | Isolation | No history, safe refusal, missing symbol, read-only parity |
+
+The [lifecycle benchmark](lifecycle-benchmark.md) uses separate simulated
+histories and matched route controls. The check split stays outside tuning.
 
 The [storage benchmark](storage-benchmark.md) adds 5,120 timing probes.
 Treat repeated costs separately from task counts and model results.

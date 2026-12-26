@@ -10,6 +10,29 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Did a remembered route actually help?
+
+The planner can take a bad suggestion, backtrack and still succeed. Astra
+now replays the same task with just that suggestion hidden. It compares
+verified outcomes, tool calls and revisions. A separate review tracks
+what the policy could have prevented using only earlier observations.
+
+In the [lifecycle study](docs/lifecycle-results.md), Quality moved from
+**96 to 105 correct outcomes out of 128** against Hybrid on the check
+partition. All nine gains came under a four-call limit. It prevented
+21 of 28 harmful uses and added a median 0.39 ms per matched primary
+investigation. The replay itself costs extra. These fixtures include
+deliberate faults. No live model or personal history was involved.
+
+```powershell
+py -3.13 -I -B -S run.py experience timeline
+py -3.13 -I -B -S run.py experience quality-evaluate --split check
+```
+
+The [decision record](docs/decisions/0010-experience-lifecycle.md)
+explains why recommendations remain dry-run. Compare [five retention
+policies](docs/retention-policy.md) or follow a [single route](docs/memory-lifecycle.md).
+
 ### How much time does memory cost?
 
 The [storage study](docs/storage-results.md) compared four policies
@@ -276,7 +299,12 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 180 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 210 scripted checks with per-case outcomes and `"model_score": null` |
+| `experience quality` | Actual applications, independent support and measured benefit |
+| `experience lifecycle` | Retrospective and policy-specific recommendations |
+| `experience timeline` | Four decisions in order, with applied routes and recovery |
+| `experience retention` | Lost history, retained proof, read and write cost on five projections |
+| `experience quality-evaluate` | 1,280 investigations plus 176 extra route-masking controls |
 | `experience profile` | Exclusive timing breakdown across 320 development probes |
 | `experience storage` | SQLite lookup, write and rollback costs at five sizes |
 | `experience session --storage persistent-session` | A disk handle scoped to one temporary demo |
@@ -355,9 +383,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [374 tests passed](docs/verification.md) with
-peak job commit of 150.14 MiB including the supervisor and child processes
-in the final local test run. These observations
+On the development machine, [425 tests passed](docs/verification.md)
+within a 200 MiB Windows job limit. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
 

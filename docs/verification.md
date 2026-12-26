@@ -1,5 +1,36 @@
 # Verification record — 2026-12-26
 
+## Phase 1.16 · Experience quality and retention
+
+Local Windows CPython 3.13.1. All checks ran sequentially with no engine,
+new dependency, model score or use of owner memory. The [registered study](lifecycle-benchmark.md)
+and [results](lifecycle-results.md) separate the 1,280 primary investigations
+from the 176 matched control runs.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `scripts/measure.py test` | 425 passed in 243.699 s | 56.20 MiB | 136.39 MiB | 0 |
+| `run.py test` under a supervising job | 425 passed in 214.368 s | Unmeasured | 149.23 MiB | 0 |
+| `scripts/measure.py bench` | 210/210 scripted checks | 47.75 MiB | 128.20 MiB | 0 |
+| `scripts/measure.py quality` | 32 development histories | 31.36 MiB | 19.62 MiB | 0 |
+| `scripts/measure.py lifecycle` | 32 paired reviews | 31.03 MiB | 19.28 MiB | 0 |
+| `scripts/measure.py timeline` | Four observations per history | 31.07 MiB | 19.44 MiB | 0 |
+| `scripts/measure.py retention` | Five projections, five rotations | 30.89 MiB | 19.56 MiB | 0 |
+| `scripts/measure.py quality-evaluate` | Both partitions met the gates | 31.60 MiB | 20.09 MiB | 0 |
+
+The 51 new tests cover attribution, retention and lifecycle. The old
+comparison grids ran again with 216 retrieval, 144 planning, 384 memory
+and 640 selector investigations. The 400 comparisons, 1,600 workload
+probes, 320 development profiles, storage scaling, session, selective
+admission and 13 storage reliability checks passed. Across 5,120 storage
+probes the RAM arm still met its timing targets. Retained disk missed the
+joint timing gate. Parity and cleanup passed for both.
+
+The agent and protocol demos passed. A second process restored two calls
+and made three more. The calculator repair, supervisor, multi-file demo,
+rollback, recovery and ten runtime cycles passed with zero workers left.
+The doctor kept live launch disabled. No external model benchmark ran.
+
 ## Phase 1.15 · Experience storage
 
 Windows CPython 3.13.1. All local checks ran sequentially. Instrumented

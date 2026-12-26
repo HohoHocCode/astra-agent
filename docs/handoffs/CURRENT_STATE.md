@@ -1,6 +1,6 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.15, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.16, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -23,15 +23,18 @@ chấm lại trong báo cáo. Không điều chỉnh thuật toán theo E17–E3
 Gói 1.15 đăng ký phép đo tại `c0f916f`, thêm profiler ở `47d2e5b` và
 kiểm tra sức chứa ở `630c405`. Phiên SQLite ở `7151df1`. Chốt bốn phương
 án trước khi đo độc lập tại `98dfe5e`.
+Gói 1.16 cố định 32 chuỗi Q và tiêu chí chấm tại `fe77ba3`, quy tắc đánh
+giá tại `4146444`, thử nghiệm lưu giữ tại `95edfd5` và hai lịch sử độc lập
+tại `139d2fd`. Chốt CLI và 30 bài smoke mới ở `97503eb`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 374 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 180 bài smoke đạt. Lượt cuối ghi nhận 150,14 MiB bộ nhớ cam kết cao nhất
-  của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
+- 425 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 210 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test` đạt
+  đỉnh 136,39 MiB. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
   S08 thử phép nhân và xác minh tự hoàn tác. Không lưu phiên khi đang sửa.
@@ -83,6 +86,12 @@ kiểm tra sức chứa ở `630c405`. Phiên SQLite ở `7151df1`. Chốt bốn
   ký so với Hybrid cũ. Kết nối đĩa dùng lại chưa đạt tại mức lặp 75%.
   Giữ tính năng trong các lệnh thử nghiệm, không tự đổi cách lưu dữ liệu
   cá nhân. Lệnh `experience reliability` dùng 13 tình huống cô lập.
+- S181–S210 kiểm tra [chất lượng kinh nghiệm](../lifecycle-results.md).
+  Trong 128 trường hợp kiểm tra, Quality đạt 105 so với 96 của Hybrid.
+  Phát hiện sau đối chứng 28/28 lượt gây hại và ngăn trước 21/28 lượt.
+  Có 4 cặp chưa đủ căn cứ. Chi phí trung vị tăng 0,39 ms theo cặp, chưa
+  tính lượt đối chứng. Giữ hai lịch sử riêng. Chưa áp dụng bộ lọc vào
+  Planner mặc định, chưa xóa dữ liệu. Không dùng nhóm Q kiểm tra để tinh chỉnh.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

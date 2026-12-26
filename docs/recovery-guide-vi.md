@@ -21,6 +21,12 @@ Kiểm tra `passed` bằng 13 và `remaining_handles` bằng 0. Sau đó chạy
 Phiên RAM phải giải đúng 16 nhiệm vụ và đóng kết nối. Các lệnh này không
 khôi phục dữ liệu cá nhân. Bộ nhớ trong RAM không tồn tại sau khi đóng.
 
+Với bộ 1.16, chạy `py -3.13 -I -B -S run.py experience quality-evaluate`
+trong bản vừa khôi phục. Kiểm tra `comparisons` bằng 1.280, `masked_runs`
+bằng 176 và `dry_run`, `safe`, `cleanup_verified` đều đúng. Lệnh
+`py -3.13 -I -B -S run.py experience retention` tái hiện năm cách lưu
+lịch sử trên dữ liệu tạm. Có thể chạy cả hai khi không có Git.
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

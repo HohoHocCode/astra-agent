@@ -1,6 +1,7 @@
 # Chạy Astra trên Windows
 
-Bản 1.15 cho phép đo chi phí học và thử các kiểu lưu kinh nghiệm trên CPU.
+Bản 1.16 giúp kiểm tra xem một kinh nghiệm có thực sự giúp Astra giải đúng
+hay chỉ khiến nó đi vòng trước khi tìm được đáp án.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -325,14 +326,38 @@ py -3.13 -I -B -S scripts/measure.py planning
 Chỉ có nhiệm vụ mẫu đăng ký trước, dùng tiếng Anh và tên hàm cụ thể.
 Kết quả phân tích tĩnh chưa đủ để kết luận nguyên nhân lỗi khi chạy thật.
 
-## Chạy 180 bài smoke trên CPU
+## Xem Astra kiểm chứng kinh nghiệm
+
+Chạy lần lượt trong PowerShell. Các lệnh này dùng dữ liệu mẫu tạm, không
+đọc lịch sử cá nhân và không cần model hay quota.
+
+```powershell
+py -3.13 -I -B -S run.py experience timeline
+py -3.13 -I -B -S run.py experience quality
+py -3.13 -I -B -S run.py experience lifecycle
+py -3.13 -I -B -S run.py experience retention
+py -3.13 -I -B -S run.py experience quality-evaluate --split check
+```
+
+Ở lệnh đầu, tìm Q05 với `cap` bằng 12. Ngày đầu, Astra làm theo gợi ý,
+phải đổi đường rồi mới giải đúng. Vì lượt ẩn gợi ý cần ít bước hơn,
+sự kiện là `RECOVERED` và kết luận là `HARMFUL`. Từ ngày thứ 7, bộ lọc
+đề nghị tạm dừng. Nó chỉ ghi nhận lần thực sự sử dụng.
+
+Ở lệnh cuối, xem `summary.methods` để so sánh Hybrid và Quality. Trong
+`summary.checks`, `harmful_detected` đếm các trường hợp được nhận ra sau
+đối chứng, còn `harmful_prevented` đếm các lần tránh được ngay từ đầu.
+Bỏ `--split check` để chạy đủ 1.280 lượt và 176 lượt đối chứng bổ sung.
+Không có lệnh nào tự xóa kinh nghiệm. Xem [báo cáo](lifecycle-results.md).
+
+## Chạy 210 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 180 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 210 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -341,7 +366,8 @@ chọn file, trích mã và điều tra chỉ đọc. S76–S100 kiểm tra lậ
 xác minh bằng chứng, đổi hướng và dừng khi thiếu căn cứ. S101–S125 kiểm tra
 bộ nhớ, phục hồi và tái sử dụng qua hai tiến trình. S126–S150 kiểm tra
 chọn ứng viên, đọc file lớn và chi phí tra cứu. S151–S180 kiểm tra đo thời
-gian, kết nối, phiên RAM, phục hồi và chi phí ghi. Xem `statuses`
+gian, kết nối, phiên RAM, phục hồi và chi phí ghi. S181–S210 kiểm tra
+việc ghi công, vòng đời, lưu lịch sử và cô lập dữ liệu. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

@@ -195,6 +195,17 @@ Fast requests allow up to 3,072 generated tokens. Think requests allow up to
 12,288. These profile limits do not count prompt tokens. The current context
 budget uses bytes. Token-accurate prompt accounting needs the target tokenizer.
 
+### Experience review
+
+The [timeline harness](memory-lifecycle.md) builds two disposable stores
+from the same setup events, one full and one selective. During evaluation
+both are read-only. The normal Hybrid selector is reused with explicit
+virtual time. A replay can mask one validated route while leaving the size
+check and planner budget intact. A separate in-memory list tracks each
+policy's own prior observations. Final scoring reads the oracle only
+after the trajectory finishes. No lifecycle recommendation reaches the
+normal planner or mutates an experience record.
+
 ## Target live architecture
 
 ```text
