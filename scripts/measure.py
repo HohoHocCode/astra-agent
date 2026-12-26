@@ -23,6 +23,8 @@ def main():
                "timeline": ["experience", "timeline"], "lifecycle": ["experience", "lifecycle"],
                "quality-evaluate": ["experience", "quality-evaluate"],
                "selective": ["experience", "selective"], "session": ["experience", "session"]}
+    for view in ("overview", "patterns", "causes", "proposals", "experiments", "evaluate"):
+        options["analysis-" + view] = ["analysis", view]
     if len(sys.argv) != 2 or sys.argv[1] not in options:
         raise SystemExit("Usage: python -I -B -S scripts/measure.py " + "|".join(options))
     command = sys.argv[1]

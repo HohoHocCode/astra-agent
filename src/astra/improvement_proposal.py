@@ -50,7 +50,7 @@ _TEMPLATES = {
         "The filter might suppress a useful route.", "One check per recalled route."),
     "BUDGET_EXHAUSTION": Template(
         "planning", "The remaining call budget may be too small for the required chain depth.",
-        "The shortest valid investigation may already exceed the cap.",
+        "An avoidable intermediate lookup could account for the extra call.",
         "Check whether even the shortest verified chain exceeds the cap under both schedules.",
         "Compare a direct chain plan with the recorded schedule at the same cap.",
         "A direct route might omit a necessary exploration step.", "One depth estimate per plan."),
@@ -64,7 +64,7 @@ _TEMPLATES = {
         "memory", "An observation may no longer apply after a snapshot change.",
         "The same problem may persist on a fresh snapshot without history.",
         "Check whether fresh evidence alone reproduces the failure.",
-        "Compare earlier scope checks with current validation while preserving all live guards.",
+        "Compare fresh candidate discovery after drift with current fallback. Keep snapshot checks.",
         "Unchanged useful evidence could be skipped.", "One compatibility check per lookup."),
     "RECOVERY_OVERHEAD": Template(
         "recovery", "A late branch replacement may repeat unnecessary reads.",
@@ -132,7 +132,7 @@ def build(finding):
         "losses": losses, "wasted_calls": calls, "control": True,
         "hypothesis": rule.hypothesis, "alternative": rule.alternative,
         "counter_evidence": rule.counter_evidence, "change": rule.change,
-        "baseline": "Recorded policy for the affected arm of each cited pair at the stated cap.",
+        "baseline": "Adaptive Hybrid at the reported cap on the same snapshot as each cited observation.",
         "cost": rule.cost, "risk": rule.risk, "reversible": True,
         "experiment": _experiment(cap, losses),
     }

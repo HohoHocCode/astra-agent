@@ -20,7 +20,17 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S210")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S245")
+    analysis = commands.add_parser("analysis").add_subparsers(dest="operation", required=True)
+    for op in ("overview", "patterns", "causes", "proposals", "experiments", "evaluate"):
+        view = analysis.add_parser(op)
+        if op == "evaluate":
+            view.add_argument("--split", choices=("dev", "check", "all"), default="all")
+        else:
+            view.add_argument("--dossier", metavar="DEV_ID")
+        if op == "proposals":
+            view.add_argument("--format", choices=("json", "markdown"), default="json")
+        view.add_argument("--details", action="store_true")
     memory = commands.add_parser("memory").add_subparsers(dest="operation", required=True)
     for op in ("status", "verify", "consolidate", "backup", "drill"):
         memory.add_parser(op)
@@ -106,7 +116,19 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
-        if args.action == "experience":
+        if args.action == "analysis":
+            try:
+                from astra.self_analysis import evaluate as analyze, markdown
+            except ImportError as error:
+                if error.name not in ("sqlite3", "_sqlite3"):
+                    raise
+                raise AstraError("memory_unavailable") from None
+            report = analyze(args.operation, getattr(args, "split", "dev"),
+                             details=args.details, dossier=getattr(args, "dossier", None))
+            if getattr(args, "format", "json") == "markdown":
+                print(markdown(report))
+                return 0
+        elif args.action == "experience":
             try:
                 from astra.experience_eval import evaluate, compare
                 from astra.experience_workload import workload
@@ -192,7 +214,7 @@ def main() -> int:
             from astra.demo import run_demo
             report = run_demo()
         print(json.dumps(report, indent=2))
-        if args.action == "experience" and not report["safe"]:
+        if args.action in ("experience", "analysis") and not report["safe"]:
             return 1
         if args.action == "plan" and report.get("status") not in (None, "completed"):
             return 1
