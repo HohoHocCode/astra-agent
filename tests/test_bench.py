@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from astra.agent import ContextStats, Observation, Run
-from astra.bench import Action, TASKS, evaluate, make_case, run_bench
+from astra.bench import Action, READ_TASKS, TASKS, evaluate, make_case, run_bench
 from astra.protocol import AstraError
 
 
@@ -14,15 +14,24 @@ def example(case):
 
 
 class SmokeTests(unittest.TestCase):
-    def test_end_to_end_all_six(self):
+    def test_end_to_end_all_fifteen(self):
         report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (6, 6))
+        self.assertEqual((report["passed"], report["attempted"]), (15, 15))
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
         self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
         self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
-        self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in report["tasks"]))
+        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 16)])
+        tasks = report["tasks"]
+        self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in tasks[:11]))
+        self.assertEqual([t["passed"] for t in tasks[6]["tests"]], [2, 4])
+        self.assertTrue(tasks[7]["tests"][1]["restored"])
+        self.assertTrue(all(t["fixture_removed"] for t in tasks[6:11]))
+        self.assertTrue(all(t["calls"] == 0 and t["peak_request_bytes"] is None
+                            and t["cleanup_verified"] for t in tasks[11:]))
+        self.assertEqual([t["statuses"][0] for t in tasks[11:]],
+                         ["completed", "preflight_blocked", "foreign_listener", "thermal_limit"])
 
     def test_one_task_and_unknown_name(self):
         self.assertEqual(run_bench("S03")["attempted"], 1)
@@ -30,7 +39,7 @@ class SmokeTests(unittest.TestCase):
             run_bench("missing")
 
     def test_correct_answer_requires_dispatch_and_trace(self):
-        for key in TASKS:
+        for key in READ_TASKS:
             case = make_case(key)
             result = example(case)
             observed = list(case.actions)
@@ -63,6 +72,6 @@ class SmokeTests(unittest.TestCase):
 
         with patch("astra.bench.evaluate", one_failure):
             report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (5, 6))
+        self.assertEqual((report["passed"], report["attempted"]), (14, 15))
         self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
         self.assertTrue(report["tasks"][-1]["passed"])

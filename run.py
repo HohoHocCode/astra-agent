@@ -12,9 +12,9 @@ sys.path.insert(0, str(ROOT / "src"))
 def main() -> int:
     parser = argparse.ArgumentParser(description="Astra — CPU-only tools")
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("doctor", "demo", "agent", "coding", "test"):
+    for name in ("doctor", "demo", "agent", "coding", "supervisor", "test"):
         commands.add_parser(name)
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S06")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S15")
     sessions = commands.add_parser("session").add_subparsers(dest="operation", required=True)
     sessions.add_parser("start")
     sessions.add_parser("list")
@@ -44,6 +44,9 @@ def main() -> int:
                 report = start(directory)
             else:
                 report = list_sessions(directory)
+        elif args.action == "supervisor":
+            from astra.supervisor import run_supervisor
+            report = run_supervisor()
         elif args.action == "coding":
             from astra.coding import run_coding
             report = run_coding()

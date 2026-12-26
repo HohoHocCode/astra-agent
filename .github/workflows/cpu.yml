@@ -43,10 +43,19 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $started.session_id -notin $saved.checkpoints) { throw 'Checkpoint missing' }
           $resumed = python -I -B -S run.py session resume $started.session_id | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or !$resumed.verified -or $resumed.restored_steps -ne 2 -or $resumed.new_steps -ne 3) { throw 'Resume failed' }
-      - name: Verify six scripted smoke cases
+      - name: Check controlled editing and simulated shutdown
+        shell: pwsh
+        run: |
+          $edit = python -I -B -S run.py coding | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$edit.verified -or !$edit.fixture_removed -or $edit.model_loaded) { throw 'Coding demo failed' }
+          if ($edit.tests.Count -ne 2 -or $edit.tests[0].passed -ne 2 -or $edit.tests[1].passed -ne 4) { throw 'Repair evidence missing' }
+          $sim = python -I -B -S run.py supervisor | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$sim.verified -or !$sim.cleanup_verified -or $sim.live_launch_permitted -ne $false) { throw 'Lifecycle failure' }
+      - name: Verify fifteen scripted smoke cases
         shell: pwsh
         run: |
           $report = python -I -B -S run.py bench | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 6 -or $report.passed -ne 6 -or $report.model_loaded) { throw 'Smoke failure' }
-          $report.tasks | Select-Object id,passed,steps,calls,peak_request_bytes | Format-Table
+          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 15 -or $report.passed -ne 15 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($null -ne $report.model_score -or $report.tasks[7].rollbacks_before_cleanup -ne 1) { throw 'Unexpected score or rollback' }
+          $report.tasks | Select-Object id,kind,passed,steps,calls,peak_request_bytes | Format-Table
           if (git status --porcelain) { throw 'Unexpected workspace change' }
