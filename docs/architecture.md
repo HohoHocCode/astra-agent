@@ -220,6 +220,23 @@ links. There is no application path or persisted job queue.
 The evaluator withholds a fourth project until the decision is complete.
 Reference classes enter the scoring stage only. See the [limitations](self-analysis-results.md).
 
+### Registered experiment on disposable copies
+
+The [X01 registry](experiment-lifecycle.md) reconstructs the four-call
+A09 proposal from three development projects and checks the original
+masked controls. Proposal fields remain data. The host selects bundled
+strategies by exact name and keeps the ordinary planner unchanged.
+
+The [workspace](sandbox-isolation.md) separates baseline, candidate and
+evaluation files. It verifies rollback against the original bytes and
+checks cleanup separately. The host runs trusted fixtures only. Directory
+separation offers no protection against arbitrary code.
+
+`sandbox run` uses the original projects. The [paired evaluation](sandbox-benchmark.md)
+uses 32 fresh projects. The host grades after execution, checks for
+regressions and leaves adoption to human review. `sandbox report` runs
+the evaluation again to produce a fresh report.
+
 ## Target live architecture
 
 ```text

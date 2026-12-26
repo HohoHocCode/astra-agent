@@ -2,7 +2,7 @@
 
 ## Reproducible CPU smoke suite
 
-Run `py -3.13 -I -B -S run.py bench` for the suite, or add `--task S03` to run one case.
+Run `py -3.13 -I -B -S run.py bench` for all 285 cases, or add `--task S03` to run one case.
 The command exits nonzero on a failed check. The JSON report includes all attempted
 tasks, observed statuses and elapsed time. Each agent case gets a fresh registry
 and loopback session. Its peak request size is measured in UTF-8 bytes. The four
@@ -118,6 +118,15 @@ dispatches. See the [runtime contract](runtime.md).
 | S231–S235 | Proposals | Resolved references, alternatives, tampering, healthy control and stable IDs |
 | S236–S240 | Design | Priority, matched cost, limits, acceptance and rollback |
 | S241–S245 | Isolation | Empty input, abstention, failed pair, no application and human review |
+| S246–S285 | Sandbox | Registered experiments, matched controls, grading, rollback and cleanup |
+
+The [X01 evaluation](sandbox-benchmark.md) keeps the three A09 reproductions
+separate from 32 fresh projects. Four policies at two caps yield 256 cells.
+Both orders contribute to timing across 512 investigations. Count quality
+once per cell and report masked controls separately. Require a new correct
+result on check at four calls, all preservation gates and full behavioral
+parity at twelve calls. The 15 recovery drills test fault handling separately.
+Neither smoke coverage nor successful recovery establishes a policy gain.
 
 The [analysis benchmark](self-analysis-benchmark.md) scores diagnoses
 per dossier. It counts controls separately from primary investigations.

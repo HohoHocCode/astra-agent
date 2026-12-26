@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.17, including self-analysis and draft experiments.
+The current implementation is Phase 1.18, including the registered X01 experiment.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -48,6 +48,12 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   and analysis-evaluate in sequence. Keep all proposals non-executable.
   Exclude the transfer project from diagnosis. Never tune on the A check
   partition. Count independent origins and report control overhead.
+- Check S246–S285 and the sandbox commands in docs/START_VI.md sequentially.
+  Report reruns the evaluation. Keep X01 restricted to bundled strategies
+  and disposable copies. Separate the three A09 reproductions from the 32
+  X projects. Never tune on X check. Preserve the four-call gates and
+  twelve-call parity in docs/sandbox-benchmark.md. Check rollback and
+  cleanup separately in the 15 fault drills. Keep adoption manual.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

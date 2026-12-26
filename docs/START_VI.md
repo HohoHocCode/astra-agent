@@ -1,8 +1,8 @@
 # Chạy Astra trên Windows
 
-Bản 1.17 giúp Astra phân tích các lỗi lặp lại trên dữ liệu mẫu và soạn
-đề xuất thí nghiệm để người dùng xem xét. Hệ thống chưa tự sửa mã.
-Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
+Bản 1.18 cho phép thử một đề xuất cải tiến trên bản sao tạm và đối chiếu
+với chính sách hiện tại. Astra giữ nguyên mã nguồn và để bạn quyết định
+có nên áp dụng thay đổi hay không. Các bài thử chạy trên CPU, không cần nạp model.
 
 ## Bắt đầu
 
@@ -381,14 +381,51 @@ py -3.13 -I -B -S run.py analysis evaluate
 dụng bất kỳ đề xuất nào. Xem [hướng dẫn](self-analysis.md) và
 [báo cáo](self-analysis-results.md).
 
-## Chạy 245 bài smoke trên CPU
+## Thử đề xuất A09 trên bản sao tạm
+
+Thí nghiệm `X01` kiểm tra xem việc đối chiếu gợi ý đã lưu với mã hiện tại
+có giúp Astra chọn đúng nhánh trong 4 lượt gọi hay không. Chạy lần lượt
+để xem danh sách, kiểm tra điều kiện chạy và xem trước thí nghiệm.
+
+```powershell
+py -3.13 -I -B -S run.py sandbox list
+py -3.13 -I -B -S run.py sandbox preflight
+py -3.13 -I -B -S run.py sandbox preview --experiment X01
+```
+
+Nếu đủ điều kiện, dùng `run` để tái hiện trên ba dự án gốc của A09.
+Lệnh `evaluate` so sánh trên 32 dự án mẫu mới. Lệnh `recovery` diễn tập
+15 tình huống lỗi trong môi trường tạm.
+Nếu `run` trả về `reproduced=true` và `INCONCLUSIVE`, Astra đã tái hiện
+được ba ca gốc. Cần xem kết quả `evaluate` để kết luận về bộ kiểm tra.
+Mã `QUALIFIED` chỉ cho phép đưa ra xem xét. Astra không tự đổi mặc định.
+
+```powershell
+py -3.13 -I -B -S run.py sandbox run --experiment X01
+py -3.13 -I -B -S run.py sandbox evaluate
+py -3.13 -I -B -S run.py sandbox recovery
+```
+
+Để đọc kết quả dưới dạng Markdown, có thể dùng lệnh dưới đây thay cho
+`evaluate`. Lệnh này chạy lại phép đánh giá mỗi lần gọi.
+
+```powershell
+py -3.13 -I -B -S run.py sandbox report --experiment X01 --format markdown
+```
+
+Xem riêng nhóm kiểm tra ở mức 4 lượt. Cần thêm ít nhất một đáp án đúng
+và vượt qua mọi điều kiện bảo toàn. Ở mức 12 lượt, hành vi phải giữ nguyên.
+Xem [tiêu chí đánh giá](sandbox-benchmark.md) và
+[cách kiểm tra hoàn tác](sandbox-isolation.md).
+
+## Chạy 285 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 245 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 285 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -399,7 +436,8 @@ bộ nhớ, phục hồi và tái sử dụng qua hai tiến trình. S126–S150
 chọn ứng viên, đọc file lớn và chi phí tra cứu. S151–S180 kiểm tra đo thời
 gian, kết nối, phiên RAM, phục hồi và chi phí ghi. S181–S210 kiểm tra
 việc ghi công, vòng đời, lưu lịch sử và cô lập dữ liệu. S211–S245
-kiểm tra chẩn đoán, bằng chứng và đề xuất cải tiến. Xem `statuses`
+kiểm tra chẩn đoán, bằng chứng và đề xuất cải tiến. S246–S285 kiểm tra
+thí nghiệm trên bản sao tạm, đối chứng và hoàn tác. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

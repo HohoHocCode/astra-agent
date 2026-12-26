@@ -32,6 +32,12 @@ khôi phục. Kỳ vọng `comparisons` bằng 1.536, `control_runs` bằng 400,
 `automatic_changes` bằng 0 và `meets_targets` đúng. Để xem ví dụ ngắn,
 dùng `py -3.13 -I -B -S run.py analysis proposals --dossier A09 --format markdown`.
 
+Với bộ 1.18 đã khôi phục, dùng `py -3.13 -I -B -S run.py sandbox list`
+để tìm thí nghiệm `X01`. Chạy `py -3.13 -I -B -S run.py sandbox preflight`
+trước khi thử lại. Lệnh `py -3.13 -I -B -S run.py sandbox recovery`
+diễn tập 15 tình huống lỗi trên dữ liệu tạm. Lệnh này không tiếp tục
+thí nghiệm cũ hay tìm thư mục còn sót lại.
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn
@@ -86,6 +92,15 @@ py -3.13 -I -B -S run.py offline drill
 
 Gói nằm trong `artifacts/offline/`. Ghi lại mã tham chiếu và mã của script
 ở nơi khác. Bản sao cùng ổ đĩa vẫn có thể mất nếu ổ đĩa hỏng.
+
+## Khi thí nghiệm X01 bị ngắt
+
+`rollback_verified` xác nhận hai bản mã nguồn đã khớp lại. Chỉ
+`cleanup_verified` mới xác nhận thư mục tạm đã được dọn. Việc tiếp tục
+dọn dẹp cần đúng phiên đang giữ trạng thái trong bộ nhớ. Nếu tiến trình
+đã kết thúc hoặc kiểm tra tệp thất bại, giữ nguyên phần còn lại để xem xét.
+Không dùng `recovery restore` của phiên sửa nhiều file cho X01.
+Xem [cơ chế cô lập và hoàn tác](sandbox-isolation.md).
 
 ## Khi phiên sửa nhiều file mẫu bị ngắt
 

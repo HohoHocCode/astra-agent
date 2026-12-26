@@ -1,6 +1,6 @@
 # Detecting regressions in X01
 
-The [experiment design](experiment-design.md) asks whether a change to Hybrid
+The [X01 registration](sandbox-benchmark.md) asks whether a change to Hybrid
 recovers correct outcomes at four calls without harming other cases.
 The detector receives scored fixture runs after execution. It cannot run a
 policy, write to the store, or adopt a candidate.
@@ -27,6 +27,11 @@ An identity comparison cannot establish that a separately executed no-op
 matched Hybrid.
 
 ## Read the decision
+
+The detector scores one supplied grid. The runner also requires both
+development and check partitions, at least one new correct result on
+check and no regression on either partition. A three-project reproduction
+alone is always inconclusive unless it shows a regression.
 
 The total and each of `by_cap["4"]` and `by_cap["12"]` count each task
 and cap once. A gain is an incorrect Hybrid result recovered by the selected
