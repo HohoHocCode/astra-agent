@@ -1,0 +1,52 @@
+name: CPU checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Run sequential tests
+        run: python -I -B -S run.py test
+      - name: Check protocol and agent demos
+        shell: pwsh
+        run: |
+          $demo = python -I -B -S run.py demo | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$demo.fixture_round_trip -or !$demo.json_sse_match) { throw 'Protocol demo failed' }
+          $agent = python -I -B -S run.py agent | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$agent.verified -or $agent.model_loaded -or $agent.steps -ne 5) { throw 'Agent demo failed' }
+          $report = python -I -B -S run.py doctor | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $report.live_launch_permitted -ne $false) { throw 'Unexpected launch permission' }
+      - name: Resume in a different Python process
+        shell: pwsh
+        run: |
+          $started = python -I -B -S run.py session start | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $started.next_step -ne 3) { throw 'Checkpoint failed' }
+          $saved = python -I -B -S run.py session list | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $started.session_id -notin $saved.checkpoints) { throw 'Checkpoint missing' }
+          $resumed = python -I -B -S run.py session resume $started.session_id | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$resumed.verified -or $resumed.restored_steps -ne 2 -or $resumed.new_steps -ne 3) { throw 'Resume failed' }
+      - name: Verify six scripted smoke cases
+        shell: pwsh
+        run: |
+          $report = python -I -B -S run.py bench | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 6 -or $report.passed -ne 6 -or $report.model_loaded) { throw 'Smoke failure' }
+          $report.tasks | Select-Object id,passed,steps,calls,peak_request_bytes | Format-Table
+          if (git status --porcelain) { throw 'Unexpected workspace change' }

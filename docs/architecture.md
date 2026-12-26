@@ -26,6 +26,37 @@ The runner checks its wall-time budget between operations. It cannot preempt
 an arbitrary blocking Python callback. The fixture also caps individual Git
 commands and HTTP requests. No live service or persistent session is involved.
 
+### Restoring a session
+
+The loop keeps completed assistant calls and their matching tool outcomes in
+turn order. A pause boundary cannot split a tool batch. For the disk demo the
+only supported boundary is after step two of the analyst task. The runner
+atomically publishes a small versioned JSON file under `sessions/`, with no
+server key, hidden reasoning or live workspace content.
+
+Resume validates the fixed synthetic evidence, recreates the disposable
+project with the saved worker count, and starts a fresh loopback server.
+Replay accounts for old requests, turn and call counts, IDs, errors, generated
+tokens, read cache and repetition limits. It skips both backend calls and
+tool dispatch for completed turns. Active loop time counts toward the deadline,
+while time spent between processes does not. Reusing a checkpoint replays the
+same read-only branch. General chat restore and side-effect recovery are pending.
+
+### Context accounting
+
+For each step the loop encodes the exact prospective Chat Completions payload
+and stops before contacting the backend if it exceeds the configured byte cap.
+There is no silent deletion of older assistant/tool pairs. The peak request
+excludes HTTP headers. It includes the prompt, history, tools and generation options.
+
+The tool history removes elapsed time and extra JSON spacing while preserving
+string contents, errors and truncation flags. The before/after counts measure
+tool-result payloads once per insertion. They do not include subsequent resends
+of that history. Duplicate successful calls reuse the immutable snapshot result
+under the new call ID. A cache hit still consumes the call and repetition budgets.
+Errors are never cached. Do not transfer this strategy to mutable tools without
+an invalidation policy.
+
 ### Two-turn protocol demo
 
 ```text

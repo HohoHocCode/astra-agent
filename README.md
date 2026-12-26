@@ -1,10 +1,12 @@
 # Astra
 
+[![CPU checks](https://github.com/HohoHocCode/astra-agent/actions/workflows/cpu.yml/badge.svg)](https://github.com/HohoHocCode/astra-agent/actions/workflows/cpu.yml)
+
 **A CPU-only agent harness for testing local coding workflows.** The target is
 a laptop with 16 GB of RAM and 6 GB of VRAM. The long-term goal is to keep
 working on the codebase when hosted model quotas run out.
 
-[Hướng dẫn tiếng Việt](docs/START_VI.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
+[Hướng dẫn tiếng Việt](docs/START_VI.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Smoke cases](docs/evaluation.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
 
 ## What works today
 
@@ -37,6 +39,7 @@ From the repository root in PowerShell with Python 3.13 and Git on PATH:
 
 ```powershell
 py -3.13 -I -B -S run.py agent
+py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py demo
 py -3.13 -I -B -S run.py test
 py -3.13 -I -B -S run.py doctor
@@ -44,16 +47,35 @@ py -3.13 -I -B -S run.py doctor
 
 The flags isolate imports from user packages, suppress bytecode writes and skip
 site initialization. The runner imports only the local source tree and the standard
-library. `agent` and `test` require Git and a writable temporary directory.
-All commands except `doctor` use an ephemeral loopback socket. No package
+library. `agent`, `test` and the session scenario require Git and a writable
+temporary directory. The scripted responders use ephemeral loopback sockets. No package
 installation, model download, cloud account or GPU is needed.
 
 | Command | What to look for |
 | --- | --- |
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
+| `bench` | Six scripted checks with per-case outcomes and `"model_score": null` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
+
+## Pause an investigation and resume it
+
+```powershell
+$saved = py -3.13 -I -B -S run.py session start | ConvertFrom-Json
+py -3.13 -I -B -S run.py session list
+py -3.13 -I -B -S run.py session resume $saved.session_id
+```
+
+The first process stops after Git status and search. The second investigation
+process validates the saved evidence, rebuilds the same synthetic project, and
+continues with the file read and Git diff. It should report two restored steps,
+three new steps and a verified answer. In a new terminal, use an ID printed by
+`session list` in place of `$saved.session_id`.
+
+Checkpoints are local, reusable snapshots under the ignored `sessions/` directory.
+Only this synthetic scenario supports disk persistence. The runner never saves
+HTTP authorization or model reasoning.
 
 ## Why validate the whole stream?
 
@@ -94,8 +116,13 @@ The 300-second run deadline is checked between operations and while delivering
 text. The fixture uses its own per-request timeout. The agent has no shell or
 write tool and sees only an explicitly selected subset of the registry.
 
-On the development machine, [55 tests passed](docs/verification.md) with a
-Python peak working set of 33.40 MiB in one instrumented run. These observations
+The context budget covers the serialized UTF-8 request including tool schemas
+and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
+JSON and reuses successful identical reads within a frozen fixture. It keeps
+the output token limit separate. The mock cannot measure real model token savings.
+
+On the development machine, [71 tests passed](docs/verification.md) with a
+Python peak working set of 33.73 MiB in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
 
@@ -104,6 +131,9 @@ separate model and coding benchmarks.
 | Component | Responsibility |
 | --- | --- |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
+| [Checkpoints](src/astra/sessions.py) | Restore validated history and counters across Python processes |
+| [Smoke runner](src/astra/bench.py) | Independent answer, argument, outcome and dispatch checks |
+| [Windows CI](.github/workflows/cpu.yml) | Sequential tests, demo checks, cross-process resume and smoke cases |
 | [Tools](src/astra/tools.py) | Eight operations with explicit grants, argument validation and output limits |
 | [Project fixture](src/astra/fixture.py) | Temporary Git repository and immutable observations |
 | [Investigation](src/astra/scenario.py) | Scripted tool selection and independent final verification |

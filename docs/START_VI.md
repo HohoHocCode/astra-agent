@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.5 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bản 1.6 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -50,6 +50,38 @@ py -3.13 -I -B -S run.py doctor
 
 Nếu thiếu Python Launcher, thay `py -3.13` bằng đường dẫn tới Python 3.13 độc lập.
 Không cần mở cửa sổ Boost, chạy Hermes hoặc kết nối Internet.
+
+## Lưu phiên và tiếp tục ở tiến trình khác
+
+```powershell
+$saved = py -3.13 -I -B -S run.py session start | ConvertFrom-Json
+py -3.13 -I -B -S run.py session list
+py -3.13 -I -B -S run.py session resume $saved.session_id
+```
+
+Lệnh đầu dừng sau lượt 2 và lưu bằng chứng vào `sessions/`. Bạn có thể đóng
+PowerShell rồi mở lại trong thư mục dự án. Khi đó, chạy `session list` và dùng
+mã phiên vừa liệt kê thay cho `$saved.session_id`. Kết quả đúng có
+`restored_steps = 2`, `new_steps = 3` và `verified = true`.
+
+Chỉ kịch bản Git mẫu hỗ trợ lưu phiên. Runner dựng lại repo tạm với cùng số
+worker, khôi phục lịch sử rồi tiếp tục từ lượt 3. Mỗi lần resume đều xuất phát
+từ cùng checkpoint. Không có tiến trình nền hoặc dữ liệu phiên gửi lên GitHub.
+
+## Chạy sáu bài smoke trên CPU
+
+```powershell
+py -3.13 -I -B -S run.py bench
+py -3.13 -I -B -S run.py bench --task S05
+```
+
+Kiểm tra `passed`, `attempted` và `statuses` của từng bài. S05 cố ý yêu cầu dòng
+không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
+đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống
+vì chưa gọi Qwen4. Xem [quy tắc chấm](evaluation.md).
+
+Các số `max_request_bytes`, `tool_bytes_before` và `tool_bytes_after` là byte UTF-8.
+Không dùng chúng làm số token của model.
 
 ## Dừng và khôi phục
 

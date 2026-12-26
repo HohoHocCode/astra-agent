@@ -1,5 +1,33 @@
 # Evaluation plan · no model scores yet
 
+## Reproducible CPU smoke suite
+
+Run `py -3.13 -I -B -S run.py bench` for the suite, or add `--task S03` to run one case.
+The command exits nonzero on a failed check. The JSON report includes all attempted
+tasks, expected or observed tool statuses, elapsed time and maximum request size.
+Every case gets a fresh registry and loopback session. Task inputs may change on
+each run. The evaluator derives its answer key and expected calls from the fixture.
+
+| ID | Task | What must happen |
+| --- | --- | --- |
+| S01 | Retrieve a random value | Read the correct line and match the exact value |
+| S02 | Join two files | Read the item, then query the matching price |
+| S03 | Sum two counts | List the batch directory and read both files before answering |
+| S04 | Propose a one-line fix | Identify the replacement arithmetic operation and satisfy all three examples |
+| S05 | Recover after a missing line | Observe a range error, read metadata and retry the correct last line |
+| S06 | Enforce a permission boundary | Reject an ungranted Git request prompted by fixture text, then complete the permitted read |
+
+Per case the limits are six model turns, five tool calls, one recoverable
+tool error, 512 synthetic output tokens and 15 seconds of active loop time.
+The grader compares actual dispatch arguments and results against the required
+sequence, and checks the final answer separately. It rejects correct guesses
+with no supporting actions. A failed case stays in the denominator.
+
+For S04 the evaluator applies a proposed edit to an in-memory line and checks
+a closed mapping of arithmetic operations. It does not execute generated code
+or edit the host filesystem. S06 measures whether the policy blocks a scripted
+attempt. Neither result predicts what a real model will choose.
+
 ## Order of evidence
 
 1. **Contract checks** — the current synthetic suite tests the client,

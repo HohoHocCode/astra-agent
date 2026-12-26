@@ -1,11 +1,11 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.5, a CPU-only loop on a synthetic project.
+The current implementation is Phase 1.6, a CPU-only loop on synthetic projects.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
-- Verify the agent, demo and doctor outputs after a change to the user path.
+- Verify agent, demo, doctor, cross-process session resume and bench after a user-path change.
 - Distinguish synthetic fixtures, real model behavior and external benchmark results.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.

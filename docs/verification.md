@@ -1,5 +1,23 @@
 # Verification record — 2026-12-26
 
+## Phase 1.6 · Checkpoint, context and smoke tests
+
+| Check | Observation |
+| --- | --- |
+| Windows, Python 3.13.1 | 71 sequential tests passed in 15.533 s during one instrumented run |
+| Python process | 33.73 MiB peak working set |
+| Windows Job Object | 93.31 MiB peak committed memory including Git children |
+| Cross-process restore | Two completed turns restored and three new turns verified. Test instrumentation observed only the remaining two dispatches. |
+| Context example | 665 bytes before compaction and 542 after for tool outputs in one resumed fixture. The largest serialized request was 2,959 bytes. |
+| Scripted CPU smoke | Six of six fixture contracts passed. No model was loaded. |
+| Negative controls | Rejected missing evidence, incorrect answers, wrong permission outcomes, bad edit proposals, corrupted checkpoints and oversized context. An injected failure produced 5 passes out of 6 attempts. |
+
+Use the [session guide](START_VI.md) and [evaluation protocol](evaluation.md)
+for reproduction. The [Windows workflow](https://github.com/HohoHocCode/astra-agent/actions/workflows/cpu.yml)
+runs tests, CLI checks, separate-process resume and smoke checks sequentially.
+The memory measurements above were taken locally. The byte example is a single
+measurement of serialized data, with no inference speed or token claim.
+
 ## Phase 1.5 · Agent, tools and fixture
 
 Windows 11, CPython 3.13.1, Git for Windows 2.51.0. No third-party Python
@@ -51,7 +69,7 @@ inference engine. It is a single observation, not a performance guarantee.
 
 ## Reproduce
 
-Run the four commands in the [quickstart](../README.md#run-it).
+Run the commands in the [quickstart](../README.md#run-it).
 The tests do not require an inference installation or personal files.
 
 ## Untested

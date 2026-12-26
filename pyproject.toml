@@ -1,7 +1,7 @@
 [project]
 name = "astra-agent"
 version = "0.1.0"
-description = "Local inference contracts and a CPU-only test harness for Astra"
+description = "A CPU-only harness for local agent workflows, session replay and scripted evaluation"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = []

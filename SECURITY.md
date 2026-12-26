@@ -31,6 +31,19 @@ user-supplied working directories or arbitrary Git repositories.
   separate approval and independent verification of the engine, listener,
   memory, temperature, credential lifecycle and process cleanup.
 
+### Checkpoint and smoke boundaries
+
+The local runner creates plaintext, synthetic checkpoints under `sessions/`.
+The file format is specific to the first two completed analyst turns. Loading
+validates expected calls, IDs, results and usage. It rejects invalid names,
+oversized input, links and unknown versions. A checkpoint has no authority to
+change the allowed tools. Validation checks consistency, not authenticity.
+Protect the directory from concurrent edits. Do not use it for private chat.
+
+The repair smoke task compares a proposed line with fixed arithmetic
+operations on an in-memory copy. No generated source is executed. The denial
+task deliberately requests an ungranted tool to check the dispatch policy.
+
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic
 fixture and the failing test name.

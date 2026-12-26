@@ -6,9 +6,9 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 1. Lập bảng các đường dẫn supervisor phải ghi, cách lấy GPU lock, xác minh
    ownership, hủy và cleanup. Trình phạm vi ghi riêng trước khi chạy.
-2. Vòng lặp và công cụ chỉ đọc đã có. Nếu được duyệt, phát triển tiếp bằng CPU
-   với bài kiểm tra session resume và bộ smoke task độc lập. Không bật shell hoặc
-   quyền ghi file của Agent trong bước này.
+2. Checkpoint và sáu bài smoke theo kịch bản đã có. Nếu được duyệt, có thể
+   kiểm tra thêm các tình huống khởi động, dừng và phục hồi supervisor bằng
+   giả lập CPU. Không bật shell hoặc quyền ghi file cho Agent.
 3. Xem [kế hoạch đánh giá](../evaluation.md) trước khi chọn benchmark bên ngoài.
 4. Các lần công bố tiếp theo cần đúng phạm vi duyệt. Giữ riêng tư tệp nghiên cứu,
    cấu hình máy, bản cài và log chưa lọc.
