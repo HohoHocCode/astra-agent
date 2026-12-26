@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-380-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-430-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -48,6 +48,7 @@ docs/decisions/0011-self-analysis.md
 docs/decisions/0012-improvement-sandbox.md
 docs/decisions/0013-independent-validation.md
 docs/decisions/0014-adaptive-recovery.md
+docs/decisions/0015-recovery-generalization.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
@@ -96,11 +97,18 @@ docs/planning-evaluation.md
 docs/planning-results.md
 docs/recovery-benchmark.md
 docs/recovery-feasibility.md
+docs/recovery-generalization.md
 docs/recovery-guide-vi.md
 docs/recovery-metrics.md
 docs/recovery-reliability.md
 docs/recovery-results.md
 docs/recovery-strategies.md
+docs/recovery-transfer-benchmark.md
+docs/recovery-transfer-failure-analysis.md
+docs/recovery-transfer-methodology.md
+docs/recovery-transfer-metrics.md
+docs/recovery-transfer-reliability.md
+docs/recovery-transfer-results.md
 docs/regression-detection.md
 docs/repository-intelligence.md
 docs/reproducibility.md
@@ -229,6 +237,21 @@ src/astra/recovery_labels.py
 src/astra/recovery_reliability.py
 src/astra/recovery_report.py
 src/astra/recovery_strategies.py
+src/astra/recovery_transfer_cases.py
+src/astra/recovery_transfer_check.py
+src/astra/recovery_transfer_check_labels.py
+src/astra/recovery_transfer_coverage.py
+src/astra/recovery_transfer_decision.py
+src/astra/recovery_transfer_failures.py
+src/astra/recovery_transfer_fixture.py
+src/astra/recovery_transfer_grader.py
+src/astra/recovery_transfer_labels.py
+src/astra/recovery_transfer_metrics.py
+src/astra/recovery_transfer_registry.py
+src/astra/recovery_transfer_reliability.py
+src/astra/recovery_transfer_report.py
+src/astra/recovery_transfer_runner.py
+src/astra/recovery_transfer_seal.py
 src/astra/recovery_worker.py
 src/astra/regression_detection.py
 src/astra/relevance.py
@@ -302,6 +325,11 @@ tests/test_recovery_evaluation.py
 tests/test_recovery_fixture.py
 tests/test_recovery_journal.py
 tests/test_recovery_reliability.py
+tests/test_recovery_transfer_analysis.py
+tests/test_recovery_transfer_decision.py
+tests/test_recovery_transfer_fixture.py
+tests/test_recovery_transfer_reliability.py
+tests/test_recovery_transfer_runner.py
 tests/test_regression_detection.py
 tests/test_repository_index.py
 tests/test_responses.py

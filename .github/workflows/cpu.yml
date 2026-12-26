@@ -265,13 +265,39 @@ jobs:
               $m | Select-Object verdict,trials,parity_checks,check_gains_12,gain_families,elapsed_ms | ConvertTo-Json -Compress
             }
           }
-      - name: Verify 380 scripted smoke cases
+      - name: Verify independent R01 transfer on Mixed and Stress projects
+        shell: pwsh
+        run: |
+          foreach ($kind in 'overview','preflight','preview','coverage','compare','failures','reliability','evaluate','report') {
+            $raw = python -I -B -S scripts/measure.py "recovery-transfer-$kind" 2>&1
+            if ($LASTEXITCODE -ne 0) { $raw | Select-Object -Last 12; throw "$kind failed" }
+            $meter = ($raw | Where-Object { $_ -match 'job_peak_mib.*parent_peak' }) | ConvertFrom-Json
+            if (!$meter -or $meter.job_peak_mib -ge 200 -or $meter.remaining_children -ne 0) { throw 'Transfer resources' }
+            $meter | ConvertTo-Json -Compress
+            $m = (($raw | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+            if (!$m.verified -or !$m.review_required -or $m.planner_changed -or $m.model_loaded -or $m.automatic_changes -ne 0 -or $m.private_store -or (Test-Path local/memory)) { throw 'G side effect' }
+            if ($kind -in 'overview','preflight','preview') {
+              if ($m.planned_trials -ne 1440 -or $m.cohorts.mixed.check -ne 24 -or $m.cohorts.stress.check -ne 8) { throw 'G protocol' }
+            } elseif (!$m.cleanup_verified -or !$m.rollback_verified) { throw 'G workspace' }
+            if ($kind -in 'coverage','compare','failures' -and ($m.trials -ne 480 -or $m.parity_checks -ne 48 -or $m.splits.check -or $m.coverage.check -or $m.failures.check)) { throw 'Dev isolation' }
+            if ($kind -eq 'reliability' -and ($m.passed -ne 24 -or $m.cases.Count -ne 24)) { throw 'G drills' }
+            if ($kind -in 'evaluate','report') {
+              if ($m.trials -ne 1440 -or $m.parity_checks -ne 144 -or $m.batches -ne 30 -or $m.audit.snapshots -ne 48 -or $m.audit.paths -ne 53) { throw 'G incomplete' }
+              $mixed = $m.splits.mixed_check.by_cap.'12'
+              $stress = $m.splits.stress_check.by_cap.'12'
+              if ($m.verdict -ne 'LIMITED_GENERALIZATION' -or $m.mixed_gains_12 -ne 2 -or $mixed.methods.adaptive.correct -ne 19 -or $mixed.methods.r01.correct -ne 21 -or $stress.methods.r01.correct -ne 2) { throw 'G outcomes changed' }
+              if ($m.coverage.mixed_check.helpful -ne 3 -or $m.coverage.stress_check.interventions -ne 0 -or $m.splits.check.regression -or $m.head_to_head.budget.wins -ne 1) { throw 'G comparison' }
+              $m | Select-Object verdict,trials,parity_checks,mixed_gains_12,gain_families,elapsed_ms | ConvertTo-Json -Compress
+            }
+          }
+      - name: Verify 430 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 380 -or $report.passed -ne 380 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 430 -or $report.passed -ne 430 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[380].kind -ne 'recovery_transfer' -or !$report.tasks[429].cleanup_verified -or $report.tasks[429].outcome -ne 'manual_review') { throw 'G checks missing' }
           if ($report.tasks[330].kind -ne 'search_recovery' -or !$report.tasks[379].cleanup_verified -or $report.tasks[379].outcome -ne 'dev_verdict') { throw 'Missing Z checks' }
           if ($report.tasks[285].outcome -ne 'registered_y' -or !$report.tasks[329].cleanup_verified -or $report.tasks[329].automatic_changes -ne 0 -or $report.tasks[329].outcome -ne 'manual_adoption') { throw 'Missing Y checks' }
           if ($report.tasks[245].kind -ne 'sandbox' -or !$report.tasks[284].cleanup_verified -or $report.tasks[284].automatic_changes -ne 0 -or $report.tasks[284].outcome -ne 'no_promotion') { throw 'Missing sandbox checks' }

@@ -51,8 +51,8 @@ def markdown(result):
         lines += ["", f"Mixed Check gains at 12 calls {result['mixed_gains_12']}. "
                   f"Families {', '.join(result['gain_families']) or 'none'}."]
         for arm, match in result["head_to_head"].items():
-            lines.append(f"R01 versus {arm} at 12 on Mixed Check, {match['wins']} wins, "
-                         f"{match['losses']} losses and {match['ties']} ties.")
+            lines.append(f"R01 versus {arm} at 12 on Mixed Check | wins {match['wins']}, "
+                         f"losses {match['losses']}, ties {match['ties']}.")
     lines += ["", "Synthetic CPU projects. See JSON for reasons, timing and costs.",
               "Human review required. Planner unchanged."]
     return "\n".join(lines)
