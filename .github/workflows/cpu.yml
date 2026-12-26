@@ -241,13 +241,38 @@ jobs:
               $m | Select-Object verdict,primary_runs,masked_runs,controlled_check_gains,learned_check_gains,learning,timing_ms | ConvertTo-Json -Compress -Depth 4
             }
           }
-      - name: Verify 330 scripted smoke cases
+      - name: Compare R01 with Adaptive on cold Z projects
+        shell: pwsh
+        run: |
+          foreach ($kind in 'overview','preflight','diagnose','frontier','simulate','compare','reliability','evaluate','report') {
+            $raw = python -I -B -S scripts/measure.py "search-recovery-$kind" 2>&1
+            if ($LASTEXITCODE -ne 0) { $raw | Select-Object -Last 12; throw "$kind failed" }
+            $raw | Where-Object { $_ -match 'job_peak_mib.*parent_peak' }
+            $m = (($raw | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+            if (!$m.verified -or !$m.review_required -or $m.planner_changed -or $m.model_loaded -or $m.automatic_changes -ne 0 -or $m.private_store -or (Test-Path local/memory)) { throw 'Z side effect' }
+            if ($kind -in 'overview','preflight') {
+              if ($m.planned_trials -ne 960 -or $m.check_projects -ne 16 -or $m.arms.Count -ne 5) { throw 'Z registration' }
+            } elseif (!$m.cleanup_verified -or !$m.rollback_verified) { throw 'Z integrity' }
+            if ($kind -eq 'diagnose' -and ($m.diagnosis.failure_reason -ne 'ATTEMPT_LIMIT' -or $m.diagnosis.calls_remaining -ne 7)) { throw 'Z01 diagnosis' }
+            if ($kind -eq 'frontier' -and $m.decisions[0].points.Count -ne 2) { throw 'Z01 choices' }
+            if ($kind -eq 'simulate' -and $m.simulations[0].lockout -ne 'ATTEMPT_LIMIT') { throw 'Z01 simulation' }
+            if ($kind -eq 'compare' -and ($m.trials -ne 480 -or $m.parity_checks -ne 48 -or $m.splits.check)) { throw 'Dev isolation' }
+            if ($kind -eq 'reliability' -and $m.passed -ne 20) { throw 'Recovery drills' }
+            if ($kind -in 'evaluate','report') {
+              $c = $m.splits.check
+              if ($m.trials -ne 960 -or $m.parity_checks -ne 96 -or $m.verdict -ne 'RECOVERY_SUPPORTED' -or $m.check_gains_12 -ne 5 -or $m.gain_families.Count -ne 3) { throw 'Frozen Z verdict' }
+              if ($c.regression -or $c.gains -ne 8 -or $c.preventable_failures -ne 9 -or $c.by_cap.'4'.cap4_changes -ne 0 -or $c.by_cap.'6'.methods.r01.correct -ne 11 -or $c.by_cap.'12'.methods.r01.correct -ne 15) { throw 'Z outcomes' }
+              $m | Select-Object verdict,trials,parity_checks,check_gains_12,gain_families,elapsed_ms | ConvertTo-Json -Compress
+            }
+          }
+      - name: Verify 380 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 330 -or $report.passed -ne 330 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 380 -or $report.passed -ne 380 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[330].kind -ne 'search_recovery' -or !$report.tasks[379].cleanup_verified -or $report.tasks[379].outcome -ne 'dev_verdict') { throw 'Missing Z checks' }
           if ($report.tasks[285].outcome -ne 'registered_y' -or !$report.tasks[329].cleanup_verified -or $report.tasks[329].automatic_changes -ne 0 -or $report.tasks[329].outcome -ne 'manual_adoption') { throw 'Missing Y checks' }
           if ($report.tasks[245].kind -ne 'sandbox' -or !$report.tasks[284].cleanup_verified -or $report.tasks[284].automatic_changes -ne 0 -or $report.tasks[284].outcome -ne 'no_promotion') { throw 'Missing sandbox checks' }
           if ($report.tasks[218].decision -ne 'EXPECTED_REFUSAL' -or $report.tasks[233].proposals -ne 0 -or $report.tasks[244].automatic_changes -ne 0 -or $report.tasks[244].proposals -ne 2) { throw 'Analysis evidence missing' }

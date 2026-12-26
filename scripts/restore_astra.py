@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-330-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-380-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -27,6 +27,7 @@ SECURITY.md
 docs/START_VI.md
 docs/ablation-study.md
 docs/adaptive-experience.md
+docs/adaptive-recovery.md
 docs/adaptive-replanning.md
 docs/analysis-probes.md
 docs/architecture.md
@@ -46,6 +47,7 @@ docs/decisions/0010-experience-lifecycle.md
 docs/decisions/0011-self-analysis.md
 docs/decisions/0012-improvement-sandbox.md
 docs/decisions/0013-independent-validation.md
+docs/decisions/0014-adaptive-recovery.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
@@ -58,6 +60,7 @@ docs/experience-results.md
 docs/experience-selector.md
 docs/experiment-design.md
 docs/experiment-lifecycle.md
+docs/failure-diagnosis.md
 docs/failure-recovery.md
 docs/failure-taxonomy.md
 docs/generalization-benchmark.md
@@ -91,7 +94,13 @@ docs/plan-validation.md
 docs/planning-engine.md
 docs/planning-evaluation.md
 docs/planning-results.md
+docs/recovery-benchmark.md
+docs/recovery-feasibility.md
 docs/recovery-guide-vi.md
+docs/recovery-metrics.md
+docs/recovery-reliability.md
+docs/recovery-results.md
+docs/recovery-strategies.md
 docs/regression-detection.md
 docs/repository-intelligence.md
 docs/reproducibility.md
@@ -104,6 +113,7 @@ docs/sandbox-benchmark.md
 docs/sandbox-isolation.md
 docs/sandbox-recovery.md
 docs/sandbox-results.md
+docs/search-frontier.md
 docs/self-analysis-benchmark.md
 docs/self-analysis-results.md
 docs/self-analysis.md
@@ -204,8 +214,22 @@ src/astra/planning_report.py
 src/astra/process_backend.py
 src/astra/project_analysis.py
 src/astra/protocol.py
+src/astra/recovery_cases.py
+src/astra/recovery_check.py
+src/astra/recovery_check_labels.py
+src/astra/recovery_controller.py
+src/astra/recovery_decision.py
+src/astra/recovery_diagnosis.py
 src/astra/recovery_drill.py
+src/astra/recovery_evaluation.py
+src/astra/recovery_feasibility.py
+src/astra/recovery_fixture.py
 src/astra/recovery_journal.py
+src/astra/recovery_labels.py
+src/astra/recovery_reliability.py
+src/astra/recovery_report.py
+src/astra/recovery_strategies.py
+src/astra/recovery_worker.py
 src/astra/regression_detection.py
 src/astra/relevance.py
 src/astra/replanner.py
@@ -226,6 +250,7 @@ src/astra/sandbox_transport.py
 src/astra/sandbox_worker.py
 src/astra/sandbox_workspace.py
 src/astra/scenario.py
+src/astra/search_frontier.py
 src/astra/self_analysis.py
 src/astra/sessions.py
 src/astra/storage_cases.py
@@ -271,7 +296,12 @@ tests/test_planning_execution.py
 tests/test_process_backend.py
 tests/test_project_analysis.py
 tests/test_protocol.py
+tests/test_recovery_controller.py
+tests/test_recovery_decision.py
+tests/test_recovery_evaluation.py
+tests/test_recovery_fixture.py
 tests/test_recovery_journal.py
+tests/test_recovery_reliability.py
 tests/test_regression_detection.py
 tests/test_repository_index.py
 tests/test_responses.py
