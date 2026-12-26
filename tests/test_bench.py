@@ -16,13 +16,13 @@ def example(case):
 class SmokeTests(unittest.TestCase):
     def test_end_to_end_registered_suite(self):
         report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (245, 245))
+        self.assertEqual((report["passed"], report["attempted"]), (285, 285))
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
         self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
         self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
-        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 246)])
+        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 286)])
         tasks = report["tasks"]
         self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in tasks[:11]))
         self.assertEqual([t["passed"] for t in tasks[6]["tests"]], [2, 4])
@@ -84,10 +84,20 @@ class SmokeTests(unittest.TestCase):
         self.assertFalse(tasks[202]["old_applied"])
         self.assertEqual(tasks[209]["recommendation"], "REVALIDATE")
         self.assertTrue(all(t["kind"] == "analysis" and t["cleanup_verified"]
-                            and not t["private_store"] and not t["automatic_changes"] for t in tasks[210:]))
+                            and not t["private_store"] and not t["automatic_changes"] for t in tasks[210:245]))
         self.assertEqual(tasks[218]["decision"], "EXPECTED_REFUSAL")
         self.assertEqual(tasks[233]["proposals"], 0)
         self.assertEqual(tasks[244]["proposals"], 2)
+        sandbox = tasks[245:285]
+        self.assertTrue(all(t["kind"] == "sandbox" and t["cleanup_verified"]
+                            and t["review_required"] and not t["private_store"]
+                            and not t["automatic_changes"] for t in sandbox))
+        groups = ("registry", "workspace", "candidate", "runner", "evaluator",
+                  "regression", "recovery", "reporting")
+        self.assertEqual([t["group"] for t in sandbox], [g for g in groups for _ in range(5)])
+        self.assertEqual(len({t["outcome"] for t in sandbox}), 40)
+        self.assertEqual(sandbox[0]["outcome"], "closed_catalog")
+        self.assertEqual(sandbox[-1]["outcome"], "no_promotion")
 
     def test_one_task_and_unknown_name(self):
         self.assertEqual(run_bench("S03")["attempted"], 1)
@@ -128,6 +138,6 @@ class SmokeTests(unittest.TestCase):
 
         with patch("astra.bench.evaluate", one_failure):
             report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (244, 245))
+        self.assertEqual((report["passed"], report["attempted"]), (284, 285))
         self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
         self.assertTrue(report["tasks"][-1]["passed"])

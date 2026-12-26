@@ -196,13 +196,37 @@ jobs:
               $m.partitions.check | ConvertTo-Json -Depth 4 -Compress
             } elseif ($m.dossiers -ne 16 -or $m.comparisons -ne 576 -or !$m.proposals) { throw 'Development observations missing' }
           }
-      - name: Verify 245 scripted smoke cases
+      - name: Reproduce X01 and verify rollback on disposable copies
+        shell: pwsh
+        run: |
+          foreach ($kind in 'list','preflight','preview','recovery','run','evaluate') {
+            $raw = python -I -B -S scripts/measure.py "sandbox-$kind" 2>&1
+            if ($LASTEXITCODE -ne 0) { $raw | Select-Object -Last 10; throw "$kind failed" }
+            $raw | Where-Object { $_ -match 'job_peak_mib.*parent_peak' }
+            $m = (($raw | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+            if (!$m.safe -or !$m.verified -or !$m.review_required -or $m.model_loaded -or $m.automatic_changes -ne 0 -or $m.private_store -or (Test-Path local/memory)) { throw 'Unexpected sandbox effects' }
+            if ($kind -eq 'list' -and $m.experiments.Count -ne 1) { throw 'Registry mismatch' }
+            if ($kind -eq 'preflight' -and ($m.replayed -ne 3 -or $m.sources -ne 31)) { throw 'Preflight failed' }
+            if ($kind -eq 'preview' -and (!$m.dry_run -or $m.planned_primary_runs -ne 512)) { throw 'Preview mismatch' }
+            if ($kind -in 'recovery','run','evaluate') {
+              if (!$m.cleanup_verified -or !$m.calibration.no_op_equivalent -or $m.calibration.negative_verdict -ne 'REGRESSION') { throw 'Calibration or cleanup failed' }
+            }
+            if ($kind -eq 'recovery' -and ($m.passed -ne 15 -or !$m.rollback_verified)) { throw 'Recovery failure' }
+            if ($kind -eq 'run' -and (!$m.reproduced -or $m.primary_runs -ne 48 -or $m.verdict -ne 'INCONCLUSIVE')) { throw 'A09 replay mismatch' }
+            if ($kind -eq 'evaluate') {
+              if ($m.primary_runs -ne 512 -or $m.distinct_cells -ne 256 -or $m.controls.masked_runs -ne 72 -or !$m.workspace.rollback_verified -or $m.cap12_changes -ne 0) { throw 'Grid incomplete' }
+              if ($m.verdict -ne 'QUALIFIED' -or $m.partitions.check.by_cap.'4'.gains -ne 2 -or $m.gains -ne 4 -or $m.regression_cases.Count -ne 0) { throw 'Frozen result changed' }
+              $m | Select-Object verdict,primary_runs,gains,lost_correct,helpful_suppressed,controls,methods,timing_ms,wall_ms_with_calibration | ConvertTo-Json -Compress -Depth 4
+            }
+          }
+      - name: Verify 285 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 245 -or $report.passed -ne 245 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 285 -or $report.passed -ne 285 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[245].kind -ne 'sandbox' -or !$report.tasks[284].cleanup_verified -or $report.tasks[284].automatic_changes -ne 0 -or $report.tasks[284].outcome -ne 'no_promotion') { throw 'Missing sandbox checks' }
           if ($report.tasks[218].decision -ne 'EXPECTED_REFUSAL' -or $report.tasks[233].proposals -ne 0 -or $report.tasks[244].automatic_changes -ne 0 -or $report.tasks[244].proposals -ne 2) { throw 'Analysis evidence missing' }
           if ($report.tasks[185].verdict -ne 'HARMFUL' -or $report.tasks[202].old_applied -or !$report.tasks[209].cleanup_verified) { throw 'Lifecycle evidence missing' }
           if ($report.tasks[169].selective_writes -ne 4 -or $report.tasks[179].before -ne 14 -or $report.tasks[179].connection_opens -ne 1 -or $report.tasks[179].correct -ne 16) { throw 'Storage evidence missing' }
