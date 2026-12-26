@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-180-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-210-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -39,21 +39,27 @@ docs/decisions/0006-agent-planning.md
 docs/decisions/0007-experience-memory.md
 docs/decisions/0008-adaptive-experience.md
 docs/decisions/0009-memory-optimization.md
+docs/decisions/0010-experience-lifecycle.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
+docs/experience-attribution.md
 docs/experience-benchmark.md
 docs/experience-cost-analysis.md
 docs/experience-memory.md
+docs/experience-quality.md
 docs/experience-results.md
 docs/experience-selector.md
 docs/failure-recovery.md
 docs/handoffs/CURRENT_STATE.md
 docs/handoffs/NEXT_STEPS.md
 docs/hybrid-strategy.md
+docs/lifecycle-benchmark.md
+docs/lifecycle-results.md
 docs/memory-architecture.md
 docs/memory-consolidation.md
 docs/memory-evaluation.md
+docs/memory-lifecycle.md
 docs/memory-performance.md
 docs/memory-profiling.md
 docs/memory-recovery.md
@@ -70,6 +76,7 @@ docs/planning-results.md
 docs/recovery-guide-vi.md
 docs/repository-intelligence.md
 docs/reproducibility.md
+docs/retention-policy.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/runtime.md
@@ -104,10 +111,17 @@ src/astra/experience_eval.py
 src/astra/experience_extractor.py
 src/astra/experience_fixture.py
 src/astra/experience_labels.py
+src/astra/experience_quality.py
+src/astra/experience_retention.py
 src/astra/experience_selector.py
 src/astra/experience_workload.py
 src/astra/fixture.py
 src/astra/investigation.py
+src/astra/lifecycle_cases.py
+src/astra/lifecycle_eval.py
+src/astra/lifecycle_fixture.py
+src/astra/lifecycle_labels.py
+src/astra/lifecycle_trial.py
 src/astra/memory_cases.py
 src/astra/memory_cli.py
 src/astra/memory_consolidation.py
@@ -173,8 +187,11 @@ tests/test_change_manager.py
 tests/test_coding.py
 tests/test_environment.py
 tests/test_experience_eval.py
+tests/test_experience_quality.py
+tests/test_experience_retention.py
 tests/test_experience_selector.py
 tests/test_history.py
+tests/test_lifecycle.py
 tests/test_memory_planner.py
 tests/test_memory_profiler.py
 tests/test_memory_session.py

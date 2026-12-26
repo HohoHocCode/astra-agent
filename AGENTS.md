@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.15, including isolated storage experiments.
+The current implementation is Phase 1.16, including experience diagnostics.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -38,6 +38,11 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   stores. Preserve per-task transaction boundaries, read-only access,
   page limits and FULL disk synchronization. Report timing targets
   independently of correctness and disclose any missed threshold.
+- Check S181–S210 and run quality, lifecycle, timeline, retention and
+  quality-evaluate through scripts/measure.py sequentially. Keep both histories
+  separate, score only after execution and never tune on Q check projects.
+  Report recovery, abstention and prevention separately. Keep lifecycle
+  recommendations dry-run and retain the original memory defaults and schema.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

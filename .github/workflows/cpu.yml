@@ -164,13 +164,31 @@ jobs:
               }
             }
           }
-      - name: Verify 180 scripted smoke cases
+      - name: Evaluate disposable experience histories and masked controls
+        shell: pwsh
+        run: |
+          foreach ($kind in 'quality','lifecycle','timeline','retention','quality-evaluate') {
+            $records = python -I -B -S scripts/measure.py $kind 2>&1
+            if ($LASTEXITCODE -ne 0) { $records | Select-Object -Last 10; throw "$kind measurement failed" }
+            $records | Where-Object { $_ -match 'job_peak_mib.*parent_peak' }
+            $result = (($records | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+            if (!$result.safe -or !$result.dry_run -or !$result.verified -or $result.model_loaded -or (Test-Path local/memory)) { throw 'Unexpected lifecycle effect' }
+            if ($kind -eq 'quality-evaluate') {
+              if ($result.comparisons -ne 1280 -or $result.partitions.check.comparisons -ne 640 -or !$result.cleanup_verified -or !$result.masked_runs -or !$result.meets_targets) { throw 'Lifecycle comparison failed' }
+              $result | Select-Object comparisons,masked_runs,meets_targets,policy_recommendations,recommendations,setup_writes | ConvertTo-Json -Depth 3 -Compress
+              $result.partitions.check | Select-Object checks,events,verdicts,methods | ConvertTo-Json -Depth 4 -Compress
+            } elseif ($kind -eq 'retention') {
+              if (!$result.meets_targets -or $result.events -ne 10 -or $result.arms.age.useful_lost -ne 1) { throw 'Retention checks failed' }
+            } elseif ($result.diagnostics.Count -ne 32 -or $result.comparisons -ne 640) { throw 'Development trajectory missing' }
+          }
+      - name: Verify 210 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 180 -or $report.passed -ne 180 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 210 -or $report.passed -ne 210 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[185].verdict -ne 'HARMFUL' -or $report.tasks[202].old_applied -or !$report.tasks[209].cleanup_verified) { throw 'Lifecycle evidence missing' }
           if ($report.tasks[169].selective_writes -ne 4 -or $report.tasks[179].before -ne 14 -or $report.tasks[179].connection_opens -ne 1 -or $report.tasks[179].correct -ne 16) { throw 'Storage evidence missing' }
           if (!$report.tasks[133].candidate_reordered -or !$report.tasks[133].size_applied -or $report.tasks[136].lookups -ne 0 -or $report.tasks[149].calls -ne 4) { throw 'Hybrid checks failed' }
           if ($report.tasks[123].outcome -ne 'cross_process' -or $report.tasks[124].before -ne 6 -or $report.tasks[124].calls -ne 4) { throw 'Experience reuse missing' }
