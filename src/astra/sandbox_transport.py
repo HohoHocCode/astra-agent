@@ -8,6 +8,7 @@ import sys
 import time
 
 from .experiment_registry import require_candidate
+from .memory_schema import digest
 from .protocol import AstraError, require
 from .winjob import Job
 
@@ -92,6 +93,12 @@ def batch(box, jobs, policy):
             worker.close()
         memory.close()
     box.verify()
+    return _match(rows, jobs)
+
+
+def _match(rows, jobs):
     require(type(rows) is list and len(rows) == len(jobs) and
-            all(type(row) is list and len(row) == 2 for row in rows), "incomplete_trial")
-    return rows
+            all(type(row) is list and len(row) == 3 for row in rows), "incomplete_trial")
+    require(all(row[0] == digest(*job) for row, job in zip(rows, jobs, strict=True)),
+            "trial_identity_mismatch")
+    return [(raw, masked) for _, raw, masked in rows]

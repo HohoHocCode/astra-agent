@@ -56,7 +56,7 @@ def attribution(row, shadow):
 
 
 def score(packets):
-    rows, effects = [], {}
+    rows, effects, signals = [], {}, {}
     costs = {"masked_runs": 0, "masked_ms": 0.0, "index_ms": 0.0, "candidate_ms": 0.0,
              "index_scanned": 0, "candidate_scanned": 0}
     for key, cap, order, arm, raw, mask in packets:
@@ -64,6 +64,8 @@ def score(packets):
         require((mask is not None) == (arm == "hybrid" and row["applied"]),
                 "missing_matched_control")
         if arm in ("index", "candidate"):
+            signal = raw["index_checks"], raw["scanned"]
+            require(signals.setdefault((key, cap), signal) == signal, "signal_cost_mismatch")
             costs[arm + "_ms"] += raw["signal_ms"]
             costs[arm + "_scanned"] += raw["scanned"]
         if mask is not None:

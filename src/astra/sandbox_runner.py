@@ -1,6 +1,7 @@
 """Sequential X01 runner. Only the host sees keys, scores or acceptance rules."""
 from time import perf_counter
 
+from .diagnostics import snapshot
 from .experiment_registry import (BASELINE, CANDIDATE, EXPERIMENT, Lifecycle, admit,
                                   catalog, require_candidate)
 from .protocol import require
@@ -12,10 +13,16 @@ from .sandbox_workspace import Sandbox
 from .winjob import acquire_lease, close
 
 _FLAGS = dict(verified=True, safe=True, review_required=True, model_loaded=False,
-              private_store=False, automatic_changes=0, cleanup_verified=True)
+              private_store=False, automatic_changes=0, cleanup_verified=None)
+
+
+def _resources():
+    available = snapshot().available_gib
+    require(available is not None and available >= .5, "sandbox_memory_unavailable")
 
 
 def preflight():
+    _resources()
     spec = admit()
     sources, additions, grader = material()
     return {**spec, **_FLAGS, "sources": len(sources) - 1, "candidate_files": len(additions),
@@ -48,13 +55,14 @@ def _collect(box, state, keys, policy):
 def _decision(result, partitions):
     if any(block["verdict"] == "REGRESSION" for block in (result, *partitions.values())):
         return "REGRESSION"
-    if (result["verdict"] == "QUALIFIED" and
-            partitions.get("check", result)["verdict"] == "QUALIFIED"):
+    if (set(partitions) == {"dev", "check"} and result["verdict"] == "QUALIFIED" and
+            partitions["check"]["verdict"] == "QUALIFIED"):
         return "QUALIFIED"
     return "INCONCLUSIVE"
 
 
 def _trial(keys, policy):
+    _resources()
     require_candidate(policy)
     require(keys in (ORIGINS, ALL, ("X01", "X05")), "unregistered_trial")
     require(policy == CANDIDATE or keys == ("X01", "X05"), "invalid_control_split")
@@ -96,6 +104,7 @@ def _trial(keys, policy):
     return {**spec, **_FLAGS, **result, "candidate_id": policy, "primary_runs": len(rows),
             "distinct_cells": len(rows)//2, "projects": len(keys), "controls": controls,
             "partitions": partitions, "lifecycle": state.history, "workspace": box.record(),
+            "cleanup_verified": box.cleanup_verified,
             "timing_ms": {k: round(v*1000, 3) for k, v in duration.items()}}
 
 
@@ -131,6 +140,8 @@ def dispatch(operation, experiment=EXPERIMENT):
         result["calibration"] = sanity
         result["wall_ms_with_calibration"] = round((perf_counter()-start)*1000, 3)
         result["scope"] = "reproduction" if operation == "run" else "evaluation"
+        if operation == "run":
+            result["reproduced"] = result["by_cap"]["4"]["gains"] == len(ORIGINS)
         return result
     finally:
         close(lease)

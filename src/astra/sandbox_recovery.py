@@ -105,4 +105,5 @@ def drills(sanity):
         require(box.cleanup_verified and box.rollback_verified, "drill_leak")
         passed(phase, "executed" if phase == "repeat" else "injected")
     require(len(events) == 15, "incomplete_drills")
-    return {"drills": events, "passed": len(events), "rollback_verified": True}
+    return {"drills": events, "passed": len(events), "rollback_verified": True,
+            "cleanup_verified": True}

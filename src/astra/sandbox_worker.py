@@ -142,7 +142,7 @@ def _batch(data):
         if target and arm == "hybrid":
             shadow, unused = _trial(sample, cap, arm, policy, target)
             require(not unused, "unmasked_intervention")
-        rows.append([result, shadow])
+        rows.append([digest(sample, cap, arm), result, shadow])
     return rows
 
 
