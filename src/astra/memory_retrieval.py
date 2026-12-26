@@ -51,12 +51,14 @@ def preflight():
 
 
 def retrieve(db, engine, goal, project, mode):
-    require(mode in ("exact", "general"), "invalid_memory_policy")
+    require(mode in ("exact", "general", "route"), "invalid_memory_policy")
     index = engine.index
     found = {}
     now = int(time.time())
     for r in db.execute("""SELECT * FROM strategies WHERE state='ACTIVE' AND snapshot=?
             ORDER BY goal=? DESC, updated DESC, id LIMIT 250""", (index.digest, goal_id(goal))):
+        if mode == "route" and r["action"] != "prefer_candidate":
+            continue
         if not check(db, r, index, goal, project, mode):
             continue
         # Validate the target against current symbols before ranking suggestions.

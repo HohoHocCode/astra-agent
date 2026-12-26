@@ -78,9 +78,19 @@ def command(args):
     else:
         try:
             from .memory_planner import experience_run
-        except ImportError:
-            result = execute(engine, query, policy, cap)
+        except ImportError as error:
+            if error.name not in ("sqlite3", "_sqlite3"):
+                raise
+            # The deterministic size check is independent of SQLite.
+            from .memory_retrieval import preflight
+            size = preflight() if policy == "adaptive" and strategy == "hybrid" else None
+            result = execute(engine, query, policy, cap, advice=size)
             result["memory"] = {"state": "UNAVAILABLE", "stored": False}
+            if size is not None:
+                result["memory"].update(strategy="hybrid", reason="sqlite_unavailable",
+                                        memory_checked=False, memory_applied=False,
+                                        candidate_reordered=False, size_applied=bool(size.applied),
+                                        evidence_reverified=result["verified"])
         else:
             result = experience_run(engine, query, "tickets" if size == "tickets" else "shop",
                                     mode=memory, planner=policy, cap=cap, policy=strategy or "general")
