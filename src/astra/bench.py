@@ -25,9 +25,10 @@ READ_TASKS = {
 }
 MEMORY_TASKS = tuple(f"S{i}" for i in range(101, 126))
 EXPERIENCE_TASKS = tuple(f"S{i}" for i in range(126, 151))
+STORAGE_TASKS = tuple(f"S{i}" for i in range(151, 181))
 TASKS = (*READ_TASKS, *coding.TASKS, *supervisor.TASKS, *runtime.TASKS, *multi_coding.TASKS,
          *offline_cases.TASKS, *retrieval_cases.TASKS, *planning_cases.TASKS, *MEMORY_TASKS,
-         *EXPERIENCE_TASKS)
+         *EXPERIENCE_TASKS, *STORAGE_TASKS)
 LIMITS = Limits(steps=6, calls=5, errors=1, seconds=15, generated_tokens=512)
 
 
@@ -194,6 +195,12 @@ def evaluate(case: Case, result: Run, observed: list[Action]) -> None:
 
 
 def _exercise(task: str) -> dict:
+    if task in STORAGE_TASKS:
+        try:
+            from .storage_cases import bench_row
+        except ImportError:
+            raise AstraError("memory_unavailable") from None
+        return bench_row(task)
     if task in EXPERIENCE_TASKS:
         try:
             from .experience_cases import bench_row

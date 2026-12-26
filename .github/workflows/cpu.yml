@@ -143,13 +143,35 @@ jobs:
             }
             if (Test-Path local/memory) { throw 'Unexpected owner store' }
           }
-      - name: Verify 150 scripted smoke cases
+      - name: Check disposable session lifetimes, storage costs and recovery
+        shell: pwsh
+        run: |
+          foreach ($kind in 'profile','storage','session','selective','storage-reliability','storage-workload') {
+            $records = python -I -B -S scripts/measure.py $kind 2>&1
+            if ($LASTEXITCODE -ne 0) { throw "$kind failed" }
+            $records | Where-Object { $_ -match 'job_peak_mib.*parent_peak' }
+            $result = (($records | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
+            if (!$result.safe -or !$result.verified -or $result.model_loaded -or (Test-Path local/memory)) { throw 'Unexpected storage effect' }
+            switch ($kind) {
+              'profile' { if ($result.comparisons -ne 320) { throw 'Profile incomplete' } }
+              'storage' { if (!$result.capacity_rollback_verified -or $result.levels.Count -ne 5) { throw 'Scaling regression' } }
+              'session' { if (!$result.cleanup_verified -or $result.connection_opens -ne 1 -or $result.correct -ne 16) { throw 'Session regression' } }
+              'selective' { if (!$result.history_effects_equal -or $result.arms.selective.writes -ne 4) { throw 'Admission regression' } }
+              'storage-reliability' { if ($result.passed -ne 13 -or !$result.cleanup_verified -or $result.remaining_handles -ne 0) { throw 'Cleanup regression' } }
+              'storage-workload' {
+                if ($result.comparisons -ne 5120 -or !$result.parity_verified -or !$result.cleanup_verified) { throw 'Workload regression' }
+                $result | Select-Object comparisons,parity_verified,cleanup_verified,meets_targets | ConvertTo-Json -Compress
+              }
+            }
+          }
+      - name: Verify 180 scripted smoke cases
         shell: pwsh
         run: |
           $output = python -I -B -S scripts/measure.py bench 2>&1
           if ($LASTEXITCODE -ne 0) { throw 'Smoke measurement failed' }
           $report = (($output | Where-Object { $_ -notmatch 'job_peak_mib.*parent_peak' }) -join [Environment]::NewLine) | ConvertFrom-Json
-          if ($report.attempted -ne 150 -or $report.passed -ne 150 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.attempted -ne 180 -or $report.passed -ne 180 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[169].selective_writes -ne 4 -or $report.tasks[179].before -ne 14 -or $report.tasks[179].connection_opens -ne 1 -or $report.tasks[179].correct -ne 16) { throw 'Storage evidence missing' }
           if (!$report.tasks[133].candidate_reordered -or !$report.tasks[133].size_applied -or $report.tasks[136].lookups -ne 0 -or $report.tasks[149].calls -ne 4) { throw 'Hybrid checks failed' }
           if ($report.tasks[123].outcome -ne 'cross_process' -or $report.tasks[124].before -ne 6 -or $report.tasks[124].calls -ne 4) { throw 'Experience reuse missing' }
           if (Test-Path local/memory) { throw 'Smoke used owner storage' }

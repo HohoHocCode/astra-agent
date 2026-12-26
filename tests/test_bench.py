@@ -16,13 +16,13 @@ def example(case):
 class SmokeTests(unittest.TestCase):
     def test_end_to_end_registered_suite(self):
         report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (150, 150))
+        self.assertEqual((report["passed"], report["attempted"]), (180, 180))
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
         self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
         self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
-        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 151)])
+        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 181)])
         tasks = report["tasks"]
         self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in tasks[:11]))
         self.assertEqual([t["passed"] for t in tasks[6]["tests"]], [2, 4])
@@ -68,11 +68,16 @@ class SmokeTests(unittest.TestCase):
         self.assertTrue(all(t["kind"] == "memory" and not t["private_store"] for t in tasks[100:125]))
         self.assertEqual((tasks[124]["before"], tasks[124]["calls"]), (6, 4))
         self.assertLessEqual(tasks[124]["peak_request_bytes"], 65536)
-        self.assertTrue(all(t["kind"] == "experience" and not t["private_store"] for t in tasks[125:]))
+        self.assertTrue(all(t["kind"] == "experience" and not t["private_store"] for t in tasks[125:150]))
         self.assertTrue(tasks[133]["size_applied"] and tasks[133]["candidate_reordered"])
         self.assertEqual((tasks[135]["lookups"], tasks[136]["lookups"]), (0, 0))
-        self.assertEqual((tasks[-1]["before"], tasks[-1]["calls"]), (6, 4))
-        self.assertLessEqual(tasks[-1]["peak_request_bytes"], 65536)
+        self.assertEqual((tasks[149]["before"], tasks[149]["calls"]), (6, 4))
+        self.assertLessEqual(tasks[149]["peak_request_bytes"], 65536)
+        self.assertTrue(all(t["kind"] == "storage" and not t["private_store"]
+                            and t["cleanup_verified"] for t in tasks[150:]))
+        self.assertEqual((tasks[169]["all_writes"], tasks[169]["selective_writes"]), (8, 4))
+        self.assertEqual((tasks[-1]["before"], tasks[-1]["connection_opens"]), (14, 1))
+        self.assertEqual(tasks[-1]["correct"], 16)
 
     def test_one_task_and_unknown_name(self):
         self.assertEqual(run_bench("S03")["attempted"], 1)
@@ -113,6 +118,6 @@ class SmokeTests(unittest.TestCase):
 
         with patch("astra.bench.evaluate", one_failure):
             report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (149, 150))
+        self.assertEqual((report["passed"], report["attempted"]), (179, 180))
         self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
         self.assertTrue(report["tasks"][-1]["passed"])

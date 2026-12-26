@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-150-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-180-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -38,6 +38,7 @@ docs/decisions/0005-repository-context.md
 docs/decisions/0006-agent-planning.md
 docs/decisions/0007-experience-memory.md
 docs/decisions/0008-adaptive-experience.md
+docs/decisions/0009-memory-optimization.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
@@ -53,6 +54,8 @@ docs/hybrid-strategy.md
 docs/memory-architecture.md
 docs/memory-consolidation.md
 docs/memory-evaluation.md
+docs/memory-performance.md
+docs/memory-profiling.md
 docs/memory-recovery.md
 docs/memory-results.md
 docs/memory-retrieval.md
@@ -70,6 +73,11 @@ docs/reproducibility.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/runtime.md
+docs/session-memory.md
+docs/storage-benchmark.md
+docs/storage-policy.md
+docs/storage-reliability.md
+docs/storage-results.md
 docs/task-decomposition.md
 docs/verification.md
 pyproject.toml
@@ -108,9 +116,11 @@ src/astra/memory_fixture.py
 src/astra/memory_labels.py
 src/astra/memory_planner.py
 src/astra/memory_policy.py
+src/astra/memory_profiler.py
 src/astra/memory_recovery.py
 src/astra/memory_retrieval.py
 src/astra/memory_schema.py
+src/astra/memory_session.py
 src/astra/memory_store.py
 src/astra/memory_validation.py
 src/astra/mock.py
@@ -144,6 +154,12 @@ src/astra/retrieval_labels.py
 src/astra/runtime.py
 src/astra/scenario.py
 src/astra/sessions.py
+src/astra/storage_cases.py
+src/astra/storage_policy.py
+src/astra/storage_profile.py
+src/astra/storage_reliability.py
+src/astra/storage_scaling.py
+src/astra/storage_workload.py
 src/astra/supervisor.py
 src/astra/task_analyzer.py
 src/astra/task_decomposer.py
@@ -160,6 +176,8 @@ tests/test_experience_eval.py
 tests/test_experience_selector.py
 tests/test_history.py
 tests/test_memory_planner.py
+tests/test_memory_profiler.py
+tests/test_memory_session.py
 tests/test_memory_store.py
 tests/test_multi_coding.py
 tests/test_offline_package.py
@@ -174,6 +192,7 @@ tests/test_responses.py
 tests/test_retrieval.py
 tests/test_runtime.py
 tests/test_session.py
+tests/test_storage_workload.py
 tests/test_supervisor.py
 tests/test_tools.py""".splitlines())
 GUIDES = {"RECOVERY_GUIDE.md": "docs/offline-recovery.md",
