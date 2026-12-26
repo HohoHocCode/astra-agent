@@ -22,11 +22,13 @@ TRIM = "/v1/trim"
 class LocalClient:
     """A single in-flight request. The mock supervisor supplies an ephemeral port and key."""
 
-    def __init__(self, port: int, key: str, timeout: float = 5.0):
+    def __init__(self, port: int, key: str, timeout: float = 5.0, *,
+                 check_owner: Callable[[], None] | None = None):
         require(type(port) is int and 0 < port <= 65535, "invalid_port")
         require(key.isascii() and key.isalnum(), "invalid_session_key")
         require(math.isfinite(timeout) and 0 < timeout <= 900, "invalid_timeout")
         self._port, self._key, self._timeout = port, key, timeout
+        self._check_owner = check_owner
         self._single = threading.Lock()
         self._lock = threading.Lock()
         self._socket: socket.socket | None = None
@@ -67,7 +69,11 @@ class LocalClient:
                 headers = {"Connection": "close", "Content-Type": "application/json"}
                 if keyed:
                     headers["Authorization"] = "Bearer " + self._key
+            if self._check_owner:
+                self._check_owner()
             connection.connect()
+            if self._check_owner:
+                self._check_owner()  # Recheck before sending headers on this connection.
             with self._lock:
                 require(not self._closed, "closed")
                 self._socket = connection.sock
