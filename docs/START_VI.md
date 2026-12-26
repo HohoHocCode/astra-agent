@@ -1,9 +1,10 @@
 # Chạy Astra trên Windows
 
-Bản 1.19 kiểm tra đề xuất X01 trên 32 dự án mẫu mới, tách gợi ý đặt
-trước khỏi kinh nghiệm Astra tự rút ra. Astra thử trên bản sao tạm và
-để bạn quyết định có nên áp dụng thay đổi hay không. Các bài thử chạy
-trên CPU, không cần nạp model.
+Bản 1.20 thử cách chọn lại nhánh khi Astra lần theo lời gọi hàm và
+gặp ngõ cụt. Bộ Z gồm 32 dự án Python mẫu. Bạn có thể xem từng quyết
+định trên một ví dụ hoặc so sánh năm chiến lược với cùng giới hạn lượt
+gọi công cụ. Các bài thử chạy trên CPU, không cần nạp model. Astra
+giữ nguyên cách lập kế hoạch mặc định.
 
 ## Bắt đầu
 
@@ -470,14 +471,71 @@ huống và vượt qua mọi điều kiện bảo toàn. Kết quả với gợ
 Xem [cách chạy](generalization.md), [tiêu chí chấm](generalization-metrics.md)
 và [kết quả](generalization-results.md). Astra không tự đổi chính sách.
 
-## Chạy 330 bài smoke trên CPU
+## Xem Astra chọn lại nhánh khi gặp ngõ cụt
+
+Giả sử hai hàm cùng tên nằm ở hai file. Hàm đầu dẫn đến hai ngõ cụt,
+hàm sau gọi thẳng tới đích. Nếu chỉ còn hai lượt đọc, thử nốt nhánh
+cụt sẽ khiến Astra thiếu một lượt để kiểm chứng đường đúng. Ở dự án
+khác, chính nhánh chưa thử bên dưới lại dẫn tới đích.
+
+Mở PowerShell ở thư mục chứa `run.py`. Chạy từng lệnh theo thứ tự.
+Xem cấu hình, rồi kiểm tra điều kiện chạy. Nếu `preflight` báo lỗi,
+dừng để xử lý trước khi tiếp tục.
+
+```powershell
+py -3.13 -I -B -S run.py search-recovery overview
+py -3.13 -I -B -S run.py search-recovery preflight
+```
+
+Dùng Z01 trong tập Dev để xem vì sao Astra dừng, còn những điểm nào
+có thể rẽ lại và điều gì xảy ra với ngân sách khi chọn từng điểm.
+
+```powershell
+py -3.13 -I -B -S run.py search-recovery diagnose --task Z01
+py -3.13 -I -B -S run.py search-recovery frontier --task Z01
+py -3.13 -I -B -S run.py search-recovery simulate --task Z01
+```
+
+`diagnose` tách nguyên nhân bên trong khỏi trạng thái trả cho người
+dùng. `frontier` liệt kê các lựa chọn còn lại trên nhánh đang xét.
+`simulate` ước tính số lượt đọc tối thiểu, các bước phải làm lại và
+bằng chứng còn giữ được. Một lựa chọn đủ ngân sách vẫn có thể đi vào
+ngõ cụt. Thử lại với Z05 để xem trường hợp nên giữ hàm ban đầu.
+
+So sánh trên 16 dự án Dev và kiểm tra riêng cách xử lý lỗi.
+
+```powershell
+py -3.13 -I -B -S run.py search-recovery compare
+py -3.13 -I -B -S run.py search-recovery reliability
+```
+
+Chỉ đánh giá toàn bộ khi đã chốt dữ liệu, đáp án, chiến lược, mã đo
+và tiêu chí sau bước Dev, đồng thời được duyệt dùng tập Check.
+
+```powershell
+py -3.13 -I -B -S run.py search-recovery evaluate
+py -3.13 -I -B -S run.py search-recovery report --format markdown
+```
+
+Mỗi lệnh trên chạy lại toàn bộ 960 lượt đo. Cả hai thứ tự chạy đều
+được dùng để đo thời gian. Khi chấm độ đúng, mỗi dự án chỉ được tính
+một lần cho từng chiến lược ở mỗi mức 4, 6 hoặc 12 lượt gọi. Không
+dùng Check để tinh chỉnh. Xem [thiết kế bộ Z](recovery-benchmark.md)
+và [cách đọc kết quả](recovery-metrics.md).
+
+Trên 16 ca Check, ở mức 12 lượt, R01 đúng 15 ca, Adaptive đúng 10.
+Trong 15 ca đúng có 13 đường gọi đã xác minh và hai lần từ chối đúng.
+Ở mức bốn lượt, cả hai chỉ từ chối đúng một ca. Xem [kết quả và chi phí](recovery-results.md).
+Đây là dữ liệu mẫu chạy trên CPU. R01 vẫn là chính sách thử nghiệm.
+
+## Chạy 380 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 330 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 380 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -491,7 +549,9 @@ việc ghi công, vòng đời, lưu lịch sử và cô lập dữ liệu. S211
 kiểm tra chẩn đoán, bằng chứng và đề xuất cải tiến. S246–S285 kiểm tra
 thí nghiệm trên bản sao tạm, đối chứng và hoàn tác. S286–S330 kiểm tra
 hai kiểu lịch sử, các phương án so sánh và cách chấm trên dữ liệu Dev
-cùng các trường hợp mô phỏng. Xem `statuses` của từng bài. S05 cố ý yêu cầu dòng
+cùng các trường hợp mô phỏng. S331–S380 kiểm tra lý do dừng, lựa chọn
+khi gặp ngõ cụt, giới hạn thử lại, bằng chứng và cách chấm bộ Z.
+Xem `statuses` của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống
 vì chưa gọi Qwen4. Xem [quy tắc chấm](evaluation.md).

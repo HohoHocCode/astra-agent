@@ -2,7 +2,7 @@
 
 ## Reproducible CPU smoke suite
 
-Run `py -3.13 -I -B -S run.py bench` for all 330 cases, or add `--task S03` to run one case.
+Run `py -3.13 -I -B -S run.py bench` for all 380 cases, or add `--task S03` to run one case.
 The command exits nonzero on a failed check. The JSON report includes all attempted
 tasks, observed statuses and elapsed time. Each agent case gets a fresh registry
 and loopback session. Its peak request size is measured in UTF-8 bytes. The four
@@ -120,6 +120,17 @@ dispatches. See the [runtime contract](runtime.md).
 | S241–S245 | Isolation | Empty input, abstention, failed pair, no application and human review |
 | S246–S285 | Sandbox | Registered experiments, matched controls, grading, rollback and cleanup |
 | S286–S330 | Generalization | Y registration, history isolation, ablations, scoring and preservation checks |
+| S331–S380 | Search recovery | Diagnose dead ends, compare retries, respect budgets and audit evidence and scoring |
+
+The [Z benchmark](recovery-benchmark.md) pairs five arms on 32 synthetic
+projects at caps of 4, 6 and 12 calls. Two execution orders produce 960 timed
+runs. Count quality once per project, cap and arm. The Dev comparison covers
+16 projects and 480 runs. Keep smoke tests and reliability drills separate
+from these counts. Freeze the inputs, labels, policies, measurement code
+and [scoring rules](recovery-metrics.md) before an approved full evaluation.
+Both `search-recovery evaluate` and `search-recovery report` run that full
+grid. A passing smoke suite alone cannot establish a recovery gain.
+Read the [paired outcomes](recovery-results.md) and [cost model](recovery-feasibility.md).
 
 The [Y benchmark](generalization-benchmark.md) uses 32 new projects across
 eight families. The smoke cases use development projects and small synthetic

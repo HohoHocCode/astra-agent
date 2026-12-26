@@ -259,6 +259,29 @@ of each lookup. The host grades the returned evidence against the current
 snapshot and applies the [decision rules](generalization-metrics.md).
 The ordinary planner, private memory and adoption workflow stay unchanged.
 
+### Choosing a retry after a dead end
+
+The [Z experiment](recovery-benchmark.md) traces calls through synthetic Python
+definitions. It compares the ordinary Adaptive retry with four alternatives on
+the same snapshot. The experiment keeps the default planner and its public
+status codes intact. A separate diagnosis explains the underlying stop reason,
+including call, step, revision and attempt limits.
+
+The [frontier](../src/astra/search_frontier.py) lists untried alternatives on
+the failed branch, ordered from the earliest step to the deepest. For each
+point, [simulation](../src/astra/recovery_feasibility.py) revises an immutable
+plan, identifies affected evidence and computes a lower bound on future reads.
+It also asks whether one more failed deep read would prevent the earlier
+retry. This calculation uses the current plan, choices and budgets without
+reading the proposed definitions.
+
+On an eligible decision, Index and R01 can inspect two existing call edges
+to a unique target, once per run. Index retains the Adaptive choice. R01
+can move to the earlier alternative when only that candidate directly calls
+the target. The index provides no new ledger entries. Every accepted chain
+still requires verified definitions and links from the surviving evidence.
+The [grader](recovery-metrics.md) uses independent labels after execution.
+
 ## Target live architecture
 
 ```text

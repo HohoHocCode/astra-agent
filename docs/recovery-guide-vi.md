@@ -60,6 +60,23 @@ lệnh đều chạy lại 1.536 lượt chính, gồm cả Check. Giữ Check n
 trình tinh chỉnh. Xem [quy trình bộ Y](generalization.md) và
 [hướng dẫn chạy](START_VI.md).
 
+Với bộ 1.20 đã khôi phục, mở PowerShell trong thư mục mới. Kiểm tra cấu
+hình bộ Z và điều kiện chạy. Nếu `preflight` báo lỗi, dừng tại đó để
+kiểm tra gói nguồn. Sau đó mới chạy ví dụ Z01 và diễn tập xử lý lỗi.
+
+```powershell
+py -3.13 -I -B -S run.py search-recovery overview
+py -3.13 -I -B -S run.py search-recovery preflight
+py -3.13 -I -B -S run.py search-recovery diagnose --task Z01
+py -3.13 -I -B -S run.py search-recovery reliability
+```
+
+Nếu lần đo bị ngắt, giữ riêng kết quả dở dang. Dùng
+`py -3.13 -I -B -S run.py search-recovery compare` để đo lại trên Dev.
+Chỉ dùng `evaluate` hoặc `report` khi đã chốt đầu vào và tiêu chí, đồng
+thời có phê duyệt đánh giá cả 32 dự án. Mỗi lệnh bắt đầu lại 960 lượt đo.
+Xem [hướng dẫn chạy](START_VI.md) và [phạm vi đánh giá](recovery-benchmark.md).
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

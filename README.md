@@ -10,6 +10,44 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Can a search fail with seven tool calls left?
+
+Yes. In the example below, the first function has two dead-end children.
+Trying both can use up the attempts needed to replace the first function.
+R01 projects the cost of that retry and checks two static call edges.
+It can then revisit an earlier choice while the budget still permits it.
+
+```mermaid
+flowchart LR
+    D[First dead end] --> A[Adaptive tries sibling]
+    A --> X[Attempt limit after 5 calls]
+    D --> B[R01 projects retry cost]
+    B --> C[Other start calls target]
+    C --> V[Verify both definitions in 6 calls]
+```
+
+| Tool budget | Adaptive | Early retry | Index control | R01 |
+| --- | ---: | ---: | ---: | ---: |
+| 4 | 1/16 | 1/16 | 1/16 | 1/16 |
+| 6 | 8/16 | 9/16 | 8/16 | **11/16** |
+| 12 | 10/16 | 13/16 | 10/16 | **15/16** |
+
+These are correct outcomes on 16 synthetic Check projects, including
+expected refusals. Early retry shows the Shallow strategy. R01 gained
+five projects at twelve calls without losing a correct outcome. Across
+the three budgets it used six additional tool calls and 30 index edge
+checks. The default planner is unchanged.
+
+```powershell
+py -3.13 -I -B -S run.py search-recovery diagnose --task Z01
+py -3.13 -I -B -S run.py search-recovery compare
+```
+
+The second command compares five strategies on Dev. See the
+[full results](docs/recovery-results.md), [experiment guide](docs/adaptive-recovery.md)
+and [decision record](docs/decisions/0014-adaptive-recovery.md) for the
+960-run experiment and the remaining missed recovery.
+
 ### Does a fix help when the agent learns its own lessons?
 
 Astra learned to revisit a better starting point after a failed search.
@@ -384,7 +422,11 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 330 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 380 scripted checks with per-case outcomes and `"model_score": null` |
+| `search-recovery overview`, `preflight` | Registered budgets and local prerequisites |
+| `search-recovery diagnose`, `frontier`, `simulate` | Examine a Dev failure, alternatives and costs with `--task Z01` |
+| `search-recovery compare`, `reliability` | Run Dev or twenty separate fault drills |
+| `search-recovery evaluate`, `report` | Fresh full grid and paired verdict in JSON or Markdown |
 | `generalization overview`, `preflight`, `preview` | Study design, prerequisites and planned schedule |
 | `generalization history`, `ablation` | Observe learning and compare all six policies on development projects |
 | `generalization evaluate`, `reliability`, `report` | Complete grid, 18 fault drills or a freshly computed report |
@@ -480,7 +522,7 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [654 tests passed](docs/verification.md)
+On the development machine, [744 tests passed](docs/verification.md)
 within a 200 MiB Windows job limit. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -489,6 +531,9 @@ separate model and coding benchmarks.
 
 | Component | Responsibility |
 | --- | --- |
+| [Frontier](src/astra/search_frontier.py) · [Projection](src/astra/recovery_feasibility.py) | Find alternatives and check the cost of changing a branch |
+| [Strategies](src/astra/recovery_strategies.py) · [Worker](src/astra/recovery_worker.py) | Isolate the policy and verify Adaptive against the original planner |
+| [Recovery evaluation](src/astra/recovery_evaluation.py) · [Decision](src/astra/recovery_decision.py) | Pair five strategies, audit evidence and veto regressions |
 | [Transfer evaluation](src/astra/generalization_runner.py) | Run controlled and learned histories in opposite execution orders |
 | [Transfer decision](src/astra/generalization_decision.py) | Require learned gains across independent check families |
 | [Experiment runner](src/astra/sandbox_runner.py) | Schedule paired trials, check both partitions and require rollback |

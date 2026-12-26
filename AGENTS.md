@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.19, including the Y evaluation of X01.
+The current implementation is Phase 1.20, including the Z recovery experiment.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -63,6 +63,14 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   drills outside the primary count. Preserve the learned check threshold,
   regression gates and twelve-call parity in docs/generalization-metrics.md.
   Keep the ordinary planner and memory defaults unchanged.
+- Check S331–S380 and run the search-recovery commands in docs/START_VI.md
+  sequentially. Use Dev for diagnosis, simulation and comparison. Freeze Z
+  sources, labels, policies, measurement code and scoring after Dev checks.
+  Use Check only for approved full evaluations. Never tune on Z Check.
+  Both evaluate and report run the full 960 measurements. Keep reliability
+  drills separate. Preserve the read-only evidence boundary, the bounded
+  index probe, the Adaptive control and the gates in docs/recovery-metrics.md.
+  Keep planner defaults unchanged and leave adoption to human review.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation
