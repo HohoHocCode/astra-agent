@@ -1,25 +1,42 @@
 # Astra
 
-**A local coding assistant for a laptop with 16 GB of RAM and 6 GB of VRAM.**
-The long-term goal is to keep working on the codebase when hosted model quotas run out.
+**A CPU-only agent harness for testing local coding workflows.** The target is
+a laptop with 16 GB of RAM and 6 GB of VRAM. The long-term goal is to keep
+working on the codebase when hosted model quotas run out.
 
 [Hướng dẫn tiếng Việt](docs/START_VI.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
 
 ## What works today
 
-Phase 1A is a CPU-only **protocol harness**. It runs an in-process HTTP fixture and
-checks the data exchange a coding agent needs before it can safely dispatch a tool.
-You can reproduce the demo without a model, GPU, account, package install or API key.
+Ask a single reproducible question about a disposable Git project:
+**Which worker setting changed, where, and by how much?**
 
-The fixture scripts both turns. A passing run demonstrates a client and a test
-contract. Qwen4 inference, autonomous tool selection, Hermes compatibility and
-coding benchmark scores remain unverified.
+The runner creates three small files, commits a baseline, changes the worker
+count, captures Git observations and removes the temporary directory. A scripted
+HTTP responder then drives a real agent loop through four read-only tools.
+
+| Turn | Requested operation | Evidence returned |
+| --- | --- | --- |
+| 1 | `git_status` | One tracked file changed |
+| 2 | `search_text` | The setting occurs on line 2 of that file |
+| 3 | `read_file` | The line contains the current worker count |
+| 4 | `git_diff` | The patch shows the previous count and confirms the new one |
+| 5 | Final answer | The verifier checks both the answer and the ordered successful calls |
+
+An example from a Windows run was `config/jobs.toml:2 | workers 2 -> 4`.
+The new count is sampled from 3 through 9 each run. A correct guess without
+supporting calls fails verification.
+
+**Evidence boundary.** The file data and Git commands are real. The responder
+chooses tools by script, and token counts are synthetic. Autonomous model
+behavior, Qwen4, Hermes and external benchmark scores remain unverified.
 
 ## Run it
 
-From the repository root in PowerShell with Python 3.13 installed:
+From the repository root in PowerShell with Python 3.13 and Git on PATH:
 
 ```powershell
+py -3.13 -I -B -S run.py agent
 py -3.13 -I -B -S run.py demo
 py -3.13 -I -B -S run.py test
 py -3.13 -I -B -S run.py doctor
@@ -27,16 +44,18 @@ py -3.13 -I -B -S run.py doctor
 
 The flags isolate imports from user packages, suppress bytecode writes and skip
 site initialization. The runner imports only the local source tree and the standard
-library. `demo` and the integration tests need permission to open a temporary
-loopback socket. `doctor` opens no socket and never launches an engine.
+library. `agent` and `test` require Git and a writable temporary directory.
+All commands except `doctor` use an ephemeral loopback socket. No package
+installation, model download, cloud account or GPU is needed.
 
 | Command | What to look for |
 | --- | --- |
+| `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
 
-## The engineering problem
+## Why validate the whole stream?
 
 A tool call can span multiple server-sent events. The name may arrive before
 the arguments. Two calls can interleave. A stream can end with syntactically
@@ -65,12 +84,29 @@ sequenceDiagram
 ```
 
 The demo also checks JSON/SSE parity on the **scripted** first turn. It records
-only allowlisted metadata. Reported token counts come from the fixture.
+only allowlisted metadata. The agent scenario uses the same stream decoder.
+
+## Limits and measurements
+
+The default run permits eight model turns, twelve tool calls, two occurrences of
+one normalized call, two recoverable tool errors and 8,192 generated tokens.
+The 300-second run deadline is checked between operations and while delivering
+text. The fixture uses its own per-request timeout. The agent has no shell or
+write tool and sees only an explicitly selected subset of the registry.
+
+On the development machine, [55 tests passed](docs/verification.md) with a
+Python peak working set of 33.40 MiB in one instrumented run. These observations
+cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
+separate model and coding benchmarks.
 
 ## Code map
 
 | Component | Responsibility |
 | --- | --- |
+| [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
+| [Tools](src/astra/tools.py) | Eight operations with explicit grants, argument validation and output limits |
+| [Project fixture](src/astra/fixture.py) | Temporary Git repository and immutable observations |
+| [Investigation](src/astra/scenario.py) | Scripted tool selection and independent final verification |
 | [Protocol](src/astra/protocol.py) | Typed requests, messages, call IDs, usage and backend interface |
 | [Response assembly](src/astra/responses.py) | Bounded SSE decoding and shared JSON validation |
 | [HTTP client](src/astra/client.py) | Fixed loopback host, per-session authorization, timeout and cancellation |

@@ -1,12 +1,24 @@
 # Chạy Astra trên Windows
 
-Bản 1A giúp kiểm tra luồng gửi yêu cầu, nhận phản hồi và ghép lời gọi công cụ
-khi chưa đủ RAM để nạp model. Toàn bộ thao tác diễn ra trong tiến trình Python
-và một server giả lập trên địa chỉ loopback.
+Bản 1.5 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
 
-Mở PowerShell ở thư mục chứa `run.py`. Máy cần Python 3.13, không cần cài gói mới.
+Mở PowerShell ở thư mục chứa `run.py`. Máy cần Python 3.13 và Git trong PATH.
+Không cần cài gói Python mới.
+
+```powershell
+py -3.13 -I -B -S run.py agent
+```
+
+Lệnh tạo một repo Git mẫu trong thư mục tạm, thay đổi số worker và lấy dữ liệu
+để kiểm tra. Repo mẫu được dọn trước khi vòng lặp bắt đầu. Agent đọc bản chụp,
+không đọc repo làm việc của bạn. Trong kết quả, tìm `verified` bằng `true`,
+`steps` bằng 5 và bốn dòng tool có trạng thái `ok`. Số worker mới từ 3 đến 9
+được chọn ngẫu nhiên nên kết quả có thể khác giữa các lần chạy.
+
+Để kiểm tra riêng phần giao thức mà không cần Git, dùng lệnh sau.
 
 ```powershell
 py -3.13 -I -B -S run.py demo

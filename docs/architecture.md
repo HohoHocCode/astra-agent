@@ -2,6 +2,32 @@
 
 ## Implemented path
 
+### Agent scenario
+
+```text
+run.py agent
+  -> build temporary Git project, capture files/status/diff/log, clean up
+  -> grant git_status, search_text, read_file and git_diff
+  -> own a loopback MockBackend with a scripted analyst
+  -> stream a response and validate the full tool-call batch
+  -> enforce permissions and limits, append result by call ID, repeat
+  -> compare exact answer and successful trajectory with fixture expectations
+```
+
+Tool schemas and dispatch share one registry. The full registry also supports
+directory listing, project structure, file metadata and the last Git log entry.
+These four operations are deliberately absent from the analyst's grants.
+The tool layer has no path to the host filesystem. It returns bounded JSON
+with a status, timing and truncation flag. A recoverable tool error is returned
+to the responder. A malformed response, exhausted budget or reused ID stops
+the run before another action.
+
+The runner checks its wall-time budget between operations. It cannot preempt
+an arbitrary blocking Python callback. The fixture also caps individual Git
+commands and HTTP requests. No live service or persistent session is involved.
+
+### Two-turn protocol demo
+
 ```text
 run.py demo
   -> MockBackend owns one HTTPServer on 127.0.0.1 (OS-selected port)

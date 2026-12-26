@@ -2,8 +2,8 @@
 
 ## Order of evidence
 
-1. **Contract checks** — the current synthetic suite tests the client and
-   session boundary only. Exclude it from all model success rates.
+1. **Contract checks** — the current synthetic suite tests the client,
+   session boundary, agent loop and fixture tools. Exclude it from model success rates.
 2. **Real backend probes** — use unseen random fixture values, track actual
    structured calls and validate tool-result IDs. Separate forced and automatic
    selection, streaming and JSON, thinking on and off.

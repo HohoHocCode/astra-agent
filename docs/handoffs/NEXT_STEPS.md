@@ -4,14 +4,14 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Rà quyền công bố và danh tính tác giả Git. Chỉ đưa source Astra, test tự viết,
-   tài liệu và kết quả đã lọc lên repository được duyệt. Không đưa thư mục
-   nghiên cứu cá nhân hoặc file cài đặt lên GitHub.
-2. Lập bảng các đường dẫn supervisor phải ghi, cách lấy GPU lock, xác minh
+1. Lập bảng các đường dẫn supervisor phải ghi, cách lấy GPU lock, xác minh
    ownership, hủy và cleanup. Trình phạm vi ghi riêng trước khi chạy.
-3. Nếu cần tiếp tục bằng CPU, thiết kế test cho vòng lặp và chính sách tool
-   dựa trên fixture độc lập. Ghi riêng hành vi mock và năng lực chưa thử của model.
-4. Xem [kế hoạch đánh giá](../evaluation.md) trước khi chọn benchmark bên ngoài.
+2. Vòng lặp và công cụ chỉ đọc đã có. Nếu được duyệt, phát triển tiếp bằng CPU
+   với bài kiểm tra session resume và bộ smoke task độc lập. Không bật shell hoặc
+   quyền ghi file của Agent trong bước này.
+3. Xem [kế hoạch đánh giá](../evaluation.md) trước khi chọn benchmark bên ngoài.
+4. Các lần công bố tiếp theo cần đúng phạm vi duyệt. Giữ riêng tư tệp nghiên cứu,
+   cấu hình máy, bản cài và log chưa lọc.
 
 ## Khi được duyệt và đủ tài nguyên
 
@@ -20,7 +20,8 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 - **1C** — So sánh JSON và SSE trực tiếp. Buộc có call ID, arguments hợp lệ,
   kết quả ngẫu nhiên và đáp án cuối chính xác. Tách trường hợp tự chọn tool
   với trường hợp buộc gọi. Nếu lỗi, cô lập tầng gây lỗi trước khi thêm adapter.
-- **2** — Agent độc lập, chỉ đọc trước, sau đó sửa fixture và chạy test có giới hạn.
+- **2** — Kiểm chứng vòng lặp với model thật, sau đó mới xem xét sửa fixture và
+  chạy test có giới hạn.
 - **3** — Tích hợp Hermes riêng nếu baseline đã ổn. Kiểm tra RAM, auxiliary
   provider, fallback, gateway và lưu lượng mạng.
 - **4–5** — Khôi phục offline và đánh giá có đối chứng. Không dùng dữ liệu đánh giá

@@ -1,6 +1,29 @@
 # Verification record — 2026-12-26
 
-Scope: Phase 1A on Windows 11, CPython 3.13.1, standard library only.
+## Phase 1.5 · Agent, tools and fixture
+
+Windows 11, CPython 3.13.1, Git for Windows 2.51.0. No third-party Python
+packages or model runtimes were loaded by the harness.
+
+| Check | Observation |
+| --- | --- |
+| Sequential suite | 55 passed in 5.989 s on one instrumented run |
+| Python peak working set | 33.40 MiB from Windows process memory counters |
+| Peak committed memory for the job | 92.05 MiB from a temporary Windows Job Object containing the test process and its Git children |
+| Agent scenario | Five scripted HTTP completions, four successful real read operations, exact match on worker count and source line |
+| Denied request | A scripted request for an ungranted Git tool received an error and recovered using an allowed read |
+| Unsupported answers | Wrong answer rejected. Correct answer without the required tool trajectory also rejected. |
+| Limits | Tested duplicate IDs, equivalent arguments in a different key order, call and step caps, generated tokens, deadline and tool error budget |
+| Isolation | Missing Git and setup failure were exercised. The fixture honors its own temporary directory and leaves adjacent files alone. |
+
+Working set measures resident pages for Python. Job commit measures committed
+memory across the job. The two numbers overlap and should not be added. These
+are local development observations. They say nothing about the memory needed
+to run the model. The normal test command does not install instrumentation.
+
+## Phase 1A · Original protocol baseline
+
+Windows 11, CPython 3.13.1, standard library only.
 
 | Check | Observation |
 | --- | --- |
@@ -28,7 +51,7 @@ inference engine. It is a single observation, not a performance guarantee.
 
 ## Reproduce
 
-Run the three commands in the [quickstart](../README.md#run-it).
+Run the four commands in the [quickstart](../README.md#run-it).
 The tests do not require an inference installation or personal files.
 
 ## Untested
