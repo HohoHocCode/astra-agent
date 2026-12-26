@@ -94,22 +94,27 @@ class ChangeManager:
     def __enter__(self):
         require(self.state == "new", "invalid_lifecycle")
         self._temp = tempfile.TemporaryDirectory(prefix="astra-checkout-")
-        self.root = Path(self._temp.name)
         try:
-            self._dirs = {self.root: self.root.lstat()}
-            for folder in ("src", "tests"):
-                directory = self.root / folder
-                directory.mkdir()
-                self._dirs[directory] = directory.lstat()
-            for name, content in self.original.items():
-                with (self.root / name).open("xb") as stream:
-                    stream.write(content.encode())
-            self.state = "original"
-            self.snapshot()
+            self._initialize(Path(self._temp.name))
         except BaseException:
             self._temp.cleanup()
             raise
         return self
+
+    def _initialize(self, root):
+        self.root = root
+        self._dirs = {self.root: self.root.lstat()}
+        for folder in ("src", "tests"):
+            directory = self.root / folder
+            directory.mkdir()
+            self._dirs[directory] = directory.lstat()
+        for name, content in self.original.items():
+            with (self.root / name).open("xb") as stream:
+                stream.write(content.encode())
+                stream.flush()
+                os.fsync(stream.fileno())
+        self.state = "original"
+        self.snapshot()
 
     def __exit__(self, *exc):
         try:

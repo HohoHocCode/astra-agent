@@ -10,6 +10,7 @@ from .change_manager import ChangeManager
 from .mock import FixtureHandler, USAGE, chunk, sse
 from .multi_fixture import ANALYSIS, CHANGES, CheckoutRegistry
 from .process_backend import ProcessBackend
+from .recovery_journal import DurableCheckout
 from .protocol import MODEL, AstraError, ToolCall, encode, parse_object, require
 from .scenario import _call
 from .winjob import peak_working_set_mib
@@ -274,7 +275,9 @@ def _direct_case(key, m, tools):
 def exercise(key):
     require(key in TASKS, "unknown_task")
     started = time.monotonic()
-    factory = _WriteFailure if key == "S36" else ChangeManager
+    factory = DurableCheckout if key in AGENT_CASES else ChangeManager
+    if key == "S36":
+        factory = _WriteFailure
     with factory(_objective(key)) as manager:
         tools = CheckoutRegistry(manager, read_only=key in ("S26", "S27", "S28", "S29"))
         detail = (_agent_case if key in AGENT_CASES else _direct_case)(key, manager, tools)

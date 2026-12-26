@@ -60,10 +60,11 @@ if sys.platform == "win32":
                    w.LPVOID, w.BOOL, w.DWORD, w.INT, w.DWORD)
 
 
-def acquire_lease():
+def acquire_lease(*, recovery=False):
     require(sys.platform == "win32", "windows_required")
     ct.set_last_error(0)
-    handle = _mutex(None, False, r"Local\Astra.CpuFixture.1")
+    name = r"Local\Astra.CheckoutRecovery.1" if recovery else r"Local\Astra.CpuFixture.1"
+    handle = _mutex(None, False, name)
     require(handle, "lease_unavailable")
     if ct.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
         close(handle)
