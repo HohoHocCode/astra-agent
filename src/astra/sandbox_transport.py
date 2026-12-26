@@ -62,6 +62,18 @@ def _communicate(child, payload):
 def batch(box, jobs, policy):
     if policy is not None:
         require_candidate(policy)
+    return _exchange(box, jobs, policy)
+
+
+def recovery_batch(box, jobs, arm):
+    require(arm in ("adaptive", "shallow", "budget", "index", "r01")
+            and type(jobs) is list and 0 < len(jobs) <= 96
+            and all(type(job) in (tuple, list) and len(job) == 3 and job[2] == arm for job in jobs),
+            "invalid_recovery_batch")
+    return _exchange(box, jobs, None if arm == "adaptive" else arm)
+
+
+def _exchange(box, jobs, policy):
     require(type(jobs) is list and 0 < len(jobs) <= 128, "invalid_batch")
     data = json.dumps({"policy": policy, "jobs": jobs}).encode()
     require(len(data) <= 1024 * 1024, "sandbox_input_limit")
