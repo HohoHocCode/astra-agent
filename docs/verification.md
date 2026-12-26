@@ -1,5 +1,26 @@
 # Verification record — 2026-12-26
 
+## Phase 1.7 · Controlled editing and supervisor simulation
+
+Windows, CPython 3.13.1 and Git for Windows 2.51.0. Tests ran sequentially.
+
+| Check | Observed result |
+| --- | --- |
+| Standard CLI test run | 91 passed in 16.540 s |
+| Separate instrumented run | 91 passed in 12.301 s with resource warnings treated as errors |
+| Python peak working set | 34.04 MiB for the instrumented parent process |
+| Windows Job Object peak commit | 93.39 MiB for the job including child processes |
+| Coding demo | Seven turns, six dispatches, 2/4 then 4/4 passing checks, verified bytes and removed fixture |
+| Recovery | A multiplication edit passed 1/4 checks and triggered one rollback before teardown. A simulated timeout, inconsistent child exit and interruption also exercised recovery. |
+| Smoke cases | 15/15 across six read-only, five coding and four simulated lifecycle cases. Injecting one grader failure produced 14/15. |
+| Existing workflows | Verified agent, demo, launch-disabled doctor and separate-process session start, list and resume with two restored and three new steps |
+
+The memory observations come from the same instrumented test run. Process
+working set and job commit measure different things and should not be added.
+The job covered the test harness and its descendants. It excluded the invoking
+shell and unrelated applications. There was no model inference or GPU benchmark.
+Use the [Windows guide](START_VI.md) to reproduce the functional checks.
+
 ## Phase 1.6 · Checkpoint, context and smoke tests
 
 | Check | Observation |

@@ -1,6 +1,6 @@
 # Security boundary of the CPU harness
 
-The supported commands operate on a scripted in-process HTTP fixture. Its
+The agent commands operate on a scripted in-process HTTP fixture. Its
 listener uses IPv4 loopback and an ephemeral port. A fresh random test key
 is held in memory per session. The mock health response is intentionally
 readable without a key. The model list and POST routes require authorization.
@@ -11,7 +11,7 @@ builder creates three synthetic files, obtains snapshots with fixed Git
 arguments and removes the temporary directory before the HTTP session starts.
 It omits inherited repository, hook and user settings. Use a trusted Git on PATH.
 
-Tool dispatch performs exact lookups in the prepared snapshot. No argument
+Read-only tool dispatch performs exact lookups in the prepared snapshot. No argument
 from a tool call reaches a shell, Git command line, host filesystem or network.
 The registry checks grants and argument types on each request, including
 requests for tools the responder was never shown. The runner does not accept
@@ -40,9 +40,28 @@ oversized input, links and unknown versions. A checkpoint has no authority to
 change the allowed tools. Validation checks consistency, not authenticity.
 Protect the directory from concurrent edits. Do not use it for private chat.
 
-The repair smoke task compares a proposed line with fixed arithmetic
+S04 compares a proposed line with fixed arithmetic
 operations on an in-memory copy. No generated source is executed. The denial
 task deliberately requests an ungranted tool to check the dispatch policy.
+
+### Controlled editing and simulation
+
+S07–S11 own a new temporary directory and use a fixed filename. The only
+permitted replacements match package literals. No caller supplies a workspace,
+test program, interpreter flags, command line or environment. The parent reads
+the current file, checks the expected bytes and passes a bounded snapshot to
+a fixed, isolated Python child. The child matches the snapshot again and runs
+only the corresponding source literal from the package. It never executes stdin.
+
+Each apply consumes its preview ID. A failed test or timeout triggers rollback.
+Teardown restores outstanding edits and removes the fixture. The file checks
+detect stale bytes and reject links. They assume a trusted machine and private
+temporary directory. They cannot guarantee safety against concurrent filesystem
+changes by another process. Forced process termination may leave temporary files.
+Keep this fixture separate from user repositories and untrusted source code.
+
+S12–S15 use in-memory signals. No engine starts, no GPU lock is taken and
+no claim is made about ownership or release of real resources.
 
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic

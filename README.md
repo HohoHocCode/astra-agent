@@ -10,7 +10,31 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
-Ask a single reproducible question about a disposable Git project:
+### Repair a failing calculator
+
+`run.py coding` drives a seven-turn repair on a disposable Python file. The
+scripted responder reads the broken line, runs four checks, reviews a unified
+diff and applies a single-use patch. It runs the checks again and reads back
+the file. An independent verifier checks the steps, test results and final bytes.
+
+```diff
+ def combine(a, b):
+-    return a - b
++    return a + b
+```
+
+| Case | Before | After the edit | What the verifier observes |
+| --- | --- | --- | --- |
+| S07 · Addition | 2/4 | 4/4 | The change is present until teardown |
+| S08 · Multiplication | 2/4 | 1/4 | The failed change has already been rolled back |
+
+Only two predefined edits and one fixed test program are available. The runner
+removes the temporary fixture on exit. Try `run.py bench --task S08` to inspect
+the failure and recovery. The [evaluation guide](docs/evaluation.md) explains
+how intentional failures are graded.
+
+### Investigate a Git change
+
 **Which worker setting changed, where, and by how much?**
 
 The runner creates three small files, commits a baseline, changes the worker
@@ -39,6 +63,8 @@ From the repository root in PowerShell with Python 3.13 and Git on PATH:
 
 ```powershell
 py -3.13 -I -B -S run.py agent
+py -3.13 -I -B -S run.py coding
+py -3.13 -I -B -S run.py supervisor
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py demo
 py -3.13 -I -B -S run.py test
@@ -48,13 +74,16 @@ py -3.13 -I -B -S run.py doctor
 The flags isolate imports from user packages, suppress bytecode writes and skip
 site initialization. The runner imports only the local source tree and the standard
 library. `agent`, `test` and the session scenario require Git and a writable
-temporary directory. The scripted responders use ephemeral loopback sockets. No package
+temporary directory. Editing and smoke checks also need writable temporary storage.
+The scripted responders use ephemeral loopback sockets. No package
 installation, model download, cloud account or GPU is needed.
 
 | Command | What to look for |
 | --- | --- |
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
-| `bench` | Six scripted checks with per-case outcomes and `"model_score": null` |
+| `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
+| `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
+| `bench` | 15 scripted checks with per-case outcomes and `"model_score": null` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
@@ -113,16 +142,17 @@ only allowlisted metadata. The agent scenario uses the same stream decoder.
 The default run permits eight model turns, twelve tool calls, two occurrences of
 one normalized call, two recoverable tool errors and 8,192 generated tokens.
 The 300-second run deadline is checked between operations and while delivering
-text. The fixture uses its own per-request timeout. The agent has no shell or
-write tool and sees only an explicitly selected subset of the registry.
+text. The fixture uses its own per-request timeout. The Git scenario stays
+read-only. Only the separate coding fixture accepts edits. Neither has a shell.
 
 The context budget covers the serialized UTF-8 request including tool schemas
 and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [71 tests passed](docs/verification.md) with a
-Python peak working set of 33.73 MiB in one instrumented run. These observations
+On the development machine, [91 tests passed](docs/verification.md) with a
+Python peak working set of 34.04 MiB and peak job commit of 93.39 MiB including
+child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
 
@@ -131,6 +161,8 @@ separate model and coding benchmarks.
 | Component | Responsibility |
 | --- | --- |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
+| [Editing](src/astra/editing.py) · [Coding scenario](src/astra/coding.py) | One-file patches, isolated test process, rollback and verification |
+| [Supervisor simulation](src/astra/supervisor.py) | Synthetic resource gates, readiness, ownership checks and cleanup |
 | [Checkpoints](src/astra/sessions.py) | Restore validated history and counters across Python processes |
 | [Smoke runner](src/astra/bench.py) | Independent answer, argument, outcome and dispatch checks |
 | [Windows CI](.github/workflows/cpu.yml) | Sequential tests, demo checks, cross-process resume and smoke cases |

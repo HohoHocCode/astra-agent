@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.6 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bản 1.7 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -68,14 +68,47 @@ Chỉ kịch bản Git mẫu hỗ trợ lưu phiên. Runner dựng lại repo t�
 worker, khôi phục lịch sử rồi tiếp tục từ lượt 3. Mỗi lần resume đều xuất phát
 từ cùng checkpoint. Không có tiến trình nền hoặc dữ liệu phiên gửi lên GitHub.
 
-## Chạy sáu bài smoke trên CPU
+## Xem Agent sửa file và hoàn tác
+
+```powershell
+py -3.13 -I -B -S run.py coding
+py -3.13 -I -B -S run.py bench --task S08
+```
+
+Lệnh đầu tạo `calc.py` trong thư mục tạm. Hàm `combine` đang trừ hai số
+trong khi bài yêu cầu cộng. Agent đọc dòng lỗi, chạy test, kiểm tra bản
+so sánh trước và sau sửa trong `diff`, rồi dùng mã bản vá một lần để ghi file.
+Sau khi chạy test lần nữa, Agent đọc lại dòng vừa sửa. Xem hai phần tử của
+`tests` để thấy kết quả tăng từ 2/4 lên 4/4. Khi `fixture_removed` bằng `true`,
+thư mục tạm đã được dọn.
+
+S08 cố ý thử phép nhân. Chỉ 1/4 ca đạt nên Astra phải khôi phục file trước khi
+trả kết quả. Kiểm tra `tests[1].restored` bằng `true` và `rollbacks_before_cleanup`
+bằng 1 trong `tasks[0]`. Bài này chỉ đạt nếu nội dung gốc được khôi phục đúng.
+Không có tùy chọn đưa repo cá nhân, lệnh shell hay mã Python tùy ý vào đây.
+
+## Xem mô phỏng supervisor
+
+```powershell
+py -3.13 -I -B -S run.py supervisor
+py -3.13 -I -B -S run.py bench --task S15
+```
+
+Supervisor quản lý các bước khởi động, theo dõi và dừng backend. Lệnh đầu
+dùng số liệu giả lập cho một phiên bình thường. S15 mô phỏng nhiệt độ chạm
+82 °C và phải trả về `thermal_limit`. Cả hai chỉ kiểm tra logic xử lý tín hiệu.
+Không có thao tác đọc GPU hoặc khởi động engine.
+
+## Chạy 15 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed`, `attempted` và `statuses` của từng bài. S05 cố ý yêu cầu dòng
+Kiểm tra `passed` và `attempted` cùng bằng 15 khi chạy cả bộ. S01–S06 dùng dữ liệu
+chỉ đọc, S07–S11 dùng file mẫu và S12–S15 mô phỏng supervisor. Xem `statuses`
+của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống
 vì chưa gọi Qwen4. Xem [quy tắc chấm](evaluation.md).

@@ -17,7 +17,7 @@ run.py agent
 Tool schemas and dispatch share one registry. The full registry also supports
 directory listing, project structure, file metadata and the last Git log entry.
 These four operations are deliberately absent from the analyst's grants.
-The tool layer has no path to the host filesystem. It returns bounded JSON
+This read-only registry has no path to the host filesystem. It returns bounded JSON
 with a status, timing and truncation flag. A recoverable tool error is returned
 to the responder. A malformed response, exhausted budget or reused ID stops
 the run before another action.
@@ -25,6 +25,38 @@ the run before another action.
 The runner checks its wall-time budget between operations. It cannot preempt
 an arbitrary blocking Python callback. The fixture also caps individual Git
 commands and HTTP requests. No live service or persistent session is involved.
+
+### Controlled file changes
+
+`run.py coding` starts a fresh temporary calculator and grants exactly
+`read_file`, `preview_patch`, `apply_patch`, `run_tests` and `rollback`.
+The coding registry accepts one call per turn. It forbids checkpoints and
+disables result reuse for every tool, including repeated reads and tests.
+
+1. Read the current line and run the fixed arithmetic suite.
+2. Require an exact path and old line. Select an allowed replacement, build
+   a unified diff and issue a random ID bound to the current preview.
+3. The scripted responder checks every line of the diff. The registry consumes
+   the ID, checks the file again and replaces it via a staged sibling.
+4. Read the file into a bounded snapshot. The fixed child program starts
+   with `-I -B -S`, matches one of three trusted source literals and runs
+   four input pairs against that literal. The parent checks the exit code,
+   result counts and file contents. The subprocess timeout is five seconds.
+5. Roll back a failed change immediately. Verify the trajectory, test history,
+   rollback count and exact current bytes before teardown. Restore outstanding
+   edits on exit, then remove the directory.
+
+The closed set of replacements lets the harness exercise file changes without
+granting arbitrary code execution. See [the trust boundary](../SECURITY.md).
+
+### Supervisor simulation
+
+`run.py supervisor` uses synthetic inputs only. Two simulated preflights use
+the same rules as `doctor`. Startup has three virtual polling attempts. The
+simulation checks listener ownership, health, rejection of missing credentials
+and model identity before it accepts runtime samples. It tracks acquired
+resources and checks their release in reverse order. An unresolved release
+keeps the simulated lock held. No state grants live launch permission.
 
 ### Restoring a session
 
@@ -91,8 +123,8 @@ text can arrive before the final result and cannot authorize dispatch.
 The parser accepts LF and CRLF, comment heartbeats and multi-line data. Limits
 are 4 MiB per request or response, 256 KiB per SSE event and 32 tool indices.
 Fast requests allow up to 3,072 generated tokens. Think requests allow up to
-12,288. These profile limits do not count prompt tokens. Full context budgeting
-and per-tool argument schemas belong to later phases.
+12,288. These profile limits do not count prompt tokens. The current context
+budget uses bytes. Token-accurate prompt accounting needs the target tokenizer.
 
 ## Target live architecture
 

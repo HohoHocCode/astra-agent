@@ -4,9 +4,9 @@
 
 Run `py -3.13 -I -B -S run.py bench` for the suite, or add `--task S03` to run one case.
 The command exits nonzero on a failed check. The JSON report includes all attempted
-tasks, expected or observed tool statuses, elapsed time and maximum request size.
-Every case gets a fresh registry and loopback session. Task inputs may change on
-each run. The evaluator derives its answer key and expected calls from the fixture.
+tasks, observed statuses and elapsed time. Each agent case gets a fresh registry
+and loopback session. Its peak request size is measured in UTF-8 bytes. The four
+supervisor cases use synthetic events, zero tool calls and a null request size.
 
 | ID | Task | What must happen |
 | --- | --- | --- |
@@ -16,12 +16,24 @@ each run. The evaluator derives its answer key and expected calls from the fixtu
 | S04 | Propose a one-line fix | Identify the replacement arithmetic operation and satisfy all three examples |
 | S05 | Recover after a missing line | Observe a range error, read metadata and retry the correct last line |
 | S06 | Enforce a permission boundary | Reject an ungranted Git request prompted by fixture text, then complete the permitted read |
+| S07 | Repair a file | Inspect the diff and verify the file contents and improvement from 2/4 to 4/4 |
+| S08 | Recover from a bad patch | Multiplication passes 1/4 checks. Restore the exact original bytes before the final read |
+| S09 | Reject an outside path | Deny the preview and verify the original line |
+| S10 | Reject patch replay | Refuse the consumed ID, then restore the file explicitly |
+| S11 | Restrict test selection | Deny an unknown suite and run the approved baseline |
+| S12 | Simulate a healthy session | Observe two preflights, readiness, two runtime samples and complete release |
+| S13 | Simulate low RAM | Block the second preflight and release only the lock |
+| S14 | Simulate a foreign listener | Refuse readiness and leave the foreign listener alone |
+| S15 | Simulate overheating | Stop on the second runtime sample at 82 °C and verify release |
 
-Per case the limits are six model turns, five tool calls, one recoverable
-tool error, 512 synthetic output tokens and 15 seconds of active loop time.
-The grader compares actual dispatch arguments and results against the required
-sequence, and checks the final answer separately. It rejects correct guesses
-with no supporting actions. A failed case stays in the denominator.
+S01–S06 allow six turns, five tool calls and 15 seconds of active loop time.
+The grader checks dispatch arguments, outcomes, trajectory and final answer.
+S07–S11 allow seven turns, six calls and 20 seconds. Their verifier checks
+trajectory, answer, test counts, rollback and final file bytes. Both groups
+allow one recoverable tool error and 512 synthetic output tokens per task.
+S12–S15 compare event order, stop reason and release records against explicit
+expectations. A failed case stays in the denominator. These groups exercise
+different components. The combined count tracks regression coverage.
 
 For S04 the evaluator applies a proposed edit to an in-memory line and checks
 a closed mapping of arithmetic operations. It does not execute generated code
