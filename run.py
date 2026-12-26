@@ -10,8 +10,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Astra Phase 1A — CPU-only tools")
-    parser.add_argument("action", choices=("doctor", "demo", "test"))
+    parser = argparse.ArgumentParser(description="Astra — CPU-only tools")
+    parser.add_argument("action", choices=("doctor", "demo", "agent", "test"))
     args = parser.parse_args()
     if args.action == "test":
         import unittest
@@ -25,6 +25,9 @@ def main() -> int:
     try:
         if args.action == "doctor":
             report = dry_run(snapshot())
+        elif args.action == "agent":
+            from astra.scenario import run_scenario
+            report = run_scenario()
         else:
             from astra.demo import run_demo
             report = run_demo()

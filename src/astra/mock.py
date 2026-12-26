@@ -134,6 +134,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
         elif self.authorized():
             self.send_body(encode({"object": "list", "data": [{"id": MODEL}]}))
 
+    def reply(self, body: dict) -> tuple[str, bytes]:
+        return scripted_reply(body)
+
     def do_POST(self):
         try:
             if not self.authorized():
@@ -144,7 +147,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if self.path == TRIM:
                 self.send_body(encode(dict(status="ok", before_mib=2, after_mib=1)))
             elif self.path == CHAT:
-                kind, payload = scripted_reply(body)
+                kind, payload = self.reply(body)
                 self.send_body(payload, kind)
             else:
                 self.send_body(b"{}", status=404)
