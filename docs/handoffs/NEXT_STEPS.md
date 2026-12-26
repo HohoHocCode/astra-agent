@@ -4,7 +4,7 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 245 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 285 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
 2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
@@ -14,10 +14,12 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
    Stateless. [Gói 1.16](../lifecycle-results.md) đã kiểm tra chất lượng
    theo thời gian và chi phí bỏ lịch sử trên dữ liệu mẫu. Giữ mặc định tắt.
    [Gói 1.17](../self-analysis-results.md) tạo đề xuất có bằng chứng.
-   Chưa chứng minh hiệu quả của bất kỳ thay đổi nào. Đề xuất 1.18 thử
-   một giả thuyết trên bản sao tạm, giữ baseline, test độc lập, so sánh
-   cùng ngân sách và kiểm tra hoàn tác. Cần bộ tình huống mới. Không
-   chỉnh thuật toán theo nhóm A kiểm tra. Trình kế hoạch riêng để duyệt.
+   [Gói 1.18](../sandbox-results.md) thử X01 trên bản sao tạm. Mức tăng
+   chỉ xuất hiện ở một nhóm đường gọi trực tiếp. Trước khi đề xuất áp dụng,
+   nên kiểm tra khả năng khái quát trên tình huống mới do nguồn khác tạo,
+   kể cả khi cả hai nhánh cùng có cạnh trực tiếp hoặc có nhiều đích trùng tên.
+   Giữ nhóm A và X kiểm tra ngoài quá trình tinh chỉnh. Trình kế hoạch
+   riêng và chờ duyệt trước khi làm tiếp.
    Chưa cho phép áp dụng thay đổi tự động hay đọc repo cá nhân.
    Tiếp tục giữ Planner chỉ đọc, không mở shell hay nhận đường dẫn repo cá nhân.
    Giữ nguyên [khôi phục mã nguồn](../recovery-guide-vi.md) và giới hạn

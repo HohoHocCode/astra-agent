@@ -415,7 +415,8 @@ py -3.13 -I -B -S run.py sandbox report --experiment X01 --format markdown
 
 Xem riêng nhóm kiểm tra ở mức 4 lượt. Cần thêm ít nhất một đáp án đúng
 và vượt qua mọi điều kiện bảo toàn. Ở mức 12 lượt, hành vi phải giữ nguyên.
-Xem [tiêu chí đánh giá](sandbox-benchmark.md) và
+Xem [kết quả và chi phí đã đo](sandbox-results.md),
+[tiêu chí đánh giá](sandbox-benchmark.md) và
 [cách kiểm tra hoàn tác](sandbox-isolation.md).
 
 ## Chạy 285 bài smoke trên CPU

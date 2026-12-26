@@ -1,6 +1,6 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.17, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.18, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -30,15 +30,20 @@ Gói 1.17 cố định bộ A ở `6d5a310`. Đính chính hàm trung gian bị 
 tên ở `698569b` sau khi chạy A14 trên nhóm phát triển. Chốt bộ phân tích
 và chấm điểm tại `05da606` trước khi chạy nhóm kiểm tra. Bổ sung 35 ca
 smoke ở `94a79ae`.
+Gói 1.18 lấy `409b5a8` làm mốc đối chiếu. Cố định bộ X và tiêu chí ở
+`22886ca`, chiến lược ở `5ea8879`. Sau lần đo đầu, `6f4a161` siết việc
+ghép kết quả và tách riêng trạng thái tái hiện. Bổ sung 40 bài smoke và
+kiểm tra trên Windows tại `f82904c`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 487 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 245 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test` đạt
-  đỉnh 137,54 MiB. Chưa có điểm benchmark model.
+- 571 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 285 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test`
+  đạt đỉnh 138,39 MiB. X01 đạt đỉnh 50,25 MiB khi đánh giá.
+  Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
   S08 thử phép nhân và xác minh tự hoàn tác. Không lưu phiên khi đang sửa.
@@ -103,6 +108,11 @@ smoke ở `94a79ae`.
   Chạy `analysis proposals --dossier A09 --format markdown` để xem ví dụ.
   Không dùng các bộ A kiểm tra để tinh chỉnh, không đưa biến thể thứ tư
   vào quá trình đề xuất.
+- S246–S285 kiểm tra [thử nghiệm X01](../sandbox-results.md). A09 tái hiện
+  trên ba dự án gốc. Trên 16 dự án mẫu kiểm tra, ở mức 4 lượt gọi, Hybrid
+  đạt 9/16, X01 đạt 11/16. Ở mức 12 lượt cả hai đạt 16/16. Hai ca cải thiện
+  đều có đường gọi trực tiếp. Chỉ thử mã đã đăng ký trong thư mục tạm.
+  Chưa đổi chính sách mặc định hoặc cấp quyền tự áp dụng thay đổi.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 3, "evaluation": "cpu-245-v1", "plan": "astra.plan.v1",
+           "tool_contract": 3, "evaluation": "cpu-285-v1", "plan": "astra.plan.v1",
            "memory": "astra.experience.v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
@@ -30,6 +30,7 @@ docs/adaptive-replanning.md
 docs/analysis-probes.md
 docs/architecture.md
 docs/benchmark-selection.md
+docs/candidate-strategies.md
 docs/context-selection.md
 docs/decisions/0001-local-first.md
 docs/decisions/0002-runtime-supervision.md
@@ -42,6 +43,7 @@ docs/decisions/0008-adaptive-experience.md
 docs/decisions/0009-memory-optimization.md
 docs/decisions/0010-experience-lifecycle.md
 docs/decisions/0011-self-analysis.md
+docs/decisions/0012-improvement-sandbox.md
 docs/dependency-analysis.md
 docs/evaluation.md
 docs/evidence-verification.md
@@ -53,12 +55,14 @@ docs/experience-quality.md
 docs/experience-results.md
 docs/experience-selector.md
 docs/experiment-design.md
+docs/experiment-lifecycle.md
 docs/failure-recovery.md
 docs/failure-taxonomy.md
 docs/handoffs/CURRENT_STATE.md
 docs/handoffs/NEXT_STEPS.md
 docs/hybrid-strategy.md
 docs/improvement-proposals.md
+docs/improvement-sandbox.md
 docs/lifecycle-benchmark.md
 docs/lifecycle-results.md
 docs/memory-architecture.md
@@ -79,6 +83,7 @@ docs/planning-engine.md
 docs/planning-evaluation.md
 docs/planning-results.md
 docs/recovery-guide-vi.md
+docs/regression-detection.md
 docs/repository-intelligence.md
 docs/reproducibility.md
 docs/retention-policy.md
@@ -86,6 +91,10 @@ docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/root-cause-analysis.md
 docs/runtime.md
+docs/sandbox-benchmark.md
+docs/sandbox-isolation.md
+docs/sandbox-recovery.md
+docs/sandbox-results.md
 docs/self-analysis-benchmark.md
 docs/self-analysis-results.md
 docs/self-analysis.md
@@ -109,6 +118,7 @@ src/astra/analysis_fixture.py
 src/astra/analysis_labels.py
 src/astra/analysis_probe.py
 src/astra/bench.py
+src/astra/candidate_strategy.py
 src/astra/cause_analysis.py
 src/astra/change_manager.py
 src/astra/checkout_suite.py
@@ -130,6 +140,7 @@ src/astra/experience_quality.py
 src/astra/experience_retention.py
 src/astra/experience_selector.py
 src/astra/experience_workload.py
+src/astra/experiment_registry.py
 src/astra/fixture.py
 src/astra/improvement_proposal.py
 src/astra/investigation.py
@@ -173,6 +184,7 @@ src/astra/project_analysis.py
 src/astra/protocol.py
 src/astra/recovery_drill.py
 src/astra/recovery_journal.py
+src/astra/regression_detection.py
 src/astra/relevance.py
 src/astra/replanner.py
 src/astra/repository_index.py
@@ -182,6 +194,15 @@ src/astra/retrieval_eval.py
 src/astra/retrieval_fixture.py
 src/astra/retrieval_labels.py
 src/astra/runtime.py
+src/astra/sandbox_cases.py
+src/astra/sandbox_fixture.py
+src/astra/sandbox_grader.py
+src/astra/sandbox_labels.py
+src/astra/sandbox_recovery.py
+src/astra/sandbox_runner.py
+src/astra/sandbox_transport.py
+src/astra/sandbox_worker.py
+src/astra/sandbox_workspace.py
 src/astra/scenario.py
 src/astra/self_analysis.py
 src/astra/sessions.py
@@ -208,6 +229,7 @@ tests/test_experience_eval.py
 tests/test_experience_quality.py
 tests/test_experience_retention.py
 tests/test_experience_selector.py
+tests/test_experiment_registry.py
 tests/test_history.py
 tests/test_improvement_proposal.py
 tests/test_lifecycle.py
@@ -223,10 +245,13 @@ tests/test_process_backend.py
 tests/test_project_analysis.py
 tests/test_protocol.py
 tests/test_recovery_journal.py
+tests/test_regression_detection.py
 tests/test_repository_index.py
 tests/test_responses.py
 tests/test_retrieval.py
 tests/test_runtime.py
+tests/test_sandbox_runner.py
+tests/test_sandbox_workspace.py
 tests/test_self_analysis.py
 tests/test_session.py
 tests/test_storage_workload.py

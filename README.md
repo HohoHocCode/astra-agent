@@ -10,6 +10,31 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Can Astra test its own suggestion?
+
+With four tool calls, following a misleading hint can leave too little
+time to verify the answer. Astra reproduced that failure on three projects,
+then tested a small change on disposable copies of its planner. The new
+policy asks whether only the original starting point calls the goal directly.
+
+| Check projects | Adaptive Hybrid | Index Control | Candidate |
+| --- | ---: | ---: | ---: |
+| Four calls | 9/16 | 9/16 | **11/16** |
+| Twelve calls | 16/16 | 16/16 | 16/16 |
+
+Both check gains came from direct routes. The planner still had to read
+the current definitions. These synthetic results support reviewing one
+policy. The live defaults remain unchanged.
+
+```powershell
+py -3.13 -I -B -S run.py sandbox preview --experiment X01
+py -3.13 -I -B -S run.py sandbox report --experiment X01 --format markdown
+```
+
+See the [experiment walkthrough](docs/improvement-sandbox.md),
+[costs and limitations](docs/sandbox-results.md), [rollback drills](docs/sandbox-recovery.md)
+and [decision record](docs/decisions/0012-improvement-sandbox.md).
+
 ### Can the agent identify a recurring problem?
 
 In a four-call investigation, a wrong turn can cost the answer. With
@@ -322,7 +347,10 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 245 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 285 scripted checks with per-case outcomes and `"model_score": null` |
+| `sandbox list`, `preflight`, `preview` | Registered policies, evidence and source checks, planned run counts |
+| `sandbox run`, `evaluate` | Reproduction on three origins and separate comparison on 32 fresh projects |
+| `sandbox recovery`, `report` | Controlled failures and a freshly computed JSON or Markdown evaluation |
 | `analysis overview` | Review queue, decisions and counts of draft proposals |
 | `analysis patterns` | Repeated observations versus independent sources |
 | `analysis causes` | Explanations, rivals and counterchecks |
@@ -412,7 +440,7 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [487 tests passed](docs/verification.md)
+On the development machine, [571 tests passed](docs/verification.md)
 within a 200 MiB Windows job limit. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -421,6 +449,8 @@ separate model and coding benchmarks.
 
 | Component | Responsibility |
 | --- | --- |
+| [Experiment runner](src/astra/sandbox_runner.py) | Schedule paired trials, check both partitions and require rollback |
+| [Host grader](src/astra/sandbox_grader.py) | Cross-check reads, evidence and current call sites before scoring |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
 | [Planner](src/astra/planning_engine.py) · [Verifier](src/astra/plan_verifier.py) | Schedule dependencies, validate source evidence and revise bounded plans |
 | [Project analysis](src/astra/project_analysis.py) | Static definitions, calls, imports and transitive impact |

@@ -1,5 +1,43 @@
 # Verification record — 2026-12-26
 
+## Phase 1.18 · Testing a proposed improvement
+
+Sequential Windows runs with CPython 3.13.1 and a 200 MiB committed-memory
+job limit. The [experiment report](sandbox-results.md) separates A09
+reproduction, X check results, controls and resource costs.
+
+| Command | Result | Parent peak working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `scripts/measure.py test` | 571 passed in 240.546 s | 58.58 MiB | 138.39 MiB | 0 |
+| `run.py test` under a supervising job | 571 passed in 247.353 s | Unmeasured | 152.81 MiB | 0 |
+| `scripts/measure.py bench` | 285/285 scripted checks | 48.01 MiB | 127.64 MiB | 0 |
+| `scripts/measure.py sandbox-list` | One registration | 27.79 MiB | 18.13 MiB | 0 |
+| `scripts/measure.py sandbox-preflight` | Three origins, 31 pinned modules | 29.33 MiB | 18.00 MiB | 0 |
+| `scripts/measure.py sandbox-preview` | 512 planned primary runs | 29.12 MiB | 17.73 MiB | 0 |
+| `scripts/measure.py sandbox-recovery` | 15/15 fault drills | 34.88 MiB | 40.45 MiB | 0 |
+| `scripts/measure.py sandbox-run` | 3/3 reproduced | 31.53 MiB | 37.69 MiB | 0 |
+| `scripts/measure.py sandbox-evaluate` | 512 primary runs and 72 masks | 43.53 MiB | 50.25 MiB | 0 |
+
+The Markdown report recomputed the check result. Agent and protocol
+demos, independent session resume, supervisor, runtime, coding and
+multi-file recovery passed. Ten runtime cycles left zero workers.
+The local dry-run doctor kept live launch blocked on available RAM.
+
+The suite added 84 tests. Its first full run exposed one pre-existing
+loopback fixture race. Delaying the request body by 45 ms produced a
+transport error in 9/9 attempts when the test handler responded immediately.
+Routing the same invalid content type through the normal request reader
+produced the expected `content_type` error in 9/9. The test now overrides
+only reply generation. The client and original assertion are unchanged.
+All 13 session tests passed in isolation.
+
+The previous CPU comparisons ran sequentially, covering retrieval (216),
+planning (144), memory (384), experience (640), paired comparison (400),
+workload (1,600), storage workload (5,120), lifecycle (1,280 plus 176 masks)
+and self-analysis (1,536 plus 400 controls). Storage parity held. The
+in-memory session met its time target and the persistent session missed
+its target. No model, external task set or personal experience was used.
+
 ## Phase 1.17 · Self-analysis and experiment drafts
 
 Windows CPython 3.13.1. Local checks ran sequentially. See the
