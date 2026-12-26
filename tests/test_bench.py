@@ -16,13 +16,13 @@ def example(case):
 class SmokeTests(unittest.TestCase):
     def test_end_to_end_registered_suite(self):
         report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (285, 285))
+        self.assertEqual((report["passed"], report["attempted"]), (330, 330))
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
         self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
         self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
-        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 286)])
+        self.assertEqual(list(TASKS), [f"S{i:02}" for i in range(1, 331)])
         tasks = report["tasks"]
         self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in tasks[:11]))
         self.assertEqual([t["passed"] for t in tasks[6]["tests"]], [2, 4])
@@ -98,6 +98,17 @@ class SmokeTests(unittest.TestCase):
         self.assertEqual(len({t["outcome"] for t in sandbox}), 40)
         self.assertEqual(sandbox[0]["outcome"], "closed_catalog")
         self.assertEqual(sandbox[-1]["outcome"], "no_promotion")
+        transfer = tasks[285:330]
+        self.assertTrue(all(t["kind"] == "generalization" and t["cleanup_verified"]
+                            and t["review_required"] and not t["private_store"]
+                            and not t["automatic_changes"] and not t["model_loaded"]
+                            for t in transfer))
+        sections = ("registry", "split", "learned", "controlled", "ablation", "evaluator",
+                    "regression", "recovery", "reporting")
+        self.assertEqual([t["group"] for t in transfer], [s for s in sections for _ in range(5)])
+        self.assertEqual(len({t["outcome"] for t in transfer}), 45)
+        self.assertEqual(transfer[0]["outcome"], "registered_y")
+        self.assertEqual(transfer[-1]["outcome"], "manual_adoption")
 
     def test_one_task_and_unknown_name(self):
         self.assertEqual(run_bench("S03")["attempted"], 1)
@@ -138,6 +149,6 @@ class SmokeTests(unittest.TestCase):
 
         with patch("astra.bench.evaluate", one_failure):
             report = run_bench()
-        self.assertEqual((report["passed"], report["attempted"]), (284, 285))
+        self.assertEqual((report["passed"], report["attempted"]), (329, 330))
         self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
         self.assertTrue(report["tasks"][-1]["passed"])
