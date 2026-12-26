@@ -111,6 +111,16 @@ dispatches. See the [runtime contract](runtime.md).
 | S196–S200 | Time | Old useful routes, drift, clock skew and past-only observations |
 | S201–S205 | Retention | Project five histories and recheck a useful route |
 | S206–S210 | Isolation | No history, safe refusal, missing symbol, read-only parity |
+| S211–S215 | Evidence | Redaction, caps, masks, days and deduplication |
+| S216–S220 | Symptoms | Recovery, tool overflow, short budget, refusal and unreachable goal |
+| S221–S225 | Recurrence | Source counts, threshold and changed snapshot |
+| S226–S230 | Hypotheses | Ranking gap, tie, masked recall, cap and response scope |
+| S231–S235 | Proposals | Resolved references, alternatives, tampering, healthy control and stable IDs |
+| S236–S240 | Design | Priority, matched cost, limits, acceptance and rollback |
+| S241–S245 | Isolation | Empty input, abstention, failed pair, no application and human review |
+
+The [analysis benchmark](self-analysis-benchmark.md) scores diagnoses
+per dossier. It counts controls separately from primary investigations.
 
 The [lifecycle benchmark](lifecycle-benchmark.md) uses separate simulated
 histories and matched route controls. The check split stays outside tuning.

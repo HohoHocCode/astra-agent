@@ -10,6 +10,29 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Can the agent identify a recurring problem?
+
+In a four-call investigation, a wrong turn can cost the answer. With
+twelve calls the same mistake can look like a success. Astra now tests
+both explanations, groups repeated observations by source and writes
+an experiment proposal for human review.
+
+```powershell
+py -3.13 -I -B -S run.py analysis proposals --dossier A09 --format markdown
+py -3.13 -I -B -S run.py analysis overview --dossier A26
+py -3.13 -I -B -S run.py analysis evaluate --split check
+```
+
+In the [16 check dossiers](docs/self-analysis-results.md), counting
+non-completions raised 15 alerts. Matched evidence identified all 12
+registered problems, requested more evidence twice and left the healthy
+case and the correct refusal alone. The full grid ran 1,536 investigations
+plus 400 controls. These are synthetic cases with a shared generator.
+The proposed experiments have not been applied.
+
+Explore the [review workflow](docs/self-analysis.md), [reference protocol](docs/self-analysis-benchmark.md)
+and [design decision](docs/decisions/0011-self-analysis.md).
+
 ### Did a remembered route actually help?
 
 The planner can take a bad suggestion, backtrack and still succeed. Astra
@@ -299,7 +322,13 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 210 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 245 scripted checks with per-case outcomes and `"model_score": null` |
+| `analysis overview` | Review queue, decisions and counts of draft proposals |
+| `analysis patterns` | Repeated observations versus independent sources |
+| `analysis causes` | Explanations, rivals and counterchecks |
+| `analysis proposals` | Drafts with evidence references, cost, risk and priority |
+| `analysis experiments` | Controls, acceptance, rejection and rollback requirements |
+| `analysis evaluate` | Diagnostic accuracy, uncertainty, transfer and replay cost |
 | `experience quality` | Actual applications, independent support and measured benefit |
 | `experience lifecycle` | Retrospective and policy-specific recommendations |
 | `experience timeline` | Four decisions in order, with applied routes and recovery |
@@ -383,7 +412,7 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [425 tests passed](docs/verification.md)
+On the development machine, [487 tests passed](docs/verification.md)
 within a 200 MiB Windows job limit. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.

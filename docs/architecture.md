@@ -206,6 +206,20 @@ policy's own prior observations. Final scoring reads the oracle only
 after the trajectory finishes. No lifecycle recommendation reaches the
 normal planner or mutates an experience record.
 
+### Self-analysis and experiment drafts
+
+The [reviewer](self-analysis.md) consumes bounded observations from the
+public Adaptive planner. It separates initiative from execution. An
+observation identifies a task, snapshot, cap and day. Masked, alternate
+route and symbol-only controls isolate a possible effect. Matched cases
+are grouped by task so repeated days cannot multiply the supporting
+sources. Templates receive the closed finding and numeric impact.
+The validator regenerates a canonical proposal and resolves its evidence
+links. There is no application path or persisted job queue.
+
+The evaluator withholds a fourth project until the decision is complete.
+Reference classes enter the scoring stage only. See the [limitations](self-analysis-results.md).
+
 ## Target live architecture
 
 ```text

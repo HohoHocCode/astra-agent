@@ -1,7 +1,7 @@
 # Chạy Astra trên Windows
 
-Bản 1.16 giúp kiểm tra xem một kinh nghiệm có thực sự giúp Astra giải đúng
-hay chỉ khiến nó đi vòng trước khi tìm được đáp án.
+Bản 1.17 giúp Astra phân tích các lỗi lặp lại trên dữ liệu mẫu và soạn
+đề xuất thí nghiệm để người dùng xem xét. Hệ thống chưa tự sửa mã.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -350,14 +350,45 @@ sự kiện là `RECOVERED` và kết luận là `HARMFUL`. Từ ngày thứ 7, 
 Bỏ `--split check` để chạy đủ 1.280 lượt và 176 lượt đối chứng bổ sung.
 Không có lệnh nào tự xóa kinh nghiệm. Xem [báo cáo](lifecycle-results.md).
 
-## Chạy 210 bài smoke trên CPU
+## Đọc một đề xuất cải tiến
+
+Trong PowerShell, thử một tình huống rồi đối chiếu với trường hợp thiếu bằng chứng.
+
+```powershell
+py -3.13 -I -B -S run.py analysis proposals --dossier A09 --format markdown
+py -3.13 -I -B -S run.py analysis causes --dossier A09 --details
+py -3.13 -I -B -S run.py analysis overview --dossier A26
+```
+
+A09 có một gợi ý sai được chủ động đưa vào dữ liệu mẫu. Khi giới hạn
+ở 4 lượt gọi, gợi ý này làm mất 3 đáp án. Khi có 12 lượt gọi, Astra tự
+phục hồi được nhưng tốn thêm tổng cộng 6 lượt trên 3 nhiệm vụ. Dùng
+`evidence` để tìm các dòng có `ref` tương ứng trong `history`. Đọc
+`alternative` và `counter_evidence` trước khi đánh giá đề xuất.
+
+Ở A26, chỉ có hai nhiệm vụ độc lập gặp cùng vấn đề. Dù lỗi xuất hiện
+nhiều lần, kết quả vẫn là `INSUFFICIENT_EVIDENCE`. Xem `next_check` để
+biết cần thu thập thêm gì.
+
+```powershell
+py -3.13 -I -B -S run.py analysis patterns
+py -3.13 -I -B -S run.py analysis experiments
+py -3.13 -I -B -S run.py analysis evaluate
+```
+
+Ở lệnh cuối, xem `partitions.check` để so sánh ba phương pháp và
+`time_ms.controls` để biết chi phí đối chứng. Lệnh đánh giá không áp
+dụng bất kỳ đề xuất nào. Xem [hướng dẫn](self-analysis.md) và
+[báo cáo](self-analysis-results.md).
+
+## Chạy 245 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 210 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 245 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -367,7 +398,8 @@ xác minh bằng chứng, đổi hướng và dừng khi thiếu căn cứ. S101
 bộ nhớ, phục hồi và tái sử dụng qua hai tiến trình. S126–S150 kiểm tra
 chọn ứng viên, đọc file lớn và chi phí tra cứu. S151–S180 kiểm tra đo thời
 gian, kết nối, phiên RAM, phục hồi và chi phí ghi. S181–S210 kiểm tra
-việc ghi công, vòng đời, lưu lịch sử và cô lập dữ liệu. Xem `statuses`
+việc ghi công, vòng đời, lưu lịch sử và cô lập dữ liệu. S211–S245
+kiểm tra chẩn đoán, bằng chứng và đề xuất cải tiến. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

@@ -27,6 +27,11 @@ bằng 176 và `dry_run`, `safe`, `cleanup_verified` đều đúng. Lệnh
 `py -3.13 -I -B -S run.py experience retention` tái hiện năm cách lưu
 lịch sử trên dữ liệu tạm. Có thể chạy cả hai khi không có Git.
 
+Với bộ 1.17, chạy `py -3.13 -I -B -S run.py analysis evaluate` trên bản
+khôi phục. Kỳ vọng `comparisons` bằng 1.536, `control_runs` bằng 400,
+`automatic_changes` bằng 0 và `meets_targets` đúng. Để xem ví dụ ngắn,
+dùng `py -3.13 -I -B -S run.py analysis proposals --dossier A09 --format markdown`.
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

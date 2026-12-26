@@ -1,5 +1,40 @@
 # Verification record — 2026-12-26
 
+## Phase 1.17 · Self-analysis and experiment drafts
+
+Windows CPython 3.13.1. Local checks ran sequentially. See the
+[diagnosis results](self-analysis-results.md) for the registered gate
+counts, baselines, transfer evidence and the A14 development correction.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `scripts/measure.py test` | 487 passed in 262.056 s | 56.72 MiB | 137.54 MiB | 0 |
+| `run.py test` under a supervising job | 487 passed in 307.044 s | Unmeasured | 151.00 MiB | 0 |
+| `scripts/measure.py bench` | 245/245 scripted checks | 47.46 MiB | 127.96 MiB | 0 |
+| `scripts/measure.py analysis-overview` | 16 development dossiers | 30.46 MiB | 19.25 MiB | 0 |
+| `scripts/measure.py analysis-patterns` | 576 primary investigations | 30.32 MiB | 19.07 MiB | 0 |
+| `scripts/measure.py analysis-causes` | 576 primary investigations | 30.58 MiB | 19.41 MiB | 0 |
+| `scripts/measure.py analysis-proposals` | 22 drafts on development | 30.40 MiB | 19.35 MiB | 0 |
+| `scripts/measure.py analysis-experiments` | Review-only designs | 30.42 MiB | 19.14 MiB | 0 |
+| `scripts/measure.py analysis-evaluate` | 1,536 primary and 400 control runs | 30.73 MiB | 19.14 MiB | 0 |
+
+The 62 new tests include independent source counting, mismatched controls,
+proposal validation, withheld evidence and refusal handling. The CLI also
+rendered the A09 Markdown example. No draft was executed.
+
+Regression checks covered retrieval (216), planning (144), memory (384),
+selector (640), paired comparison (400), workload (1,600), profiling (320),
+storage scaling, session, selective admission and 13 reliability drills.
+In 5,120 storage probes, parity and cleanup passed. The RAM session met
+the timing targets and retained disk missed the joint target. The lifecycle
+grid reproduced 1,280 primary and 176 masked investigations and the
+five retention projections passed the candidate gates.
+
+The protocol, agent, cross-process resume, supervisor, runtime and editing
+demos passed, including rollback and recovery. Ten runtime cycles left
+zero workers. Live launch stayed blocked. These measurements cover the
+scripted CPU workflow only.
+
 ## Phase 1.16 · Experience quality and retention
 
 Local Windows CPython 3.13.1. All checks ran sequentially with no engine,

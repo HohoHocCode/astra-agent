@@ -1,6 +1,6 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.16, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.17, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -26,15 +26,19 @@ kiểm tra sức chứa ở `630c405`. Phiên SQLite ở `7151df1`. Chốt bốn
 Gói 1.16 cố định 32 chuỗi Q và tiêu chí chấm tại `fe77ba3`, quy tắc đánh
 giá tại `4146444`, thử nghiệm lưu giữ tại `95edfd5` và hai lịch sử độc lập
 tại `139d2fd`. Chốt CLI và 30 bài smoke mới ở `97503eb`.
+Gói 1.17 cố định bộ A ở `6d5a310`. Đính chính hàm trung gian bị trùng
+tên ở `698569b` sau khi chạy A14 trên nhóm phát triển. Chốt bộ phân tích
+và chấm điểm tại `05da606` trước khi chạy nhóm kiểm tra. Bổ sung 35 ca
+smoke ở `94a79ae`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 425 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 210 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test` đạt
-  đỉnh 136,39 MiB. Chưa có điểm benchmark model.
+- 487 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 245 bài smoke đạt. Nhóm tiến trình chạy `scripts/measure.py test` đạt
+  đỉnh 137,54 MiB. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
   S08 thử phép nhân và xác minh tự hoàn tác. Không lưu phiên khi đang sửa.
@@ -92,6 +96,13 @@ tại `139d2fd`. Chốt CLI và 30 bài smoke mới ở `97503eb`.
   Có 4 cặp chưa đủ căn cứ. Chi phí trung vị tăng 0,39 ms theo cặp, chưa
   tính lượt đối chứng. Giữ hai lịch sử riêng. Chưa áp dụng bộ lọc vào
   Planner mặc định, chưa xóa dữ liệu. Không dùng nhóm Q kiểm tra để tinh chỉnh.
+- S211–S245 kiểm tra [tự phân tích](../self-analysis-results.md). Trong
+  16 bộ kiểm tra, Astra nhận diện 12 vấn đề, hoãn kết luận 2 lần và giữ
+  nguyên 2 đối chứng. Đã chạy 1.536 lượt chính và 400 lượt đối chứng trên
+  dữ liệu mẫu. Có 44 bản đề xuất theo ngân sách, chưa áp dụng thay đổi nào.
+  Chạy `analysis proposals --dossier A09 --format markdown` để xem ví dụ.
+  Không dùng các bộ A kiểm tra để tinh chỉnh, không đưa biến thể thứ tư
+  vào quá trình đề xuất.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.
