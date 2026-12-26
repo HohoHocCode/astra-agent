@@ -1,5 +1,38 @@
 # Verification record — 2026-12-26
 
+## Phase 1.15 · Experience storage
+
+Windows CPython 3.13.1. All local checks ran sequentially. Instrumented
+rows use a Windows job capped at 200 MiB. No real model or external
+benchmark participated.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 372 passed in 206.949 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 372 passed in 186.142 s | 59.57 MiB | 138.34 MiB | 0 |
+| `scripts/measure.py bench` | 180/180 scripted checks | 47.10 MiB | 126.18 MiB | 0 |
+| `scripts/measure.py profile` | 320 development investigations | 31.52 MiB | 34.59 MiB | 0 |
+| `scripts/measure.py storage` | 5 levels, 5 reads and 5 writes per level | 30.50 MiB | 18.94 MiB | 0 |
+| `scripts/measure.py storage-reliability` | 13/13 drills, zero managed handles left | 30.09 MiB | 30.12 MiB | 0 |
+| `scripts/measure.py selective` | 8 vs 4 writes, same strategy effects | 28.75 MiB | 17.30 MiB | 0 |
+| `scripts/measure.py storage-workload` | 5,120 check probes with parity and cleanup | 33.43 MiB | 21.40 MiB | 0 |
+
+- All 55 new tests passed. The [scaling run](memory-performance.md)
+  rejected the 1,001st episode on each independent copy. Fault drills
+  include interruption during a write and external changes between tasks.
+- In the [four-arm comparison](storage-results.md), RAM met all three
+  optimization targets at 50% and 75% repeats against ordinary Hybrid.
+  Retained disk missed the memory-cost and total-time targets at 75%.
+  The paired median never beat Stateless. Timings can vary by host.
+- Rechecked 216 retrieval, 144 planning, 384 memory and 640 selector
+  combinations. The 400 warm timing probes and 1,600 original session
+  probes also ran. On eight independent warm routes Hybrid still used
+  39 calls and two revisions for eight correct results.
+- Direct checks covered the agent, protocol demo, checkpoint resume,
+  supervisor, controlled repair, rollback, project and planning CLI,
+  recovery and ten worker cycles with no workers left. Live launch
+  stayed disabled. Owner experience storage remained absent.
+
 ## Phase 1.14 · Adaptive experience selection
 
 Local Windows CPython 3.13.1, sequential CPU jobs. Each instrumented

@@ -99,6 +99,15 @@ dispatches. See the [runtime contract](runtime.md).
 | S136–S140 | Storage cost | Skipped lookups, unchanged reads, applied usage and matched calls |
 | S141–S145 | Invalidation | Stale snapshot, disputed strategy, contract, other project and corruption |
 | S146–S150 | Verification | Cold parity, repeat mix, wrong chain, current proof and paired savings |
+| S151–S155 | Profiler | Exclusive time, handle counts, schema, stateless control and nearest-rank p95 |
+| S156–S160 | RAM | Empty store, isolation, skipped access, verified reuse and measured pages |
+| S161–S165 | Disk session | Reuse, commit visibility, external changes and restart |
+| S166–S170 | Admission | Preserve independent origins, usage, failures and disputes |
+| S171–S175 | Recovery | Lock, damaged bytes, rollback, interruption and capacity |
+| S176–S180 | Equivalence | Matched decisions, repeat mix, read-only access and closed handles |
+
+The [storage benchmark](storage-benchmark.md) adds 5,120 timing probes.
+Treat repeated costs separately from task counts and model results.
 
 The [selector grid](experience-benchmark.md) adds 640 policy comparisons.
 The [time study](experience-cost-analysis.md) reports repeated probes

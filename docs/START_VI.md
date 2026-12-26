@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.14 có thể chọn khi nào cần tra kinh nghiệm lúc điều tra mã nguồn mẫu trên CPU.
+Bản 1.15 cho phép đo chi phí học và thử các kiểu lưu kinh nghiệm trên CPU.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -50,6 +50,40 @@ py -3.13 -I -B -S run.py doctor
 
 Nếu thiếu Python Launcher, thay `py -3.13` bằng đường dẫn tới Python 3.13 độc lập.
 Không cần mở cửa sổ Boost, chạy Hermes hoặc kết nối Internet.
+
+## Thử bộ nhớ trong một phiên
+
+Các lệnh sau dùng dữ liệu mẫu trong thư mục tạm. Mỗi lệnh khởi tạo
+một phiên riêng. Chạy lần lượt, không cần model, API hay GPU.
+
+```powershell
+py -3.13 -I -B -S run.py experience session --storage session
+py -3.13 -I -B -S run.py experience session --storage persistent-session
+py -3.13 -I -B -S run.py experience reliability
+```
+
+Hai lệnh đầu chạy cùng 16 nhiệm vụ mẫu có 50% nhiệm vụ lặp lại. Kiểm tra
+`correct` bằng 16, `connection_opens` bằng 1 và `cleanup_verified` bằng
+`true`. Chế độ `session` dùng RAM và mất dữ liệu khi đóng. Chế độ
+`persistent-session` ghi xuống tệp SQLite tạm, dùng lại kết nối trong phiên.
+Ngay cả chế độ ổ đĩa của lệnh thử cũng xóa thư mục tạm khi hoàn tất.
+Để lưu lâu dài trong bản Astra của bạn, xem mục tiếp theo.
+
+Nếu muốn tự đo chi phí, chạy lần lượt các lệnh sau.
+
+```powershell
+py -3.13 -I -B -S run.py experience profile
+py -3.13 -I -B -S run.py experience storage
+py -3.13 -I -B -S run.py experience selective
+py -3.13 -I -B -S scripts/measure.py storage-workload
+```
+
+Lệnh cuối chạy 5.120 lượt điều tra trong giới hạn 200 MiB. Dùng
+`run.py experience storage-workload --split dev` để chạy 1.024 lượt
+phát triển. `meets_targets` cho biết từng phương án có đạt mục tiêu
+tốc độ trên máy đang chạy hay không. Xem thêm `parity_verified` và
+`cleanup_verified` để kiểm tra kết quả có được bảo toàn và phiên có
+đóng sạch hay không. Xem [bảng kết quả](storage-results.md).
 
 ## Dùng kinh nghiệm giữa hai lần chạy
 
@@ -291,14 +325,14 @@ py -3.13 -I -B -S scripts/measure.py planning
 Chỉ có nhiệm vụ mẫu đăng ký trước, dùng tiếng Anh và tên hàm cụ thể.
 Kết quả phân tích tĩnh chưa đủ để kết luận nguyên nhân lỗi khi chạy thật.
 
-## Chạy 150 bài smoke trên CPU
+## Chạy 180 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 150 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 180 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
@@ -306,7 +340,8 @@ phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra m�
 chọn file, trích mã và điều tra chỉ đọc. S76–S100 kiểm tra lập kế hoạch,
 xác minh bằng chứng, đổi hướng và dừng khi thiếu căn cứ. S101–S125 kiểm tra
 bộ nhớ, phục hồi và tái sử dụng qua hai tiến trình. S126–S150 kiểm tra
-chọn ứng viên, đọc file lớn và chi phí tra cứu. Xem `statuses`
+chọn ứng viên, đọc file lớn và chi phí tra cứu. S151–S180 kiểm tra đo thời
+gian, kết nối, phiên RAM, phục hồi và chi phí ghi. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

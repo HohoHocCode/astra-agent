@@ -80,6 +80,11 @@ branches while preserving the shared deadline and counters. See
 
 ### Experience between investigations
 
+The [storage experiments](session-memory.md) change connection lifetimes
+inside disposable sessions. The planner retains its ordinary evidence
+and usage workflow. Profiling counts exclusive spans with a local clock.
+See [admission](storage-policy.md) for the separate write-policy ablation.
+
 The [Hybrid selector](experience-selector.md) waits for the initial
 symbol search before requesting a remembered route. It can defer
 SQLite entirely on simple tasks. The size check uses the current

@@ -2,6 +2,14 @@
 
 ### Local experience
 
+The storage experiments create their own temporary roots. They accept
+no database path or SQL. Each session belongs to one Python process.
+A read transaction ends before further planner work. A write requires
+an explicit learning step in the fixture. Session experiments never
+copy RAM records into owner history. The diagnostics report sizes,
+counts and elapsed times. The interruption drill terminates only its
+own fixed test child. See [storage reliability](docs/storage-reliability.md).
+
 Hybrid must use the current symbol search before considering recall.
 It has no new tool permissions. Its size check needs no database.
 Experience measurements use disposable storage. A failed storage

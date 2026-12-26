@@ -1,6 +1,6 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.14, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.15, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -20,14 +20,17 @@ Gói 1.14 cố định 32 nhiệm vụ tại `9ecceab`, bổ sung phép đo tạ
 chốt Selector và CLI tại `ea7c141` và `64b21cd`. Đính chính duy nhất nhãn
 E30 ở `2e17034` sau lần chấm đầu. Giữ cả số cảnh báo gốc lẫn kết quả
 chấm lại trong báo cáo. Không điều chỉnh thuật toán theo E17–E32.
+Gói 1.15 đăng ký phép đo tại `c0f916f`, thêm profiler ở `47d2e5b` và
+kiểm tra sức chứa ở `630c405`. Phiên SQLite ở `7151df1`. Chốt bốn phương
+án trước khi đo độc lập tại `98dfe5e`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 317 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 150 bài smoke đạt. Một lần đo ghi nhận 134,86 MiB bộ nhớ cam kết cao nhất
+- 372 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 180 bài smoke đạt. Một lần đo ghi nhận 138,34 MiB bộ nhớ cam kết cao nhất
   của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
@@ -74,6 +77,12 @@ chấm lại trong báo cáo. Không điều chỉnh thuật toán theo E17–E3
   và [chi phí phiên](../experience-cost-analysis.md). Ở cả bốn mức lặp
   từ 0% đến 75%, chưa quan sát thấy Hybrid tiết kiệm thời gian toàn phiên.
   Giữ mặc định tắt, không tự động ghi vào database cá nhân.
+- S151–S180 kiểm tra [lưu trữ theo phiên](../session-memory.md). Trong
+  [5.120 lượt đo](../storage-results.md), cả ba cách lưu Hybrid giữ nguyên
+  đáp án, số lần gọi và số lần đổi kế hoạch. RAM đạt các ngưỡng đã đăng
+  ký so với Hybrid cũ. Kết nối đĩa dùng lại chưa đạt tại mức lặp 75%.
+  Giữ tính năng trong các lệnh thử nghiệm, không tự đổi cách lưu dữ liệu
+  cá nhân. Lệnh `experience reliability` dùng 13 tình huống cô lập.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

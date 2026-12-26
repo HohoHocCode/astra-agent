@@ -10,6 +10,30 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### How much time does memory cost?
+
+The [storage study](docs/storage-results.md) compared four policies
+over 5,120 scripted investigations. At 75% repeats, a temporary SQLite
+session in RAM reduced median session time by **17.04%** against the
+original disk-backed Hybrid and cut 14 connection opens to one.
+Reusing a disk connection saved 6.57% at that rate. Both preserved
+the planner's outcomes, calls and revisions.
+
+RAM discards history at process exit. It still took a median 10.18 ms
+longer than Stateless in matched 16-task sessions at 75% repeats.
+Normal memory stays off by default. Try the [isolated demo](docs/session-memory.md)
+and [recovery drills](docs/storage-reliability.md) without creating any
+owner history.
+
+```powershell
+py -3.13 -I -B -S run.py experience session --storage session
+py -3.13 -I -B -S run.py experience reliability
+```
+
+The [protocol](docs/storage-benchmark.md), [profiler](docs/memory-profiling.md),
+[capacity test](docs/memory-performance.md) and [decision record](docs/decisions/0009-memory-optimization.md)
+explain how to reproduce the findings.
+
 ### When is a remembered decision worth a lookup?
 
 On eight held-out synthetic route tasks, the [Hybrid selector](docs/adaptive-experience.md)
@@ -252,7 +276,13 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 150 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 180 scripted checks with per-case outcomes and `"model_score": null` |
+| `experience profile` | Exclusive timing breakdown across 320 development probes |
+| `experience storage` | SQLite lookup, write and rollback costs at five sizes |
+| `experience session --storage persistent-session` | A disk handle scoped to one temporary demo |
+| `experience selective` | Compare all records with selective admission on matching observations |
+| `experience reliability` | 13 storage fault and cleanup checks |
+| `experience storage-workload` | 5,120 paired storage probes with per-arm timing targets |
 | `experience evaluate` | Matched 32-case grid, original and corrected oracle counts |
 | `experience compare` | Five timed warm passes per policy on the independent split |
 | `experience workload` | Learning costs and observed savings across four repeat rates |
@@ -325,8 +355,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [317 tests passed](docs/verification.md) with a
-Python peak working set of 55.31 MiB and peak job commit of 134.86 MiB including
+On the development machine, [372 tests passed](docs/verification.md) with a
+Python peak working set of 59.57 MiB and peak job commit of 138.34 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.

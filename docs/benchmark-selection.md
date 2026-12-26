@@ -2,7 +2,7 @@
 
 **Review date 2026-12-26.** This is a documentation review. No dataset, image,
 model or evaluation environment was installed or run. The [CPU suite](evaluation.md)
-covers contracts. Its 150 cases, the [18 internal retrieval tasks](retrieval-evaluation.md),
+covers contracts. Its 180 cases, the [18 internal retrieval tasks](retrieval-evaluation.md),
 [24 planning tasks](planning-evaluation.md), [24 memory scenarios](memory-evaluation.md)
 and [32 selector cases](experience-benchmark.md)
 carry no weight in the scores below.

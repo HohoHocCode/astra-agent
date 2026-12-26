@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.14, including opt-in Hybrid selection.
+The current implementation is Phase 1.15, including isolated storage experiments.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -33,6 +33,11 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   workload in sequence. Preserve the E30 erratum and original oracle.
   Never tune on E17–E32. Report paired quality and time together.
   Keep Hybrid opt-in and avoid SQLite on single-choice controls.
+- Check S151–S180 and the profile, storage, session, selective,
+  storage-reliability and storage-workload jobs in sequence. Use isolated
+  stores. Preserve per-task transaction boundaries, read-only access,
+  page limits and FULL disk synchronization. Report timing targets
+  independently of correctness and disclose any missed threshold.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

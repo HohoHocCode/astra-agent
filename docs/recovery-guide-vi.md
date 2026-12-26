@@ -15,6 +15,12 @@ Với bản 1.14 đã khôi phục, có thể chạy thêm
 phép so sánh, `safe` và `meets_targets` đều đúng. Dữ liệu học dùng trong
 lệnh này chỉ tồn tại ở thư mục tạm.
 
+Với bộ 1.15, chạy thêm `py -3.13 -I -B -S run.py experience reliability`.
+Kiểm tra `passed` bằng 13 và `remaining_handles` bằng 0. Sau đó chạy
+`py -3.13 -I -B -S run.py experience session --storage session`.
+Phiên RAM phải giải đúng 16 nhiệm vụ và đóng kết nối. Các lệnh này không
+khôi phục dữ liệu cá nhân. Bộ nhớ trong RAM không tồn tại sau khi đóng.
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn
