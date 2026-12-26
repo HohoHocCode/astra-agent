@@ -12,22 +12,26 @@ from .protocol import require
 from .task_understanding import understand
 
 
-def lookup(root, engine, query, project, policy):
+def lookup(root, engine, query, project, policy, *, session=None):
     if policy == "off":
         return Advice(), "OFF"
     if policy == "stateless":
         return preflight(), "STATELESS"
     try:
-        if not database(root).exists():
+        if session is None and not database(root).exists():
             return Advice(), "EMPTY"
-        with connect(root) as db:
+        with (connect(root) if session is None else session.access()) as db:
+            if db is None:
+                return Advice(), "EMPTY"
             return retrieve(db, engine, understand(query), project, policy), "READY"
     except STORAGE_ERRORS:
         return Advice(), "UNAVAILABLE"
 
 
 def experience_run(engine, query, project, *, mode, root=ROOT, policy="general",
-                   planner="adaptive", cap=12):
+                   planner="adaptive", cap=12, session=None):
+    if session is not None:
+        require(policy == "hybrid" and root == session.root and not session.closed, "invalid_session")
     require(mode in ("off", "read", "learn")
             and policy in ("general", "exact", "stateless", "route", "hybrid")
             and not (mode == "learn" and policy == "stateless"),
@@ -36,7 +40,8 @@ def experience_run(engine, query, project, *, mode, root=ROOT, policy="general",
     permitted = planner == "adaptive" and goal.intent not in ("unsafe", "unknown")
     lazy = permitted and mode != "off" and policy in ("route", "hybrid")
     if lazy:
-        advice = Selector(goal, cap, policy, lambda: lookup(root, engine, query, project, "route"))
+        advice = Selector(goal, cap, policy, lambda: lookup(
+            root, engine, query, project, "route", session=session))
         report = execute(engine, query, planner, cap, advice=advice)
         status, read_ms = advice.state, advice.read_ms
     else:
@@ -50,7 +55,8 @@ def experience_run(engine, query, project, *, mode, root=ROOT, policy="general",
         try:
             with span("extraction"):
                 episode = extract(engine, query, project, report, applied=advice.applied)
-            with connect(root, write=True, create=True) as db:
+            with (connect(root, write=True, create=True) if session is None else
+                  session.access(write=True)) as db:
                 stored = record(db, episode)
         except STORAGE_ERRORS:
             stored, status = False, "WRITE_SKIPPED"

@@ -22,14 +22,14 @@ CAPS = (4, 12)
 SPLITS = {"dev": DEV, "check": CHECK, "all": DEV + CHECK}
 
 
-def probe(root, key, policy, cap, *, learn=False, prior=False, fault=False):
+def probe(root, key, policy, cap, *, learn=False, prior=False, fault=False, session=None):
     require(policy in METHODS and cap in CAPS, "invalid_experiment")
     project, files, query = sample(key, prior=prior)
     mode = "off" if policy == "off" else ("learn" if learn else "read")
     start = perf_counter()
     engine = Search(RepositoryIndex(files))
     r = experience_run(engine, query, project, root=root, mode=mode, cap=cap,
-                       policy="general" if policy == "off" else policy)
+                       policy="general" if policy == "off" else policy, session=session)
     elapsed = round((perf_counter()-start)*1000, 4)
     audit(r, engine, cap)
     engine.index.assert_same(files)
