@@ -20,7 +20,14 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S285")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S330")
+    generalization = commands.add_parser("generalization").add_subparsers(
+        dest="operation", required=True)
+    for op in ("overview", "preflight", "preview", "history", "ablation", "evaluate",
+               "reliability", "report"):
+        view = generalization.add_parser(op)
+        if op == "report":
+            view.add_argument("--format", choices=("json", "markdown"), default="json")
     sandbox = commands.add_parser("sandbox").add_subparsers(dest="operation", required=True)
     for op in ("list", "preflight", "preview", "run", "evaluate", "recovery", "report"):
         view = sandbox.add_parser(op)
@@ -123,7 +130,18 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
-        if args.action == "sandbox":
+        if args.action == "generalization":
+            try:
+                from astra.generalization_runner import dispatch, markdown
+            except ImportError as error:
+                if error.name not in ("sqlite3", "_sqlite3"):
+                    raise
+                raise AstraError("memory_unavailable") from None
+            report = dispatch(args.operation)
+            print(markdown(report) if getattr(args, "format", "json") == "markdown"
+                  else json.dumps(report, indent=2))
+            return 0 if report["verified"] else 1
+        elif args.action == "sandbox":
             try:
                 from astra.sandbox_runner import dispatch, markdown
             except ImportError as error:

@@ -28,6 +28,9 @@ def main():
     for view in ("list", "preflight", "preview", "run", "evaluate", "recovery", "report"):
         extra = ["--experiment", "X01"] if view in ("preview", "run", "report") else []
         options["sandbox-" + view] = ["sandbox", view, *extra]
+    for view in ("overview", "preflight", "preview", "history", "ablation", "evaluate",
+                 "reliability", "report"):
+        options["generalization-" + view] = ["generalization", view]
     if len(sys.argv) != 2 or sys.argv[1] not in options:
         raise SystemExit("Usage: python -I -B -S scripts/measure.py " + "|".join(options))
     command = sys.argv[1]
