@@ -10,6 +10,12 @@ from .sandbox_labels import label
 
 def grade(key, cap, order, arm, raw):
     data = sample(key)
+    return grade_input(key, cap, order, arm, raw, data,
+                       label(key, data["project"], data["query"]))
+
+
+def grade_input(key, cap, order, arm, raw, data, expected_result):
+    """Audit the same read and edge witnesses across registered fixture suites."""
     report = raw["report"]
     engine = Search(RepositoryIndex(data["files"]))
     audit(report, engine, cap)
@@ -29,11 +35,13 @@ def grade(key, cap, order, arm, raw):
         require(expected == {k: v for k, v in item.items() if k not in ("id", "step")},
                 "invalid_trial_proof")
         refs.add(ref)
+    retained = [(item["step"], item["ref"]) for item in report["evidence"]]
+    require(len(retained) == len(active) and set(retained) == active, "missing_live_read")
     chain = report["chain"]
     require(bool(chain) == report["verified"] and set(chain) <= refs and
             report["links"] == [catalog.link(a, b) for a, b in zip(chain, chain[1:])],
             "invalid_trial_proof")
-    status, paths = label(key, data["project"], data["query"])
+    status, paths = expected_result
     refusal = status != "completed"
     correct = report["status"] == status and (refusal or chain in paths)
     engine.index.assert_same(data["files"])
