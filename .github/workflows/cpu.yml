@@ -23,8 +23,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Run sequential tests
-        run: python -I -B -S run.py test
+      - name: Run sequential tests within a 200 MiB job
+        run: python -I -B -S -W error::ResourceWarning scripts/measure.py test
       - name: Check protocol and agent demos
         shell: pwsh
         run: |
@@ -51,11 +51,26 @@ jobs:
           if ($edit.tests.Count -ne 2 -or $edit.tests[0].passed -ne 2 -or $edit.tests[1].passed -ne 4) { throw 'Repair evidence missing' }
           $sim = python -I -B -S run.py supervisor | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or !$sim.verified -or !$sim.cleanup_verified -or $sim.live_launch_permitted -ne $false) { throw 'Lifecycle failure' }
-      - name: Verify fifteen scripted smoke cases
+      - name: Verify the separate CPU worker
+        shell: pwsh
+        run: |
+          $check = python -I -B -S run.py runtime check | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$check.verified -or !$check.sessions[0].separate_process -or $check.live_launch_permitted -ne $false) { throw 'Runtime identity failed' }
+          $agent = python -I -B -S run.py runtime demo | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$agent.verified -or $agent.steps -ne 5 -or $agent.calls -ne 4) { throw 'Worker investigation failed' }
+          $repair = python -I -B -S run.py runtime coding | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$repair.verified -or !$repair.fixture_removed -or $repair.tests[0].passed -ne 2 -or $repair.tests[1].passed -ne 4) { throw 'Worker repair failed' }
+          foreach ($run in @($check, $agent, $repair)) {
+            if ($run.model_loaded -ne $false -or !$run.cleanup_verified -or $run.remaining_workers -ne 0) { throw 'Runtime cleanup failed' }
+          }
+          $cycles = python -I -B -S run.py runtime reliability | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $cycles.cycles -ne 10 -or $cycles.remaining_workers -ne 0 -or !$cycles.cleanup_verified) { throw 'Unclean worker cycles' }
+      - name: Verify twenty-five scripted smoke cases
         shell: pwsh
         run: |
           $report = python -I -B -S run.py bench | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 15 -or $report.passed -ne 15 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 25 -or $report.passed -ne 25 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[21].restarts -ne 1 -or $report.tasks[22].calls -ne 0 -or $report.tasks[23].rollbacks -ne 1 -or $report.tasks[24].cycles -ne 10) { throw 'Failure recovery evidence missing' }
           if ($null -ne $report.model_score -or $report.tasks[7].rollbacks_before_cleanup -ne 1) { throw 'Unexpected score or rollback' }
           $report.tasks | Select-Object id,kind,passed,steps,calls,peak_request_bytes | Format-Table
           if (git status --porcelain) { throw 'Unexpected workspace change' }

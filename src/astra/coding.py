@@ -145,10 +145,10 @@ def verify(key: str, tools: EditRegistry, result: Run) -> None:
     require(tools.rollbacks == spec.rollbacks and tools.snapshot() == spec.final, "disk_mismatch")
 
 
-def run_coding(key: str = "S07") -> dict:
+def run_coding(key: str = "S07", *, session=None) -> dict:
     require(key in TASKS, "unknown_task")
     with EditRegistry() as tools:
-        with MockBackend(_handler(key)) as backend:
+        with (session if session is not None else MockBackend(_handler(key))) as backend:
             result = run(backend, tools, TASKS[key], LIMITS)
         verify(key, tools, result)
         report = {"mode": "scripted-coding", "model_loaded": False, "id": key,

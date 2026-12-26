@@ -6,8 +6,8 @@ from .mock import FIXTURE_TOOL, MockBackend
 from .protocol import Message, Request, encode, parse_object, require
 
 
-def run_demo() -> dict:
-    with MockBackend() as backend:
+def run_demo(*, session=None) -> dict:
+    with (session if session is not None else MockBackend()) as backend:
         prompt = Message("user", "Đọc giá trị mẫu.")
         request = Request((prompt,), (FIXTURE_TOOL,))
         first = backend.stream(request, lambda _: None)
