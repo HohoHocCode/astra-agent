@@ -42,6 +42,22 @@ class TestMemorySession(unittest.TestCase):
             experience_run(*example(), mode="learn", root=self.root/"other",
                            policy="hybrid", session=self.create())
 
+    def test_equivalent_temporary_root_spelling(self):
+        alias = self.root/".."/self.root.name
+        self.assertNotEqual(alias, self.root)
+        self.assertTrue(alias.samefile(self.root))
+        with MemorySession(alias, "persistent-session") as s:
+            self.assertTrue(probe(alias, "E01", "hybrid", 12, learn=True, session=s)["stored"])
+            self.assertTrue(probe(self.root, "E01", "hybrid", 12, session=s)["candidate_reordered"])
+
+    def test_other_existing_directory_refused(self):
+        other = self.root/"other"
+        other.mkdir()
+        with self.create() as s, self.assertRaisesRegex(AstraError, "invalid_session"):
+            probe(other, "E01", "hybrid", 12, learn=True, session=s)
+        self.assertFalse(database(other).exists())
+        self.assertFalse(database(self.root).exists())
+
     def test_lazy_empty(self):
         with self.create() as s:
             with s.access() as db:

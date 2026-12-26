@@ -8,8 +8,8 @@ benchmark participated.
 
 | Command | Result | Peak parent working set | Peak job commit | Remaining children |
 | --- | --- | ---: | ---: | ---: |
-| `run.py test` | 372 passed in 206.949 s | Unmeasured | Unmeasured | Unmeasured |
-| `scripts/measure.py test` | 372 passed in 186.142 s | 59.57 MiB | 138.34 MiB | 0 |
+| `run.py test` under a supervising job after path fix | 374 passed in 216.215 s | Unmeasured | 150.14 MiB | 0 |
+| `scripts/measure.py test` before path fix | 372 passed in 186.142 s | 59.57 MiB | 138.34 MiB | 0 |
 | `scripts/measure.py bench` | 180/180 scripted checks | 47.10 MiB | 126.18 MiB | 0 |
 | `scripts/measure.py profile` | 320 development investigations | 31.52 MiB | 34.59 MiB | 0 |
 | `scripts/measure.py storage` | 5 levels, 5 reads and 5 writes per level | 30.50 MiB | 18.94 MiB | 0 |
@@ -17,7 +17,14 @@ benchmark participated.
 | `scripts/measure.py selective` | 8 vs 4 writes, same strategy effects | 28.75 MiB | 17.30 MiB | 0 |
 | `scripts/measure.py storage-workload` | 5,120 check probes with parity and cleanup | 33.43 MiB | 21.40 MiB | 0 |
 
-- All 55 new tests passed. The [scaling run](memory-performance.md)
+- The first Windows CI run at `7c89f4e` failed during temporary session
+  validation. Different spellings of one directory reproduced the
+  failure locally. Normalize temporary roots before timing and compare
+  resolved directories when their spellings differ. Two regressions
+  verify both a valid alias and rejection of another existing directory.
+  The storage timing tables retain the original local measurements.
+  The final local job above also includes its supervising process.
+- All 57 new tests passed. The [scaling run](memory-performance.md)
   rejected the 1,001st episode on each independent copy. Fault drills
   include interruption during a write and external changes between tasks.
 - In the [four-arm comparison](storage-results.md), RAM met all three

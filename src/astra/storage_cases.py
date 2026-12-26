@@ -118,7 +118,7 @@ def bench_row(key):
     n = int(key[1:])
     require(151 <= n <= 180, "unknown_task")
     with TemporaryDirectory(prefix="astra-storage-case-") as tmp:
-        extra = exercise(n, Path(tmp))
+        extra = exercise(n, Path(tmp).resolve(strict=True))
     name = NAMES[n-151]
     return {"kind": "storage", "steps": None, "calls": None, "peak_request_bytes": None,
             "statuses": [name], "outcome": name, "private_store": False,

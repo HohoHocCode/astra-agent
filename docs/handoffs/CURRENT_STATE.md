@@ -29,8 +29,8 @@ kiểm tra sức chứa ở `630c405`. Phiên SQLite ở `7151df1`. Chốt bốn
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 372 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 180 bài smoke đạt. Một lần đo ghi nhận 138,34 MiB bộ nhớ cam kết cao nhất
+- 374 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 180 bài smoke đạt. Lượt cuối ghi nhận 150,14 MiB bộ nhớ cam kết cao nhất
   của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.

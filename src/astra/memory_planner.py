@@ -31,7 +31,7 @@ def lookup(root, engine, query, project, policy, *, session=None):
 def experience_run(engine, query, project, *, mode, root=ROOT, policy="general",
                    planner="adaptive", cap=12, session=None):
     if session is not None:
-        require(policy == "hybrid" and root == session.root and not session.closed, "invalid_session")
+        require(policy == "hybrid" and not session.closed and session.matches_root(root), "invalid_session")
     require(mode in ("off", "read", "learn")
             and policy in ("general", "exact", "stateless", "route", "hybrid")
             and not (mode == "learn" and policy == "stateless"),

@@ -40,6 +40,18 @@ class MemorySession:
     def cleanup_verified(self):
         return self.closed and not self.busy and self._db is None and self.opens == self.closes
 
+    def matches_root(self, root):
+        # TemporaryDirectory may return a short Windows path. Compare the
+        # resolved directory, and keep all storage access on the bound root.
+        if root == self.root:
+            return True
+        try:
+            candidate = Path(root)
+            safe_path(candidate, directory=True)
+            return candidate.resolve(strict=True) == self.root
+        except OSError:
+            return False
+
     def _check(self):
         require(not self.closed and self.owner == os.getpid() and not self.busy, "inactive_session")
 

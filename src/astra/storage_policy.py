@@ -26,7 +26,7 @@ def _observations():
     engine = Search(RepositoryIndex(files))
     events = []
     with TemporaryDirectory(prefix="astra-observations-") as folder:
-        root = Path(folder)
+        root = Path(folder).resolve(strict=True)
         with MemorySession(root, "session") as s:
             def investigate(cap=12):
                 return experience_run(engine, query, project, mode="read", policy="hybrid",

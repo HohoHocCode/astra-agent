@@ -26,7 +26,7 @@ def trial(schedule, storage, *, diagnostics=False):
     policy = storage if storage in ("off", "stateless") else "hybrid"
     seen, rows, counts = set(), [], {}
     with TemporaryDirectory(prefix="astra-storage-") as directory:
-        root = Path(directory)
+        root = Path(directory).resolve(strict=True)
         with Profiler() as prof:
             context = (MemorySession(root, storage) if storage in ("persistent-session", "session")
                        else nullcontext())

@@ -355,9 +355,9 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [372 tests passed](docs/verification.md) with a
-Python peak working set of 59.57 MiB and peak job commit of 138.34 MiB including
-child processes in one instrumented run. These observations
+On the development machine, [374 tests passed](docs/verification.md) with
+peak job commit of 150.14 MiB including the supervisor and child processes
+in the final local test run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
 
