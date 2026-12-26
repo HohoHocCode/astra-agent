@@ -34,15 +34,23 @@ def probe(root, key, policy, cap, *, learn=False, prior=False, fault=False):
     audit(r, engine, cap)
     engine.index.assert_same(files)
     m = r["memory"]
+    # Production falls back on storage faults. A measurement must fail
+    # instead of silently benchmarking the fallback as a memory policy.
+    require(m["state"] not in ("UNAVAILABLE", "WRITE_SKIPPED"), "storage_measurement_failed")
+    if learn and (policy == "general" or m.get("memory_checked")):
+        require(m["stored"], "learning_measurement_failed")
     require(m["retrieved"] <= MAX_HINTS and m["hint_bytes"] <= MAX_HINT_BYTES
             and (learn or not m["stored"]), "unexpected_memory_effect")
     # Prior snapshots are setup only. A recovery which hit a budget is an
     # observed learning attempt, not a positive example to replace or drop.
     score = grade(key, r, fault=fault) if not prior else {}
+    lookups = int(m.get("memory_checked", policy == "general"))
+    if policy == "hybrid" and category(key) in ("simple", "large"):
+        require(not lookups and not m["stored"], "unnecessary_memory_access")
     return {"id": key, "policy": policy, "cap": cap, "status": r["status"], **score,
             "calls": r["calls"], "revisions": r["revisions"], "ms": elapsed,
-            "read_ms": m["read_ms"], "write_ms": m["write_ms"], "stored": m["stored"],
-            "lookups": int(m.get("memory_checked", policy == "general")),
+            "read_ms": m["read_ms"] if lookups else 0, "write_ms": m["write_ms"],
+            "stored": m["stored"], "lookups": lookups,
             "model_loaded": r["model_loaded"], "size_applied": m.get("size_applied", False),
             "reason": m.get("reason"), "state": m["state"], "peak_bytes": r["peak_request_bytes"]}
 
@@ -140,7 +148,8 @@ def compare(split="check"):
                 for p in METHODS[i:] + METHODS[:i]:
                     r = probe(root, key, p, 12, fault=category(key) in ("stale", "conflict"))
                     signature = tuple(r[k] for k in ("correct", "status", "calls", "revisions",
-                                                      "candidate_reordered", "invalid_uses"))
+                                                      "candidate_reordered", "invalid_uses",
+                                                      "lookups", "state", "size_applied"))
                     require(same.setdefault(p, signature) == signature, "unstable_result")
                     require(not r["false_completion"] and not r["invalid_uses"], "invalid_experience")
                     samples[p][i] += r["ms"]

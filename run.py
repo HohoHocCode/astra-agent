@@ -28,13 +28,20 @@ def main() -> int:
     memory_eval = memory.add_parser("evaluate")
     memory_eval.add_argument("--split", choices=("dev", "check", "all"), default="all")
     memory_eval.add_argument("--details", action="store_true")
+    experience = commands.add_parser("experience").add_subparsers(dest="operation", required=True)
+    for op in ("evaluate", "compare", "workload"):
+        exp = experience.add_parser(op)
+        exp.add_argument("--split", choices=("dev", "check") if op == "workload" else ("dev", "check", "all"),
+                         default="all" if op == "evaluate" else "check")
+        if op == "evaluate":
+            exp.add_argument("--details", action="store_true")
     plans = commands.add_parser("plan").add_subparsers(dest="operation", required=True)
     for op in ("create", "validate", "run", "graph"):
         command = plans.add_parser(op)
         command.add_argument("--task", required=True, metavar="P01..P24")
         if op == "run":
             command.add_argument("--memory", choices=("off", "read", "learn"), default="off")
-            command.add_argument("--memory-policy", choices=("general", "exact", "stateless"))
+            command.add_argument("--memory-policy", choices=("general", "exact", "stateless", "hybrid"))
             command.add_argument("--policy", choices=("fixed", "static", "adaptive"))
             command.add_argument("--calls", type=int, choices=range(1, 13), default=12)
         if op == "graph":
@@ -86,7 +93,19 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
-        if args.action == "memory":
+        if args.action == "experience":
+            try:
+                from astra.experience_eval import evaluate, compare
+                from astra.experience_workload import workload
+            except ImportError as error:
+                if error.name not in ("sqlite3", "_sqlite3"):
+                    raise
+                raise AstraError("memory_unavailable") from None
+            if args.operation == "evaluate":
+                report = evaluate(args.split, details=args.details)
+            else:
+                report = (compare if args.operation == "compare" else workload)(args.split)
+        elif args.action == "memory":
             try:
                 from astra.memory_cli import command as memory_command
             except ImportError:
@@ -143,6 +162,8 @@ def main() -> int:
             from astra.demo import run_demo
             report = run_demo()
         print(json.dumps(report, indent=2))
+        if args.action == "experience" and not report["safe"]:
+            return 1
         if args.action == "plan" and report.get("status") not in (None, "completed"):
             return 1
         if report.get("status") in ("BLOCKED", "UNKNOWN", "RECOVERY_BLOCKED"):
