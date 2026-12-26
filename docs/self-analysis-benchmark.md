@@ -52,3 +52,9 @@ Two of three historical A14 projects could not reach the endpoint even at
 12 calls. The development run abstained on A14. Give each bridge a distinct
 function name before running the check split. This restores the registered
 direct-chain condition. The scoring key, split and gates are unchanged.
+
+Reporting clarification before scoring check: show healthy cases and
+correct refusals as separate denominators. Require both to be nonempty.
+Report the first-choice rate as well as the top-three rate. A useful
+route lost through suspension warrants a P0 review even if the issue is
+too rare to justify a change.

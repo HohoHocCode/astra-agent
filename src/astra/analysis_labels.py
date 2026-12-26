@@ -33,11 +33,12 @@ def tally(decisions):
             insufficient += 1
             abstained += int(status == truth and not alert)
         elif truth in ("HEALTHY", "EXPECTED_REFUSAL"):
-            clean += 1
-            false_clean += int(alert)
             if truth == "EXPECTED_REFUSAL":
                 refusals += 1
                 false_refusals += int(alert)
+            else:
+                clean += 1
+                false_clean += int(alert)
         else:
             positives += 1
             detected += int(alert)
@@ -49,7 +50,8 @@ def tally(decisions):
 
     return {"dossiers": len(decisions), "positives": positives, "alerts": alerts,
             "detected": detected, "precision": ratio(detected, alerts), "recall": ratio(detected, positives),
-            "first_correct": first, "top_three": top, "top_three_rate": ratio(top, positives),
+            "first_correct": first, "first_rate": ratio(first, positives),
+            "top_three": top, "top_three_rate": ratio(top, positives),
             "insufficient": insufficient, "abstained": abstained,
             "abstention_rate": ratio(abstained, insufficient), "clean": clean, "false_clean": false_clean,
             "refusals": refusals, "false_refusals": false_refusals}
