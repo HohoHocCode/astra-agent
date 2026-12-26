@@ -56,3 +56,13 @@ from planner time. No speed threshold or automatic promotion.
   control. Report gaps even for passing candidates.
 - Sequential jobs below 200 MiB, no private store or model. Report missed
   targets and preserve existing defaults. Do not adjust thresholds on check.
+
+### Implementation clarification before the check run
+
+The quality policy only observes its own applications. A rejected route
+cannot earn another bad mark from the unrestricted arm. When both use the
+same route they share the one matched control. Keep the unrestricted Hybrid
+review separate. Report prevention at decision time and beneficial routes
+suppressed alongside retrospective detection. Report savings specifically
+on pairs where both methods were correct. These additional diagnostic counts
+do not change the registered gates.

@@ -40,7 +40,8 @@ compare against the expected chain. Its labels stay outside policy inputs.
    A recovered win stays `UNKNOWN`. A verified direct completion without a
    control also stays `UNKNOWN`.
 
-The event records what happened with the hint. A recovery can coexist with
-failure or a worse paired result. Old usage rows lack the intervention trace
+The event records what happened with the hint. The timeline marks recovery
+when the initial step was replaced and the final chain verified. The pair can
+still show a worse result. Old usage rows lack the intervention trace
 required for attribution. The evaluator leaves them untouched. See the
 [quality metrics](experience-quality.md) for denominators and limitations.

@@ -52,11 +52,13 @@ def preflight():
 
 
 @timed("lookup")
-def retrieve(db, engine, goal, project, mode):
+def retrieve(db, engine, goal, project, mode, *, now=None):
     require(mode in ("exact", "general", "route"), "invalid_memory_policy")
     index = engine.index
     found = {}
-    now = int(time.time())
+    if now is None:
+        now = int(time.time())
+    require(type(now) is int and now >= 0, "invalid_clock")
     for r in db.execute("""SELECT * FROM strategies WHERE state='ACTIVE' AND snapshot=?
             ORDER BY goal=? DESC, updated DESC, id LIMIT 250""", (index.digest, goal_id(goal))):
         if mode == "route" and r["action"] != "prefer_candidate":

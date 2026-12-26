@@ -37,7 +37,9 @@ quarantine. Candidates and validated records require review.
 
 For an active strategy, apply these rules in order.
 
-1. Invalid evidence recommends quarantine. Incompatibility recommends stale.
+1. Invalid evidence recommends quarantine. The timeline reports a contract
+   mismatch as stale and a project, snapshot or goal mismatch as out of scope.
+   A route in the wrong context can still be useful in its original one.
 2. With no helpful result, one harmful result recommends suspension and two
    or more recommend archival. Repeated harm here is a count of observations,
    even when they share an origin.
