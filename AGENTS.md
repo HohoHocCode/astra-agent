@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.16, including experience diagnostics.
+The current implementation is Phase 1.17, including self-analysis and draft experiments.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -43,6 +43,11 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   separate, score only after execution and never tune on Q check projects.
   Report recovery, abstention and prevention separately. Keep lifecycle
   recommendations dry-run and retain the original memory defaults and schema.
+- Check S211–S245 and run scripts/measure.py with analysis-overview,
+  analysis-patterns, analysis-causes, analysis-proposals, analysis-experiments
+  and analysis-evaluate in sequence. Keep all proposals non-executable.
+  Exclude the transfer project from diagnosis. Never tune on the A check
+  partition. Count independent origins and report control overhead.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation
