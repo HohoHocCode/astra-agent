@@ -11,7 +11,13 @@ sys.path.insert(0, str(ROOT / "src"))
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Astra — CPU-only tools")
-    parser.add_argument("action", choices=("doctor", "demo", "agent", "test"))
+    commands = parser.add_subparsers(dest="action", required=True)
+    for name in ("doctor", "demo", "agent", "test"):
+        commands.add_parser(name)
+    sessions = commands.add_parser("session").add_subparsers(dest="operation", required=True)
+    sessions.add_parser("start")
+    sessions.add_parser("list")
+    sessions.add_parser("resume").add_argument("session_id")
     args = parser.parse_args()
     if args.action == "test":
         import unittest
@@ -25,6 +31,15 @@ def main() -> int:
     try:
         if args.action == "doctor":
             report = dry_run(snapshot())
+        elif args.action == "session":
+            from astra.sessions import list_sessions, resume, start
+            directory = ROOT / "sessions"
+            if args.operation == "resume":
+                report = resume(directory, args.session_id)
+            elif args.operation == "start":
+                report = start(directory)
+            else:
+                report = list_sessions(directory)
         elif args.action == "agent":
             from astra.scenario import run_scenario
             report = run_scenario()
@@ -34,7 +49,7 @@ def main() -> int:
         print(json.dumps(report, indent=2))
         return 0
     except AstraError as error:
-        print(f"Protocol check failed ({error.code})", file=sys.stderr)
+        print(f"Astra stopped ({error.code})", file=sys.stderr)
         return 1
     except OSError:
         print("Local OS operation failed.", file=sys.stderr)

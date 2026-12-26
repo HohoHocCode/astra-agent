@@ -3,8 +3,8 @@ import re
 import tomllib
 from dataclasses import asdict
 
-from .agent import run
-from .fixture import sample_project
+from .agent import Run, run
+from .fixture import Project, sample_project
 from .mock import USAGE, FixtureHandler, MockBackend, chunk, sse
 from .protocol import MODEL, encode, parse_object, require
 from .tools import Registry
@@ -70,6 +70,10 @@ def run_scenario() -> dict:
     registry = Registry(project, GRANTS)
     with MockBackend(AnalystHandler) as backend:
         result = run(backend, registry, TASK)
+    return verify_scenario(project, result)
+
+
+def verify_scenario(project: Project, result: Run) -> dict:
     # The verifier can read the prepared fixture directly. The responder never receives it.
     current = tomllib.loads(project.files["config/jobs.toml"])["jobs"]["workers"]
     require(result.answer == f"config/jobs.toml:2 | workers 2 -> {current}", "answer_mismatch")
@@ -80,4 +84,5 @@ def run_scenario() -> dict:
     return {"mode": "scripted-agent", "model_loaded": False, "verified": True,
             "steps": result.steps, "tools": [asdict(item) for item in result.trace],
             "answer": result.answer, "usage_source": "synthetic",
-            "prompt_tokens": result.prompt_tokens, "generated_tokens": result.generated_tokens}
+            "prompt_tokens": result.prompt_tokens, "generated_tokens": result.generated_tokens,
+            "context": asdict(result.context)}

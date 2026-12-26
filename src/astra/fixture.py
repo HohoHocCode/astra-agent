@@ -22,12 +22,14 @@ class Project:
     git: Mapping[str, str]
 
 
-def sample_project() -> Project:
+def sample_project(*, workers: int | None = None) -> Project:
     """Use fixed Git operations, then destroy the working directory before any model turn."""
     git = shutil.which("git")
     require(git and Path(git).is_absolute(), "git_unavailable")
     baseline = 2
-    workers = 3 + secrets.randbelow(7)
+    if workers is None:
+        workers = 3 + secrets.randbelow(7)
+    require(type(workers) is int and 3 <= workers <= 9, "invalid_worker_count")
     config = "config/jobs.toml"
     sources = {
         "README.md": "# Orchard\n\nJobs run locally.\n",
