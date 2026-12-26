@@ -10,6 +10,11 @@ Trên bản có kinh nghiệm, dùng `run.py memory backup` để tạo bản sa
 và giữ mã SHA-256 ở nơi độc lập. `run.py memory drill` thử khôi phục một
 bản sao tạm mới, giữ nguyên dữ liệu gốc. Xem [quy trình](memory-recovery.md).
 
+Với bản 1.14 đã khôi phục, có thể chạy thêm
+`py -3.13 -I -B -S run.py experience evaluate --split check`. Kỳ vọng 320
+phép so sánh, `safe` và `meets_targets` đều đúng. Dữ liệu học dùng trong
+lệnh này chỉ tồn tại ở thư mục tạm.
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

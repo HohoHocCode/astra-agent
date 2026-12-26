@@ -1,5 +1,39 @@
 # Verification record — 2026-12-26
 
+## Phase 1.14 · Adaptive experience selection
+
+Local Windows CPython 3.13.1, sequential CPU jobs. Each instrumented
+command ran under a 200 MiB job limit. No model or external dataset
+participated. These results cover only the registered workflows.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 317 passed in 213.193 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 317 passed in 241.581 s | 55.31 MiB | 134.86 MiB | 0 |
+| `scripts/measure.py bench` | 150/150 scripted checks | 46.23 MiB | 125.83 MiB | 0 |
+| `scripts/measure.py experience` | 640 cells after E30 regrade | 32.29 MiB | 20.04 MiB | 0 |
+| `scripts/measure.py compare` | 400 warm timing probes | 31.62 MiB | 19.64 MiB | 0 |
+| `scripts/measure.py workload` | 1,600 session probes | 31.70 MiB | 19.70 MiB | 0 |
+
+- All 46 focused tests passed. The first grid exposed one incorrect E30
+  answer label. An independent AST test now checks all 32 unique paths.
+  The [erratum](experience-benchmark.md#erratum-after-the-first-check-run)
+  and evaluator preserve the four original flags. The corrected run
+  recorded zero false completions, invalid uses or paired Hybrid losses.
+- On eight warm check routes Hybrid reduced calls from 51 to 39 and
+  revisions from eight to two. No unnecessary control lookups. Read
+  [the results](experience-results.md) alongside [the cost study](experience-cost-analysis.md).
+  We did not observe a whole-session elapsed-time advantage.
+- Reran 216 retrieval, 144 planning and 384 memory comparisons. Graph
+  retained 100% Recall@5 and 43.75% Precision@5. At 12 calls Adaptive
+  recovered four cases. Warm general used 112 calls for 24 correct
+  outcomes. The four principal grids total 1,384 combinations. Timing
+  repetitions and smoke checks are separate.
+- Protocol and agent demos, checkpoint resume across processes, editing,
+  supervisor, project and planner CLI checks, rollback and recovery passed.
+  Ten worker cycles left zero workers. Live launch stayed disabled.
+  The owner memory directory remained absent through the experiments.
+
 ## Phase 1.13 · Experience memory
 
 Windows CPython 3.13.1 with SQLite 3.45.3. All local jobs ran sequentially.

@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.13, including opt-in experience memory.
+The current implementation is Phase 1.14, including opt-in Hybrid selection.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -29,6 +29,10 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   tuning. Use disposable roots for every test, seed and recovery drill.
   Keep the default off, verify current evidence on every run and exclude
   local experience and backup material from Git and offline source kits.
+- Check S126–S150. Run scripts/measure.py with experience, compare and
+  workload in sequence. Preserve the E30 erratum and original oracle.
+  Never tune on E17–E32. Report paired quality and time together.
+  Keep Hybrid opt-in and avoid SQLite on single-choice controls.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

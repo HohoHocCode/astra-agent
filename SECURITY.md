@@ -2,6 +2,11 @@
 
 ### Local experience
 
+Hybrid must use the current symbol search before considering recall.
+It has no new tool permissions. Its size check needs no database.
+Experience measurements use disposable storage. A failed storage
+operation stops the measurement so a fallback cannot inflate a score.
+
 Planning defaults to memory off. Learning is an explicit write to
 `local/memory/`. Status, search, verification and read-only planning have
 no authority to add experience. Consolidation changes strategy states.

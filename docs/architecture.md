@@ -80,6 +80,12 @@ branches while preserving the shared deadline and counters. See
 
 ### Experience between investigations
 
+The [Hybrid selector](experience-selector.md) waits for the initial
+symbol search before requesting a remembered route. It can defer
+SQLite entirely on simple tasks. The size check uses the current
+snapshot independently. The [policy comparison](hybrid-strategy.md)
+separates these two effects.
+
 The default planner still uses task-local state. [Optional experience](memory-architecture.md)
 stores closed observations in local SQLite after explicit learning runs.
 Prior actions can inform Adaptive choice ordering and read granularity.

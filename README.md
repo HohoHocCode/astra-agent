@@ -10,6 +10,26 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### When is a remembered decision worth a lookup?
+
+On eight held-out synthetic route tasks, the [Hybrid selector](docs/adaptive-experience.md)
+used **39 tool calls versus 51** for a size check alone. Both solved
+all eight. At a four-call cap across the full 32-case warm set, Hybrid
+raised correct answers from 8 to 14 with the same 120 total calls.
+
+Fewer calls still cost more time here. Even at 75% repeats, the median
+paired overhead was 75.3 ms per 16-task session. Memory stays off by
+default. The [640-cell comparison](docs/experience-results.md) preserves
+the original score flags from a corrected answer key. The
+[cost study](docs/experience-cost-analysis.md) charges learning, reads
+and writes from an empty database.
+
+```powershell
+py -3.13 -I -B -S run.py experience evaluate
+py -3.13 -I -B -S run.py experience compare
+py -3.13 -I -B -S run.py experience workload
+```
+
 ### Learn a better route from one verified recovery
 
 In a clean checkout, the first command below investigates the wrong pricing
@@ -232,7 +252,10 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 125 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 150 scripted checks with per-case outcomes and `"model_score": null` |
+| `experience evaluate` | Matched 32-case grid, original and corrected oracle counts |
+| `experience compare` | Five timed warm passes per policy on the independent split |
+| `experience workload` | Learning costs and observed savings across four repeat rates |
 | `memory status` | Private experience counts or `EMPTY` without creating a store |
 | `memory evaluate` | 384 CPU comparisons on disposable stores, independent of owner data |
 | `plan run --task P13` | Inspect a 128-file fixture, narrow an oversized read and preserve three citations |
@@ -302,8 +325,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [271 tests passed](docs/verification.md) with a
-Python peak working set of 53.38 MiB and peak job commit of 134.54 MiB including
+On the development machine, [317 tests passed](docs/verification.md) with a
+Python peak working set of 55.31 MiB and peak job commit of 134.86 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.

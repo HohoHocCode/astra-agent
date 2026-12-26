@@ -4,14 +4,15 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 125 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 150 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
 2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
    [lập kế hoạch](../planning-engine.md) cùng [bộ nhớ](../experience-memory.md).
-   Đề xuất cho 1.14 là đánh giá trên nhiệm vụ độc lập khi nào kinh nghiệm
-   giúp chọn đường tốt hơn quy tắc kiểm tra kích thước trực tiếp. Tính cả
-   chi phí ghi, đọc và tỷ lệ lặp. Trình kế hoạch riêng trước khi triển khai.
+   [Gói 1.14](../adaptive-experience.md) đã đo chi phí học và tỷ lệ lặp.
+   Hybrid giảm lượt gọi khi cần chọn đường nhưng chưa giảm thời gian cả
+   phiên. Giữ mặc định tắt. Trước khi tối ưu tiếp, cần xác định liệu giảm
+   số lần ghi SQLite có đổi được kết luận này. Trình kế hoạch riêng để duyệt.
    Tiếp tục giữ Planner chỉ đọc, không mở shell hay nhận đường dẫn repo cá nhân.
    Giữ nguyên [khôi phục mã nguồn](../recovery-guide-vi.md) và giới hạn
    ba file nguồn cho luồng sửa theo mẫu.

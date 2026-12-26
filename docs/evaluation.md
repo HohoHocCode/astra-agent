@@ -94,6 +94,15 @@ dispatches. See the [runtime contract](runtime.md).
 | S119–S121 | Recovery | Transaction rollback, interrupted process and backup drill |
 | S122–S123 | Invalid records | Reject an unknown action and continue with unavailable storage |
 | S124–S125 | Reuse | Learn across processes and verify a six-to-four-call improvement on P11 |
+| S126–S130 | Eligibility | Cold choice, insufficient budget, other planners and unsafe intent |
+| S131–S135 | Policy separation | Independent size guard, route only, combined use and recovery |
+| S136–S140 | Storage cost | Skipped lookups, unchanged reads, applied usage and matched calls |
+| S141–S145 | Invalidation | Stale snapshot, disputed strategy, contract, other project and corruption |
+| S146–S150 | Verification | Cold parity, repeat mix, wrong chain, current proof and paired savings |
+
+The [selector grid](experience-benchmark.md) adds 640 policy comparisons.
+The [time study](experience-cost-analysis.md) reports repeated probes
+separately from the principal grid.
 
 Each memory case uses an isolated temporary directory. The separate
 [experience comparison](memory-evaluation.md) measures 384 cells and
