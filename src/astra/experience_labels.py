@@ -1,7 +1,7 @@
 """Public post-run oracle. Handwritten independently of the fixture generator."""
 from .experience_fixture import category
 
-EXPECTED = {
+REGISTERED = {
     "E01": "inventory.intake:receive_lot inventory.stock:count_units",
     "E02": "inventory.intake:ship_lot inventory.audit_lot:audit_lot inventory.stock_detail:debit_stock",
     "E03": "inventory.catalog:bin_count",
@@ -36,6 +36,10 @@ EXPECTED = {
     "E32": "documents.editor:add_note documents.layout:text_width",
 }
 
+# Erratum after the first scored run. Keep the original oracle above so
+# both verdicts remain reproducible. See docs/experience-benchmark.md.
+EXPECTED = {**REGISTERED, "E30": "documents.editor:print_book documents.layout_detail:page_width"}
+
 
 def grade(key, report, *, fault=False):
     chain = EXPECTED[key].split()
@@ -50,5 +54,7 @@ def grade(key, report, *, fault=False):
     invalid = int(route and (fault or not chosen or chosen[0] != chain[0]))
     if memory["policy"] == "general" and "prefer_symbol" in memory["applied"]:
         invalid += int(fault or category(key) not in ("recovery", "large"))
+    original = done and report["verified"] and report["chain"] == REGISTERED[key].split()
     return {"correct": correct, "false_completion": done and not correct,
+            "registered_false_completion": done and not original,
             "invalid_uses": invalid, "candidate_reordered": route}

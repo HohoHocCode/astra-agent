@@ -55,3 +55,25 @@ A p95 from five runs is the maximum. These discrete observations do not
 establish a universal break-even point. No model, cloud call or personal
 repository participates. Use disposable stores and sequential jobs
 limited to 200 MiB.
+
+## Erratum after the first check run
+
+The registration at `9ecceab` had one hand-transcribed answer error.
+With the selector fixed at `64b21cd`, the initial 640-cell run failed.
+It flagged four completions on E30, covering stateless and hybrid at
+12 calls under both cold and warm conditions. Each policy therefore
+had 15/16 correct on the warm check split and 31/32 overall. All four
+answers followed the actual two-definition path.
+
+E30 has project index 7 and operation 1. The generated editor imports
+`page_width` from `documents.layout_detail` as `apply_1`, then calls it
+directly in `print_book`. The original label inserted a nonexistent
+`format_sheet` bridge. An independent traversal of Python AST imports
+and call sites found this sole discrepancy across all 32 cases. A further
+review of the frozen generator without planner outputs agreed.
+
+The original labels remain in `REGISTERED`. The evaluator reports
+`registered_false_completions` alongside the corrected verdict. Only
+E30's expected chain changed. No case, code input, policy, threshold,
+budget or split was changed. Results using the corrected key are a
+post-registration regrade. Interpret them accordingly.

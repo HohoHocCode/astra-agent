@@ -126,7 +126,11 @@ def evaluate(split="all", *, details=False):
                    category(r["id"]) in ("large", "simple"))
     safe = (not any(regressions.values()) and not unwanted and
             not any(r["false_completion"] or r["invalid_uses"] for r in rows))
+    original = sum(r["registered_false_completion"] for r in rows)
     return {"mode": "experience-evaluation", "split": split, "comparisons": len(rows),
+            "registered_false_completions": original, "oracle_revision": "E30-erratum",
+            "false_completions": sum(r["false_completion"] for r in rows),
+            "invalid_uses": sum(r["invalid_uses"] for r in rows),
             "verified": True, "safe": safe, "model_loaded": False, "model_score": None,
             "meets_targets": safe and all(v["meets_targets"] for v in routes.values()),
             "regressions": regressions, "control_lookups": unwanted, "seed_stops": seed_stops,
