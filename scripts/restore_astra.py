@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 SCHEMAS = {"package": 1, "journal": 1, "checkpoint": "astra.analyst.v1",
-           "tool_contract": 1, "evaluation": "cpu-55-v1"}
+           "tool_contract": 2, "evaluation": "cpu-75-v1"}
 ENVIRONMENT = {"platform": "win32", "tested_python": "3.13", "git": "required_for_git_tasks",
                "pip_dependencies": [], "model_included": False}
 # A reviewed inventory, independent of archive entries and manifest claims.
@@ -26,10 +26,13 @@ SECURITY.md
 docs/START_VI.md
 docs/architecture.md
 docs/benchmark-selection.md
+docs/context-selection.md
 docs/decisions/0001-local-first.md
 docs/decisions/0002-runtime-supervision.md
 docs/decisions/0003-multi-file-changes.md
 docs/decisions/0004-offline-recovery.md
+docs/decisions/0005-repository-context.md
+docs/dependency-analysis.md
 docs/evaluation.md
 docs/failure-recovery.md
 docs/handoffs/CURRENT_STATE.md
@@ -37,7 +40,10 @@ docs/handoffs/NEXT_STEPS.md
 docs/multi-file-editing.md
 docs/offline-recovery.md
 docs/recovery-guide-vi.md
+docs/repository-intelligence.md
 docs/reproducibility.md
+docs/retrieval-evaluation.md
+docs/retrieval-results.md
 docs/runtime.md
 docs/verification.md
 pyproject.toml
@@ -52,11 +58,14 @@ src/astra/change_manager.py
 src/astra/checkout_suite.py
 src/astra/client.py
 src/astra/coding.py
+src/astra/context_builder.py
 src/astra/demo.py
+src/astra/dependency_graph.py
 src/astra/diagnostics.py
 src/astra/editing.py
 src/astra/environment.py
 src/astra/fixture.py
+src/astra/investigation.py
 src/astra/mock.py
 src/astra/mock_worker.py
 src/astra/multi_coding.py
@@ -68,11 +77,18 @@ src/astra/project_analysis.py
 src/astra/protocol.py
 src/astra/recovery_drill.py
 src/astra/recovery_journal.py
+src/astra/relevance.py
+src/astra/repository_index.py
 src/astra/responses.py
+src/astra/retrieval_cases.py
+src/astra/retrieval_eval.py
+src/astra/retrieval_fixture.py
+src/astra/retrieval_labels.py
 src/astra/runtime.py
 src/astra/scenario.py
 src/astra/sessions.py
 src/astra/supervisor.py
+src/astra/task_analyzer.py
 src/astra/tools.py
 src/astra/winjob.py
 tests/test_agent.py
@@ -87,7 +103,9 @@ tests/test_process_backend.py
 tests/test_project_analysis.py
 tests/test_protocol.py
 tests/test_recovery_journal.py
+tests/test_repository_index.py
 tests/test_responses.py
+tests/test_retrieval.py
 tests/test_runtime.py
 tests/test_session.py
 tests/test_supervisor.py

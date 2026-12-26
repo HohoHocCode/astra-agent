@@ -20,8 +20,22 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S55")
-    commands.add_parser("project").add_argument("operation", choices=("inspect",))
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S75")
+    project = commands.add_parser("project").add_subparsers(dest="operation", required=True)
+    project.add_parser("inspect")
+    for op in ("index", "graph"):
+        project.add_parser(op).add_argument("--size", choices=("small", "medium", "large"),
+                                           default="large")
+    for op in ("search", "context", "investigate"):
+        command = project.add_parser(op)
+        command.add_argument("--task", required=True, metavar="R01..R18")
+        command.add_argument("--method", choices=("graph", "bm25", "keyword", "hybrid"),
+                             default="graph")
+        if op != "search":
+            command.add_argument("--budget", choices=("micro", "compact", "standard"), default="compact")
+    evaluation = project.add_parser("evaluate")
+    evaluation.add_argument("--split", choices=("dev", "check", "all"), default="all")
+    evaluation.add_argument("--details", action="store_true")
     commands.add_parser("coding-multi").add_argument(
         "operation", choices=("demo", "rollback", "recovery"))
     commands.add_parser("runtime").add_argument(
@@ -59,6 +73,13 @@ def main() -> int:
         elif args.action == "doctor":
             from astra.diagnostics import dry_run, snapshot
             report = dry_run(snapshot())
+        elif args.action == "project" and args.operation == "evaluate":
+            from astra.retrieval_eval import evaluate
+            report = evaluate(args.split, details=args.details)
+        elif args.action == "project" and args.operation != "inspect":
+            from astra.investigation import project as analyze_project
+            options = {k: v for k, v in vars(args).items() if k not in ("action", "operation", "task")}
+            report = analyze_project(args.operation, key=getattr(args, "task", None), **options)
         elif args.action in ("project", "coding-multi"):
             from astra.multi_coding import exercise
             task = {"inspect": "S29", "demo": "S40", "rollback": "S35", "recovery": "S39"}
