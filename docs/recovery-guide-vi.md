@@ -4,6 +4,12 @@ Bộ này dùng cho Windows có sẵn CPython 3.13. Cần thêm Git cho các tì
 đọc repo mẫu. Bạn có thể kiểm tra và khôi phục mã nguồn khi thiếu Git.
 Bộ này không chứa trình cài đặt, model, lịch sử Git hay phiên cá nhân.
 
+Từ 1.13, bộ mã nguồn cũng loại trừ toàn bộ `local/memory/`. Sau khi khôi
+phục sang thư mục mới, `run.py memory status` phải trả về `EMPTY`.
+Trên bản có kinh nghiệm, dùng `run.py memory backup` để tạo bản sao riêng
+và giữ mã SHA-256 ở nơi độc lập. `run.py memory drill` thử khôi phục một
+bản sao tạm mới, giữ nguyên dữ liệu gốc. Xem [quy trình](memory-recovery.md).
+
 ## Khi không mở được Astra cũ
 
 1. Sao chép **cả thư mục bộ phục hồi** tới vị trí mới có quyền ghi và còn

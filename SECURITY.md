@@ -1,5 +1,20 @@
 # Security boundary of the CPU harness
 
+### Local experience
+
+Planning defaults to memory off. Learning is an explicit write to
+`local/memory/`. Status, search, verification and read-only planning have
+no authority to add experience. Consolidation changes strategy states.
+Backup creates private copies. The recovery drill writes to temporary
+storage and never replaces the owner database.
+
+Keep this directory and its reference values private. SQLite data is
+unencrypted. Hashed context, timestamps and counters can still disclose
+activity. The CLI accepts no imported database path. Checksums and schema
+checks do not authenticate a writer with local file access. A suggestion
+can only reorder permitted reads or narrow one. Only current evidence
+can satisfy verification. See [recovery](docs/memory-recovery.md).
+
 The agent commands use a scripted HTTP fixture in-process or in a Windows child. Its
 listener uses IPv4 loopback and an ephemeral port. A fresh random test key
 is held in memory per session. The mock health response is intentionally

@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.12, including bounded read-only planning.
+The current implementation is Phase 1.13, including opt-in experience memory.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -25,6 +25,10 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 - Check S76–S100, plan demo and scripts/measure.py planning. Keep the
   planner read-only and task-local. Never tune on P17–P24. Preserve the
   frozen comparison, global budgets and citation invalidation on revisions.
+- Run S101–S125 and scripts/measure.py memory. Keep M17–M24 out of
+  tuning. Use disposable roots for every test, seed and recovery drill.
+  Keep the default off, verify current evidence on every run and exclude
+  local experience and backup material from Git and offline source kits.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.12 có thể lập kế hoạch điều tra mã nguồn dự án mẫu ngay trên CPU.
+Bản 1.13 có thể ghi nhớ cách xử lý một lần điều tra mã nguồn dự án mẫu trên CPU.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -50,6 +50,30 @@ py -3.13 -I -B -S run.py doctor
 
 Nếu thiếu Python Launcher, thay `py -3.13` bằng đường dẫn tới Python 3.13 độc lập.
 Không cần mở cửa sổ Boost, chạy Hermes hoặc kết nối Internet.
+
+## Dùng kinh nghiệm giữa hai lần chạy
+
+Mặc định Astra tắt bộ nhớ. Để thử mà không ghi dữ liệu cá nhân, dùng
+`memory evaluate --split check`. Lệnh này chạy 128 phép so sánh trong
+thư mục tạm. Muốn lưu một lần học vào bản Astra đang mở, dùng chuỗi sau.
+
+```powershell
+py -3.13 -I -B -S run.py memory status
+py -3.13 -I -B -S run.py plan run --task P11 --memory learn
+py -3.13 -I -B -S run.py memory search --task P11
+py -3.13 -I -B -S run.py plan run --task P11 --memory read
+py -3.13 -I -B -S run.py memory verify
+```
+
+Khi bắt đầu từ `EMPTY`, lượt học dùng 6 lần gọi công cụ, đổi hướng 1 lần
+và trả về `memory.stored` bằng `true`. Lượt đọc chỉ dùng 4 lần gọi và
+vẫn kiểm tra lại bằng chứng. Nếu bộ nhớ gặp lỗi, xem `memory.state` và
+chạy với `--memory off` để bỏ qua dữ liệu cũ.
+
+Với file lớn, có thể dùng `--memory read --memory-policy stateless`
+để kiểm tra kích thước trực tiếp mà không đọc SQLite. Chỉ Adaptive áp dụng
+gợi ý. Ở mức 4 lượt, chỉ định thêm `--policy adaptive --calls 4`.
+Xem [kết quả so sánh](memory-results.md) và [cách sao lưu](memory-recovery.md).
 
 ## Lưu phiên và tiếp tục ở tiến trình khác
 
@@ -236,20 +260,21 @@ py -3.13 -I -B -S scripts/measure.py planning
 Chỉ có nhiệm vụ mẫu đăng ký trước, dùng tiếng Anh và tên hàm cụ thể.
 Kết quả phân tích tĩnh chưa đủ để kết luận nguyên nhân lỗi khi chạy thật.
 
-## Chạy 100 bài smoke trên CPU
+## Chạy 125 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 100 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 125 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
 đóng gói, khôi phục và xử lý gián đoạn. S56–S75 kiểm tra lập chỉ mục,
 chọn file, trích mã và điều tra chỉ đọc. S76–S100 kiểm tra lập kế hoạch,
-xác minh bằng chứng, đổi hướng và dừng khi thiếu căn cứ. Xem `statuses`
+xác minh bằng chứng, đổi hướng và dừng khi thiếu căn cứ. S101–S125 kiểm tra
+bộ nhớ, phục hồi và tái sử dụng qua hai tiến trình. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

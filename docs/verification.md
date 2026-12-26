@@ -1,5 +1,35 @@
 # Verification record — 2026-12-26
 
+## Phase 1.13 · Experience memory
+
+Windows CPython 3.13.1 with SQLite 3.45.3. All local jobs ran sequentially.
+Instrumented jobs used a 200 MiB commit limit. No model was loaded.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 271 passed in 158.886 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 271 passed in 166.553 s | 53.38 MiB | 134.54 MiB | 0 |
+| `scripts/measure.py bench` | 125/125 scripted checks | 46.75 MiB | 125.91 MiB | 0 |
+| `scripts/measure.py memory` | 384 comparisons | 42.37 MiB | 30.45 MiB | 0 |
+
+- The [experience comparison](memory-results.md) met its registered gates.
+  In the warm 12-call condition, all 11 general suggestions matched their
+  expected action class. All 11 were applied. The stateless control used
+  fewer calls across the whole workload.
+- All 48 focused tests passed. S120 interrupted a real child in a write
+  transaction. S121 checked a temporary backup round trip. S124 reused a
+  learned preference across processes. S125 kept the same verified chain
+  and reduced calls from six to four with zero revisions.
+- Rechecked 216 retrieval and 144 planning combinations. Graph retained
+  100% Recall@5 and 43.75% Precision@5 on answerable retrieval tasks.
+  At 12 calls Adaptive recovered four cases with zero false completions.
+- Direct checks covered the agent and protocol demos, session resume,
+  supervisor, worker repair and ten cycles with zero remaining workers.
+  The checkout demo, rollback, recovery, project inspection, plan diagrams,
+  budget stop and unsafe-task refusal passed. Live launch stayed disabled.
+- The local evaluation and smoke runs left the owner memory path absent.
+  This evidence covers only the scripted CPU workflows.
+
 ## Phase 1.12 · Sequential planning and verification
 
 Local Windows measurements on CPython 3.13.1. Instrumented rows used

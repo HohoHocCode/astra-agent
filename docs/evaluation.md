@@ -86,6 +86,18 @@ dispatches. See the [runtime contract](runtime.md).
 | S94–S95 | Stop at limits | Enforce the call budget and a simulated deadline |
 | S96–S99 | Stop without claiming success | Deny an unsafe task, detect stalled work, reject a changed snapshot and withhold an unsupported claim |
 | S100 | Trace an order across four definitions | Recover from a large module and retain three citations on the 128-file project |
+| S101–S104 | Storage | Empty, schema, read-only and explicit learning |
+| S105–S109 | Extraction | Candidate and symbol recovery, failures, invalid evidence and denied learning |
+| S110–S112 | Advice | Exact, transferable and bounded suggestions |
+| S113–S115 | Revalidation | Changed source, contract and goal |
+| S116–S118 | Consolidation | Repeated run, merged support and quarantine |
+| S119–S121 | Recovery | Transaction rollback, interrupted process and backup drill |
+| S122–S123 | Invalid records | Reject an unknown action and continue with unavailable storage |
+| S124–S125 | Reuse | Learn across processes and verify a six-to-four-call improvement on P11 |
+
+Each memory case uses an isolated temporary directory. The separate
+[experience comparison](memory-evaluation.md) measures 384 cells and
+includes a stateless baseline.
 
 The [planning comparison](planning-evaluation.md) scores 24 tasks under
 two budgets. Its scores are independent of smoke pass counts.

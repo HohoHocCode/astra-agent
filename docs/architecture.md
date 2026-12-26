@@ -78,6 +78,15 @@ can support an answer. [Replanning](adaptive-replanning.md) replaces invalid
 branches while preserving the shared deadline and counters. See
 [ADR 006](decisions/0006-agent-planning.md).
 
+### Experience between investigations
+
+The default planner still uses task-local state. [Optional experience](memory-architecture.md)
+stores closed observations in local SQLite after explicit learning runs.
+Prior actions can inform Adaptive choice ordering and read granularity.
+The current snapshot, plan, tool limits and ledger determine what can run
+and what can be claimed. The [stateless control](memory-results.md)
+measures the benefit of the size check by itself.
+
 ### Read-only investigation
 
 The [larger project path](repository-intelligence.md) runs with an immutable

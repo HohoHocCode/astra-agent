@@ -10,6 +10,27 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Learn a better route from one verified recovery
+
+In a clean checkout, the first command below investigates the wrong pricing
+route, recovers and saves a preference locally. The next Python process
+takes **four calls instead of six** and checks the same chain from fresh
+evidence. Only the first command opts into writing private experience.
+
+```powershell
+py -3.13 -I -B -S run.py plan run --task P11 --memory learn
+py -3.13 -I -B -S run.py plan run --task P11 --memory read
+py -3.13 -I -B -S run.py memory evaluate --split check
+```
+
+**Why keep it off by default?** At 12 calls per task, warm experience
+reduced total calls from 124 to 112 across 24 scripted investigations.
+A stateless size check used 108 and ran faster on this machine. All
+three met the expected outcomes. The [384 comparisons](docs/memory-results.md)
+include cold starts, changed code, conflicting records and damaged copies.
+Read the [guide](docs/experience-memory.md) for the SQLite boundary and
+the [decision](docs/decisions/0007-experience-memory.md) for the trade-off.
+
 ### Follow a call path and recover from a wrong turn
 
 Two modules define `line_price`. The original ranking favors parcel pricing.
@@ -211,7 +232,9 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 100 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 125 scripted checks with per-case outcomes and `"model_score": null` |
+| `memory status` | Private experience counts or `EMPTY` without creating a store |
+| `memory evaluate` | 384 CPU comparisons on disposable stores, independent of owner data |
 | `plan run --task P13` | Inspect a 128-file fixture, narrow an oversized read and preserve three citations |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
@@ -279,8 +302,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [223 tests passed](docs/verification.md) with a
-Python peak working set of 51.66 MiB and peak job commit of 132.06 MiB including
+On the development machine, [271 tests passed](docs/verification.md) with a
+Python peak working set of 53.38 MiB and peak job commit of 134.54 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
