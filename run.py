@@ -29,6 +29,8 @@ def main() -> int:
     memory_eval.add_argument("--split", choices=("dev", "check", "all"), default="all")
     memory_eval.add_argument("--details", action="store_true")
     experience = commands.add_parser("experience").add_subparsers(dest="operation", required=True)
+    for op in ("profile", "storage"):
+        experience.add_parser(op)
     for op in ("evaluate", "compare", "workload"):
         exp = experience.add_parser(op)
         exp.add_argument("--split", choices=("dev", "check") if op == "workload" else ("dev", "check", "all"),
@@ -97,11 +99,15 @@ def main() -> int:
             try:
                 from astra.experience_eval import evaluate, compare
                 from astra.experience_workload import workload
+                from astra.storage_profile import profile
+                from astra.storage_scaling import scaling
             except ImportError as error:
                 if error.name not in ("sqlite3", "_sqlite3"):
                     raise
                 raise AstraError("memory_unavailable") from None
-            if args.operation == "evaluate":
+            if args.operation in ("profile", "storage"):
+                report = (profile if args.operation == "profile" else scaling)()
+            elif args.operation == "evaluate":
                 report = evaluate(args.split, details=args.details)
             else:
                 report = (compare if args.operation == "compare" else workload)(args.split)
