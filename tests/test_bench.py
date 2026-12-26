@@ -1,0 +1,68 @@
+from dataclasses import replace
+import unittest
+from unittest.mock import patch
+
+from astra.agent import ContextStats, Observation, Run
+from astra.bench import Action, TASKS, evaluate, make_case, run_bench
+from astra.protocol import AstraError
+
+
+def example(case):
+    events = tuple(Observation(i, action.name, action.status)
+                   for i, action in enumerate(case.actions, 1))
+    return Run(case.expected, len(events) + 1, 24, 8, events, ContextStats(100, 80, 50, 0))
+
+
+class SmokeTests(unittest.TestCase):
+    def test_end_to_end_all_six(self):
+        report = run_bench()
+        self.assertEqual((report["passed"], report["attempted"]), (6, 6))
+        self.assertIsNone(report["model_score"])
+        self.assertFalse(report["model_loaded"])
+        self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))
+        self.assertEqual(report["tasks"][4]["statuses"], ["line_range", "ok", "ok"])
+        self.assertEqual(report["tasks"][5]["statuses"], ["ok", "permission_denied", "ok"])
+        self.assertTrue(all(0 < t["peak_request_bytes"] <= 65536 for t in report["tasks"]))
+
+    def test_one_task_and_unknown_name(self):
+        self.assertEqual(run_bench("S03")["attempted"], 1)
+        with self.assertRaisesRegex(AstraError, "unknown_task"):
+            run_bench("missing")
+
+    def test_correct_answer_requires_dispatch_and_trace(self):
+        for key in TASKS:
+            case = make_case(key)
+            result = example(case)
+            observed = list(case.actions)
+            evaluate(case, result, observed)
+            with self.assertRaisesRegex(AstraError, "dispatch_mismatch"):
+                evaluate(case, result, [])
+            with self.assertRaisesRegex(AstraError, "trajectory_mismatch"):
+                evaluate(case, replace(result, trace=result.trace[:-1]), observed)
+            with self.assertRaisesRegex(AstraError, "answer_mismatch"):
+                evaluate(case, replace(result, answer="wrong"), observed)
+
+    def test_unexpected_dispatch_cannot_be_hidden_by_correct_trace(self):
+        case = make_case("S06")
+        observed = list(case.actions)
+        observed[1] = Action("git_log", {}, "ok")
+        with self.assertRaisesRegex(AstraError, "dispatch_mismatch"):
+            evaluate(case, example(case), observed)
+
+    def test_repair_is_checked_against_all_examples(self):
+        case = make_case("S04")
+        broken = replace(case, files={**case.files, "cases.txt": "2,3,5\n5,1,999\n"})
+        with self.assertRaisesRegex(AstraError, "repair_failed"):
+            evaluate(broken, example(broken), list(broken.actions))
+
+    def test_failure_count_does_not_drop_tasks(self):
+        def one_failure(case, result, observed):
+            if case.key == "S02":
+                raise AstraError("answer_mismatch")
+            evaluate(case, result, observed)
+
+        with patch("astra.bench.evaluate", one_failure):
+            report = run_bench()
+        self.assertEqual((report["passed"], report["attempted"]), (5, 6))
+        self.assertEqual(report["tasks"][1]["error"], "answer_mismatch")
+        self.assertTrue(report["tasks"][-1]["passed"])

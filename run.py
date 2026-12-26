@@ -14,6 +14,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="action", required=True)
     for name in ("doctor", "demo", "agent", "test"):
         commands.add_parser(name)
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S06")
     sessions = commands.add_parser("session").add_subparsers(dest="operation", required=True)
     sessions.add_parser("start")
     sessions.add_parser("list")
@@ -31,6 +32,9 @@ def main() -> int:
     try:
         if args.action == "doctor":
             report = dry_run(snapshot())
+        elif args.action == "bench":
+            from astra.bench import run_bench
+            report = run_bench(args.task)
         elif args.action == "session":
             from astra.sessions import list_sessions, resume, start
             directory = ROOT / "sessions"
@@ -47,6 +51,8 @@ def main() -> int:
             from astra.demo import run_demo
             report = run_demo()
         print(json.dumps(report, indent=2))
+        if args.action == "bench" and report["passed"] != report["attempted"]:
+            return 1
         return 0
     except AstraError as error:
         print(f"Astra stopped ({error.code})", file=sys.stderr)
