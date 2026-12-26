@@ -67,6 +67,17 @@ also record an intended prefix and snapshots in `runtime/recovery/` before
 replacement. A new process can undo known changes without replaying a write
 or resuming the agent. See [ADR-004](decisions/0004-offline-recovery.md).
 
+### Read-only investigation
+
+The [larger project path](repository-intelligence.md) runs with an immutable
+in-memory snapshot. A [static graph](dependency-analysis.md) records imports,
+resolved direct calls and unknowns. [Rankers](context-selection.md) receive
+task text and source data. The [agent](../src/astra/investigation.py) uses
+the existing request loop with a dedicated set of read-only permissions.
+It accepts registered tasks only. A separate [grader](retrieval-evaluation.md)
+checks file hits and complete definition spans. No retrieval result grants
+access to the editable checkout. See [ADR 005](decisions/0005-repository-context.md).
+
 ### Offline recovery
 
 The [packager](../src/astra/offline_package.py) verifies reviewed source

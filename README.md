@@ -10,6 +10,38 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Find the relevant code in a 128-file project
+
+Which price calculation feeds a shop invoice when two packages both export
+`line_price`? Astra builds a Python AST index, follows import edges, ranks
+files and returns exact source ranges under a byte budget. A scripted agent
+can inspect that evidence through six read-only tools.
+
+```powershell
+py -3.13 -I -B -S run.py project investigate --task R05
+py -3.13 -I -B -S run.py project context --task R03 --budget compact
+py -3.13 -I -B -S run.py project evaluate
+```
+
+```mermaid
+flowchart LR
+    Files[In-memory Python files] --> Index[Symbols and imports]
+    Task[Task text] --> Rank[File ranking]
+    Index --> Rank
+    Rank --> Evidence[Budgeted source ranges]
+    Evidence --> Agent[Read-only agent]
+```
+
+Across 16 answerable synthetic tasks, Graph reached 100% Recall@5 and
+43.75% Precision@5. BM25 reached 83.85% and 36.25%. Both abstained on the two
+unsupported queries. The comparison covers three sizes of the same generated
+project. Live model behavior and transfer to user repositories remain untested.
+
+[Repository intelligence](docs/repository-intelligence.md) ·
+[Dependency analysis](docs/dependency-analysis.md) ·
+[Context selection](docs/context-selection.md) ·
+[Retrieval results](docs/retrieval-results.md)
+
 ### Recover the CPU tools after losing a checkout
 
 Astra can build a small offline source kit from a trusted commit. Its standalone
@@ -146,7 +178,7 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 55 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 75 scripted checks with per-case outcomes and `"model_score": null` |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
@@ -213,8 +245,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [149 tests passed](docs/verification.md) with a
-Python peak working set of 47.14 MiB and peak job commit of 128.48 MiB including
+On the development machine, [179 tests passed](docs/verification.md) with a
+Python peak working set of 49.80 MiB and peak job commit of 131.05 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -225,6 +257,7 @@ separate model and coding benchmarks.
 | --- | --- |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
 | [Project analysis](src/astra/project_analysis.py) | Static definitions, calls, imports and transitive impact |
+| [Read-only index](src/astra/repository_index.py) · [Ranking](src/astra/relevance.py) · [Builder](src/astra/context_builder.py) | Qualified symbols, four retrieval methods and exact source spans |
 | [Group edits](src/astra/change_manager.py) · [Checkout cases](src/astra/multi_coding.py) | Plan validation, staged writes, fresh tests and reverse rollback |
 | [Source kit](src/astra/offline_package.py) · [Standalone restore](scripts/restore_astra.py) | Pinned inventory, reproducible ZIP, clean restore and probes |
 | [Journal](src/astra/recovery_journal.py) · [Interruption drill](src/astra/recovery_drill.py) | Durable edit intent, snapshot checks and repeatable rollback |

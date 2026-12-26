@@ -69,6 +69,18 @@ dispatches. See the [runtime contract](runtime.md).
 | S53 | Truncate the journal | Block recovery and preserve all evidence |
 | S54 | Interrupt rollback too | Resume the remaining write and verify zero repeated writes |
 | S55 | Start the standalone helper | Check a new tree, correct import origins and all four probes |
+| S56–S58 | Index the three scales | Check 16, 64 and 128 Python files plus one configuration file |
+| S59–S61 | Resolve names | Preserve methods, imports through aliases and duplicate names in different packages |
+| S62–S64 | Inspect the graph | Check direct imports, cycles and bounded reverse impact |
+| S65–S67 | Rank and abstain | Check stock, confusing pricing names and a task with no evidence |
+| S68–S70 | Force evidence pressure | Retain one, three or five complete UTF-8 definitions |
+| S71–S72 | Check excerpts | Merge overlaps and keep exact source ranges |
+| S73 | Reject out-of-scope calls | Deny unlisted paths, generic reads and edits |
+| S74–S75 | Investigate via the agent | Require four read-only calls and source citations on small and large projects |
+
+Only S74 and S75 in this group run the scripted agent. The [retrieval
+comparison](retrieval-evaluation.md) separately records search quality,
+evidence size and resource costs across the 18 registered queries.
 
 S41–S55 report `null` for agent steps, tool calls and request size. The
 package fixtures use a synthetic revision. The separate `offline drill`

@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.10 chạy vòng lặp Agent với phản hồi theo kịch bản trên địa chỉ loopback.
+Bản 1.11 có thể tra cứu mã nguồn dự án mẫu ngay trên CPU.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -177,18 +177,47 @@ Lệnh `drill` tạo hai bản tạm để so sánh và thử chạy sau khôi p
 `recovery demo` kiểm tra việc hoàn tác khi tiến trình bị ngắt hai lần.
 Máy đích vẫn cần Python 3.13 và cần Git để chạy đủ các luồng.
 
-## Chạy 55 bài smoke trên CPU
+## Tìm đoạn mã liên quan đến nhiệm vụ
+
+Ví dụ R05 yêu cầu lần theo hóa đơn đến giỏ hàng và hàm tính giá. R03 yêu
+cầu xác định cách kiểm tra số lượng khi tính tổng tiền. Chạy từ thư mục Astra.
+
+```powershell
+py -3.13 -I -B -S run.py project index --size large
+py -3.13 -I -B -S run.py project graph --size small
+py -3.13 -I -B -S run.py project search --task R03
+py -3.13 -I -B -S run.py project context --task R03 --budget compact
+py -3.13 -I -B -S run.py project investigate --task R05
+py -3.13 -I -B -S run.py project evaluate --split check
+```
+
+- `search` hiện tối đa năm file và tín hiệu xếp hạng. Có thể thêm
+  `--method bm25` để so sánh với phương pháp `graph` mặc định.
+- `context` trả các đoạn mã kèm đường dẫn, dòng đầu và cuối. Ba mức
+  `micro`, `compact`, `standard` giới hạn phần trích ở 8, 16 và 32 KiB.
+  Xem `omitted` nếu trạng thái là `partial`.
+- `investigate` cho biết các tool đã gọi, câu trả lời có dẫn dòng và số
+  byte lớn nhất của cả request. `no_match` nghĩa là chưa tìm được bằng chứng.
+- `evaluate` so sánh bốn cách xếp hạng. Bỏ `--split check` để chạy cả
+  18 nhiệm vụ. Xem [cách chấm](retrieval-evaluation.md) và
+  [kết quả](retrieval-results.md).
+
+Các lệnh chỉ nhận nhiệm vụ đăng ký sẵn và xử lý mã Python mẫu trong RAM.
+Kết quả không đo khả năng lập trình của model hay dự án cá nhân.
+
+## Chạy 75 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 55 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 75 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
-đóng gói, khôi phục và xử lý gián đoạn. Xem `statuses`
+đóng gói, khôi phục và xử lý gián đoạn. S56–S75 kiểm tra lập chỉ mục,
+chọn file, trích mã và điều tra chỉ đọc. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

@@ -97,6 +97,11 @@ independent reference before running an [offline restore](docs/offline-recovery.
 Checksums alone cannot authenticate a modified kit. The probe's Python audit
 hook covers selected socket events. It provides no operating-system isolation.
 
+The [read-only investigation](docs/repository-intelligence.md) uses registered
+synthetic snapshots. The larger file allowance applies only to in-memory
+analysis. Treat source strings as data. File ranking, dependency discovery
+and retrieved excerpts cannot grant write, shell or arbitrary read access.
+
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic
 fixture and the failing test name.

@@ -1,5 +1,31 @@
 # Verification record — 2026-12-26
 
+## Phase 1.11 · Read-only repository investigation
+
+Separate sequential runs on Windows with CPython 3.13.1. Each measured job
+had a 200 MiB commit limit. The first two columns describe command output.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 179 passed in 159.778 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 179 passed in 134.644 s | 49.80 MiB | 131.05 MiB | 0 |
+| `scripts/measure.py bench` | 75/75 scripted checks | 43.73 MiB | 124.45 MiB | 0 |
+| `scripts/measure.py retrieval` | 216 comparisons | 28.79 MiB | 19.12 MiB | 0 |
+
+- S68–S70 retained 5,118, 15,352 and 25,586 bytes of evidence under
+  three ceilings. A request at exactly 65,536 bytes reached a test backend.
+  One extra byte stopped dispatch. A separate control verified that a file
+  hit with an incomplete definition scores zero for that span.
+- S75 investigated R05 on a 128-file Python snapshot, taking five turns
+  and four read-only calls. The peak serialized request was 5,798 bytes.
+  Source citations occupied part of the 1,635-byte evidence list. The input
+  digest remained unchanged.
+- Graph reached 100% Recall@5 and 43.75% Precision@5 across 16 answerable
+  tasks. Both unsupported tasks produced no hits. See [measurements and
+  limitations](retrieval-results.md) and [the evaluation protocol](retrieval-evaluation.md).
+  These are scripted CPU checks on generated projects. No live model,
+  personal repository or external benchmark was evaluated.
+
 ## Phase 1.10 · Source recovery and interrupted rollback
 
 Local measurements on Windows with CPython 3.13.1 and Git for Windows.

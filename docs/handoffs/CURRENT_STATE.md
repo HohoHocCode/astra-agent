@@ -1,6 +1,6 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.10, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.11, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -9,14 +9,16 @@ Worker Windows là `fde1d90`, luồng phục hồi và bộ 25 bài là `fc288b8
 Phân tích AST và quản lý nhóm thay đổi là `b6bc8ea`, luồng sửa nhiều file
 và bộ 40 bài là `67bd91b`. Nhật ký hoàn tác là `fa1b5e2`, bộ khôi phục
 mã nguồn và 55 bài smoke là `543b9a4`.
+Bộ nhiệm vụ truy xuất được cố định tại `5d08468`, thuật toán và lựa chọn
+mặc định tại `64297f2`, luồng Agent chỉ đọc và CI tại `106067f`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 149 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 55 bài smoke đạt. Một lần đo ghi nhận 128,48 MiB bộ nhớ cam kết cao nhất
+- 179 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 75 bài smoke đạt. Một lần đo ghi nhận 131,05 MiB bộ nhớ cam kết cao nhất
   của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
@@ -35,6 +37,12 @@ mã nguồn và 55 bài smoke là `543b9a4`.
   để kiểm tra CPU. Dùng `offline drill` từ checkout Git khớp commit để kiểm
   tra hai lần đóng gói và khôi phục độc lập. Không công bố thư mục
   `artifacts/offline/` hay giá trị đối chiếu riêng của máy.
+- S56–S75 kiểm tra ba kích thước dự án chỉ đọc, chọn file, giới hạn byte và
+  dẫn dòng. Chạy `project investigate --task R05` để xem luồng 128 file.
+  Dùng `project evaluate` để so sánh 4 phương pháp × 18 nhiệm vụ × 3 ngân sách.
+  Graph mặc định tìm đủ file trên 16 ca có đáp án, Precision@5 là 43,75%.
+  Hai ca chưa đủ thông tin không trả kết quả. [Xem giới hạn](../retrieval-results.md).
+  Không dùng R13–R18 để chỉnh thuật toán. Các câu hỏi và đáp án đều công khai.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

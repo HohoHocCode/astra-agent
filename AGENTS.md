@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.10, including CPU source recovery.
+The current implementation is Phase 1.11, including read-only project retrieval.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -19,6 +19,9 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   inventory explicit. After committing package inputs, run offline build,
   verify and drill. Keep kits, references and recovery records local.
 - Distinguish synthetic fixtures, real model behavior and external benchmark results.
+- Run S56–S75, project investigate and scripts/measure.py retrieval. Keep
+  the registered snapshots read-only and separate from editable fixtures.
+  Keep labels outside ranking inputs and never tune on R13–R18.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation
