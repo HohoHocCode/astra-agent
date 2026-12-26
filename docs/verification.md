@@ -1,5 +1,42 @@
 # Verification record — 2026-12-27
 
+## Phase 1.21 · Independent R01 transfer
+
+Sequential measurements on Windows with CPython 3.13.1 and a 200 MiB
+job cap. The 90 new tests exercise Dev structure, the independent grader,
+failure classification, intervention accounting, integrity checks,
+reliability drills and smoke integration. The [study](recovery-transfer-results.md)
+returned LIMITED_GENERALIZATION. The ordinary planner remains unchanged.
+
+| Command | Result | Parent peak working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `scripts/measure.py test` | 834 passed in 299.715 s | 63.24 MiB | 143.54 MiB | 0 |
+| `run.py test` under a supervising job | 834 passed in 246.803 s | Unmeasured | 155.39 MiB | 0 |
+| `scripts/measure.py bench` | 430/430 scripted checks | 51.62 MiB | 128.42 MiB | 0 |
+| `scripts/measure.py recovery-transfer-overview` | 48 projects and five arms | 28.14 MiB | 18.24 MiB | 0 |
+| `scripts/measure.py recovery-transfer-preflight` | Pinned inputs verified | 28.06 MiB | 18.19 MiB | 0 |
+| `scripts/measure.py recovery-transfer-preview` | 30 registered batches | 28.21 MiB | 18.58 MiB | 0 |
+| `scripts/measure.py recovery-transfer-coverage` | 480 Dev trials and 48 replays | 31.84 MiB | 38.36 MiB | 0 |
+| `scripts/measure.py recovery-transfer-compare` | 480 Dev trials and 48 replays | 31.67 MiB | 37.82 MiB | 0 |
+| `scripts/measure.py recovery-transfer-failures` | 480 Dev trials and 48 replays | 31.56 MiB | 37.40 MiB | 0 |
+| `scripts/measure.py recovery-transfer-reliability` | 24/24 separate fault drills | 33.05 MiB | 21.25 MiB | 0 |
+| `scripts/measure.py recovery-transfer-evaluate` | 1,440 trials and 144 baseline replays | 33.52 MiB | 40.18 MiB | 0 |
+
+The full Markdown report reproduced all twelve score rows and the same
+verdict. An output-only change kept the head-to-head summary readable in
+the Windows console. The RAM guard paused a rerun until headroom returned.
+All 48 source snapshots had distinct structural signatures. The host
+verified all 53 accepted paths, matched both execution orders, compared
+each Adaptive trial in the first order with the original public report,
+and checked rollback and cleanup.
+
+Retrieval, planning, memory, storage, lifecycle, analysis and the X, Y
+and Z experiments ran again. The frozen Z result retained five Check
+gains at twelve calls. The agent, protocol demo, resume across processes,
+repair and rollback checks used disposable data. Ten runtime cycles left
+no workers. No owner memory directory was created. No model or external
+benchmark ran.
+
 ## Phase 1.20 · Adaptive recovery and branch selection
 
 Windows, CPython 3.13.1 and a 200 MiB Windows Job limit. All local

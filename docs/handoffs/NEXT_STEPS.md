@@ -4,7 +4,7 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 380 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 430 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
 2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
@@ -19,10 +19,13 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
    cho kết quả `STRESS_ONLY`. Chưa đưa X01 vào chính sách mặc định.
    [Gói 1.20](../recovery-results.md) cho kết quả `RECOVERY_SUPPORTED`
    trên bộ Z. R01 giải thêm năm ca Check ở mức 12 lượt nhưng chưa giúp
-   ở mức bốn lượt. Hướng đề xuất là đo lại R01 đã cố định trên dự án
-   mới có nhiều lời gọi gián tiếp, tên trùng và đường đi hợp lệ ở nhánh sâu.
-   Đo cả tần suất gặp tình huống phù hợp, chi phí và số ca mất lời giải.
-   Giữ các nhóm Check A, X, Y và Z ngoài quá trình tinh chỉnh.
+   ở mức bốn lượt. [Gói 1.21](../recovery-transfer-results.md) cho kết quả
+   `LIMITED_GENERALIZATION`. R01 chỉ đổi ba quyết định trên Mixed Check
+   và giữ nguyên cả 14 cặp Stress đủ điều kiện. Ở 12 lượt, cả chín ca Check
+   chưa đạt đều dừng vì giới hạn số lần thử. Hướng đề xuất là dùng dữ liệu
+   mới để phân biệt tác động của việc chọn điểm quay lui, nhận ra đường
+   gián tiếp và tiêu hao lượt thử. Giữ nguyên giới hạn của Planner gốc.
+   Giữ các nhóm Check A, X, Y, Z và G ngoài quá trình tinh chỉnh.
    Trình kế hoạch riêng và chờ duyệt.
    Chưa cho phép áp dụng thay đổi tự động hay đọc repo cá nhân.
    Tiếp tục giữ Planner chỉ đọc, không mở shell hay nhận đường dẫn repo cá nhân.
