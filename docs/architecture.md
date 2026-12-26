@@ -1,0 +1,89 @@
+# Architecture and evidence boundary
+
+## Implemented path
+
+```text
+run.py demo
+  -> MockBackend owns one HTTPServer on 127.0.0.1 (OS-selected port)
+  -> LocalClient verifies health, 401 without key, expected single model
+  -> Request serializes messages, tool declarations and generation settings
+  -> JSON or SSE decoder validates one completion
+  -> demo checks the declared fixture call and returns a random value
+  -> second completion is compared to the exact value
+  -> mock trim, client close, server shutdown and thread join
+```
+
+The server runs on one short-lived worker thread in the test process. A request
+timer can interrupt a stalled socket. Only one HTTP request is admitted at once.
+These threads do not run models or parallel test jobs.
+
+### Contract
+
+| Route | Fixture check | Real behavior pending |
+| --- | --- | --- |
+| GET /health | Service, loaded state, authentication flag, context, model | Startup polling and process identity |
+| GET /v1/models | Missing key yields 401, valid key yields one expected ID | Match the model artifact and owned listener |
+| POST /v1/chat/completions | Single choice, UTF-8 JSON and SSE, usage, calls and replay | Native tool selection, timing and reasoning behavior |
+| POST /v1/trim | Structured response with positive before/after counters | Measure actual memory release |
+
+The client asks for usage on streams. It accepts inline final usage or a trailing
+empty-choices usage event. It checks the completion ID and expected model for
+each event. Cached and reasoning counters remain unknown when absent. Callback
+text can arrive before the final result and cannot authorize dispatch.
+
+The parser accepts LF and CRLF, comment heartbeats and multi-line data. Limits
+are 4 MiB per request or response, 256 KiB per SSE event and 32 tool indices.
+Fast requests allow up to 3,072 generated tokens. Think requests allow up to
+12,288. These profile limits do not count prompt tokens. Full context budgeting
+and per-tool argument schemas belong to later phases.
+
+## Target live architecture
+
+```text
+Astra minimal agent   OR   Hermes (optional)
+                  |
+           chat completions
+                  |
+   managed local inference supervisor
+                  |
+         Basalt-Ada Boost + Qwen4
+```
+
+Use one session and one engine. Keep the existing interactive terminal usable as
+a fallback. Avoid importing the research launcher's process-wide audit and
+environment hooks into an agent that needs a different workspace.
+
+Before live execution, review all writes needed for lock, temporary key,
+telemetry and session records. An independent supervisor must verify listener
+ownership throughout the session, monitor the job, reject unavailable telemetry
+and confirm process, key, socket and GPU release. A mock does not validate these
+properties for a real engine.
+
+## Static input snapshot
+
+The Phase 0 review identified a Qwen4-35B-A3B pack of 37,052,305,672 bytes, a
+65,536-token hotchat profile with a 3.25 GiB resident budget, DFlash2 draft 8
+and K8V4. The model metadata and template sections matched their recorded
+hashes. The engine and ten launcher pins matched. No fresh whole-model hash
+was performed. The old 2 GiB throughput study is a different configuration.
+
+Source anchors relative to the private inference workspace:
+
+| Source | Evidence used |
+| --- | --- |
+| `code/boost_terminal.py:25–59,72–97` | Pinning, per-session launch, monitor and cleanup |
+| `code/forge_terminal.py:49–55,85,122–145` | Generation settings, interactive rejection of calls, authentication |
+| `code/forge_trial.py:34–48` | Owned listener identity |
+| `code/guard.py:23–49,91–102` | Fixed research root, audit hook, GPU lock and events |
+| `code/forge_monitor.py:29–32,57–58,111–149` | Admission, runtime limits and teardown |
+| Boost `serve/api/openai.py:126–164,175–219` | Delta assembly, usage, JSON completion |
+| Boost `serve/models/qwen4_encoding.py:298–438` | Tool calls and tool result IDs |
+
+The diagnostic checks the available RAM floor (5.85 GiB), system disk floor
+(6.2 GiB) and data disk floor (strictly over 15 GiB). All unmeasured fields
+remain unknown. Before launch the original checks include AC, idle GPU,
+temperature below 74 °C, usage at most 160 MiB and commit margin above 4 GiB.
+During a run the stricter Boost thresholds include VRAM below 5,180 MiB,
+available RAM at least 1.60 GiB, system disk free at least 5.5 GiB and GPU
+temperature below 82 °C. Preserve upstream cooldown and emergency limits too.
+Only the original verified live guard can establish admission.
