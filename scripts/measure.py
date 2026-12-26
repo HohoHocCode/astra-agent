@@ -16,7 +16,10 @@ def main():
                "retrieval": ["project", "evaluate"], "planning": ["plan", "evaluate"],
                "memory": ["memory", "evaluate"], "experience": ["experience", "evaluate"],
                "compare": ["experience", "compare"], "workload": ["experience", "workload"],
-               "profile": ["experience", "profile"], "storage": ["experience", "storage"]}
+               "profile": ["experience", "profile"], "storage": ["experience", "storage"],
+               "storage-workload": ["experience", "storage-workload"],
+               "storage-reliability": ["experience", "reliability"],
+               "selective": ["experience", "selective"], "session": ["experience", "session"]}
     if len(sys.argv) != 2 or sys.argv[1] not in options:
         raise SystemExit("Usage: python -I -B -S scripts/measure.py " + "|".join(options))
     command = sys.argv[1]

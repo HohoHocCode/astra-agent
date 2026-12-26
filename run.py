@@ -29,8 +29,13 @@ def main() -> int:
     memory_eval.add_argument("--split", choices=("dev", "check", "all"), default="all")
     memory_eval.add_argument("--details", action="store_true")
     experience = commands.add_parser("experience").add_subparsers(dest="operation", required=True)
-    for op in ("profile", "storage"):
+    for op in ("profile", "storage", "selective", "reliability"):
         experience.add_parser(op)
+    sessions = experience.add_parser("session")
+    sessions.add_argument("--storage", choices=("off", "session", "persistent", "persistent-session"),
+                          default="session")
+    storage = experience.add_parser("storage-workload")
+    storage.add_argument("--split", choices=("dev", "check"), default="check")
     for op in ("evaluate", "compare", "workload"):
         exp = experience.add_parser(op)
         exp.add_argument("--split", choices=("dev", "check") if op == "workload" else ("dev", "check", "all"),
@@ -101,12 +106,21 @@ def main() -> int:
                 from astra.experience_workload import workload
                 from astra.storage_profile import profile
                 from astra.storage_scaling import scaling
+                from astra.storage_workload import session_demo, storage_workload
+                from astra.storage_policy import selective
+                from astra.storage_reliability import reliability
             except ImportError as error:
                 if error.name not in ("sqlite3", "_sqlite3"):
                     raise
                 raise AstraError("memory_unavailable") from None
-            if args.operation in ("profile", "storage"):
-                report = (profile if args.operation == "profile" else scaling)()
+            operations = {"profile": profile, "storage": scaling, "selective": selective,
+                          "reliability": reliability}
+            if args.operation in operations:
+                report = operations[args.operation]()
+            elif args.operation == "session":
+                report = session_demo(args.storage)
+            elif args.operation == "storage-workload":
+                report = storage_workload(args.split)
             elif args.operation == "evaluate":
                 report = evaluate(args.split, details=args.details)
             else:
