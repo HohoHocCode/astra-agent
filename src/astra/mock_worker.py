@@ -65,7 +65,12 @@ def main() -> int:
     if profile == "startup_timeout":
         control.read(1)
         return 0
-    with ExclusiveServer((HOST, 0), HANDLERS[profile]) as server:
+    if profile in ("multi", "multi_crash"):
+        from astra.multi_coding import handler
+        responder = handler(on_crash=(lambda: os._exit(17)) if profile == "multi_crash" else None)
+    else:
+        responder = HANDLERS[profile]
+    with ExclusiveServer((HOST, 0), responder) as server:
         server.authorization = ("Bearer " + key).encode("ascii")
         thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
         thread.start()

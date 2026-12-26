@@ -15,7 +15,7 @@ from .client import LocalClient
 from .protocol import AstraError, Completion, Request, encode, parse_object, require
 
 PROFILES = frozenset({"protocol", "agent", "coding", "crash", "stall", "interrupted",
-                      "cancel", "startup_timeout"})
+                      "cancel", "startup_timeout", "multi", "multi_crash"})
 
 
 def _ms(start):

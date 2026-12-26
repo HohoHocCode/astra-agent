@@ -65,11 +65,26 @@ jobs:
           }
           $cycles = python -I -B -S run.py runtime reliability | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $cycles.cycles -ne 10 -or $cycles.remaining_workers -ne 0 -or !$cycles.cleanup_verified) { throw 'Unclean worker cycles' }
-      - name: Verify twenty-five scripted smoke cases
+      - name: Inspect checkout, repair three files and recover from regression
+        shell: pwsh
+        run: |
+          $project = python -I -B -S run.py project inspect | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$project.verified -or $project.impact.source.Count -ne 2 -or $project.files_written.Count -ne 0) { throw 'Checkout inspection failed' }
+          $multi = python -I -B -S run.py coding-multi demo | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $multi.files_written.Count -ne 3 -or !$multi.tests[1].success -or $multi.tests[0].success) { throw 'Three-file repair failed' }
+          $revert = python -I -B -S run.py coding-multi rollback | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $revert.outcome -ne 'restored' -or $revert.tests[1].checks.regression.passed -ne 3 -or $revert.rollback_order[0][0] -ne 'src/invoice.py') { throw 'Group rollback failed' }
+          $retry = python -I -B -S run.py coding-multi recovery | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $retry.attempts -ne 2 -or !$retry.tests[1].restored -or !$retry.tests[2].success -or $retry.diffs[0] -eq $retry.diffs[1]) { throw 'Fresh plan missing' }
+          foreach ($case in @($multi, $revert, $retry)) {
+            if (!$case.verified -or !$case.fixture_removed -or $case.model_loaded -ne $false -or $case.calls -gt 18 -or $case.peak_request_bytes -gt 65536) { throw 'Checkout evidence missing' }
+          }
+      - name: Verify forty scripted smoke cases
         shell: pwsh
         run: |
           $report = python -I -B -S run.py bench | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 25 -or $report.passed -ne 25 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($LASTEXITCODE -ne 0 -or $report.attempted -ne 40 -or $report.passed -ne 40 -or $report.model_loaded) { throw 'Smoke failure' }
+          if ($report.tasks[35].rollbacks -ne 1 -or $report.tasks[36].attempts -ne 0 -or $report.tasks[37].outcome -ne 'worker_exit_restored' -or $report.tasks[39].files_written.Count -ne 3) { throw 'Multi-file recovery missing' }
           if ($report.tasks[21].restarts -ne 1 -or $report.tasks[22].calls -ne 0 -or $report.tasks[23].rollbacks -ne 1 -or $report.tasks[24].cycles -ne 10) { throw 'Failure recovery evidence missing' }
           if ($null -ne $report.model_score -or $report.tasks[7].rollbacks_before_cleanup -ne 1) { throw 'Unexpected score or rollback' }
           $report.tasks | Select-Object id,kind,passed,steps,calls,peak_request_bytes | Format-Table

@@ -14,7 +14,10 @@ def main() -> int:
     commands = parser.add_subparsers(dest="action", required=True)
     for name in ("doctor", "demo", "agent", "coding", "supervisor", "test"):
         commands.add_parser(name)
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S25")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S40")
+    commands.add_parser("project").add_argument("operation", choices=("inspect",))
+    commands.add_parser("coding-multi").add_argument(
+        "operation", choices=("demo", "rollback", "recovery"))
     commands.add_parser("runtime").add_argument(
         "operation", choices=("check", "demo", "coding", "reliability"))
     sessions = commands.add_parser("session").add_subparsers(dest="operation", required=True)
@@ -34,6 +37,10 @@ def main() -> int:
     try:
         if args.action == "doctor":
             report = dry_run(snapshot())
+        elif args.action in ("project", "coding-multi"):
+            from astra.multi_coding import exercise
+            task = {"inspect": "S29", "demo": "S40", "rollback": "S35", "recovery": "S39"}
+            report = exercise(task[args.operation])
         elif args.action == "runtime":
             from astra.runtime import run_runtime
             report = run_runtime(args.operation)
