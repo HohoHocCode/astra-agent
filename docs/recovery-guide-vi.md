@@ -38,6 +38,7 @@ Có thể thêm `--reference` và mã SHA-256 viết thường đã lưu riêng 
 py -3.13 -I -B -S run.py doctor offline
 py -3.13 -I -B -S run.py demo
 py -3.13 -I -B -S run.py project investigate --task R05
+py -3.13 -I -B -S run.py plan demo --scenario replan
 py -3.13 -I -B -S run.py coding-multi demo
 ```
 

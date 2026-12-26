@@ -1,6 +1,6 @@
 # Chạy Astra trên Windows
 
-Bản 1.11 có thể tra cứu mã nguồn dự án mẫu ngay trên CPU.
+Bản 1.12 có thể lập kế hoạch điều tra mã nguồn dự án mẫu ngay trên CPU.
 Bạn có thể kiểm tra việc gọi công cụ và xử lý kết quả khi chưa đủ RAM nạp model.
 
 ## Bắt đầu
@@ -205,19 +205,51 @@ py -3.13 -I -B -S run.py project evaluate --split check
 Các lệnh chỉ nhận nhiệm vụ đăng ký sẵn và xử lý mã Python mẫu trong RAM.
 Kết quả không đo khả năng lập trình của model hay dự án cá nhân.
 
-## Chạy 75 bài smoke trên CPU
+## Xem cách Astra đổi kế hoạch
+
+P11 có hai hàm cùng tên. Astra đọc nhầm hàm tính phí vận chuyển, phát hiện
+nhánh đó dẫn tới cân nặng và chuyển sang hàm tính giá sản phẩm.
+
+```powershell
+py -3.13 -I -B -S run.py plan create --task P11
+py -3.13 -I -B -S run.py plan validate --task P11
+py -3.13 -I -B -S run.py plan demo --scenario replan
+py -3.13 -I -B -S run.py plan graph --task P11 --executed
+py -3.13 -I -B -S run.py plan run --task P13
+py -3.13 -I -B -S run.py plan evaluate
+py -3.13 -I -B -S scripts/measure.py planning
+```
+
+- Xem `changes` để biết bước nào bị thay thế và bằng chứng nào còn hiệu lực.
+  `chain` là chuỗi định nghĩa. `links` chỉ dòng gọi hàm. `evidence` cho
+  biết file, khoảng dòng và nguồn thu thập. `mermaid` chứa sơ đồ.
+- Lệnh `graph` mặc định chỉ dựng kế hoạch. Thêm `--executed` để chạy và
+  hiển thị cả nhánh đã thay thế.
+- P13 đi qua bốn hàm. Khi module quá dài, Astra đọc riêng hàm cần thiết.
+  Thử `plan run --task P13 --policy static` để thấy điểm dừng khi không
+  được đổi kế hoạch. Lệnh đơn lẻ trả mã khác 0 nếu thiếu bằng chứng hoặc
+  bị chặn. Chỉ kết luận thành công nếu `status=completed` và `verified=true`.
+- `--calls 4` chọn Fixed theo kết quả tập phát triển. Mặc định 12 lượt dùng
+  Adaptive. Thêm `--policy fixed`, `static` hoặc `adaptive` để đối chiếu.
+  Xem [kết quả và giới hạn](planning-results.md).
+
+Chỉ có nhiệm vụ mẫu đăng ký trước, dùng tiếng Anh và tên hàm cụ thể.
+Kết quả phân tích tĩnh chưa đủ để kết luận nguyên nhân lỗi khi chạy thật.
+
+## Chạy 100 bài smoke trên CPU
 
 ```powershell
 py -3.13 -I -B -S run.py bench
 py -3.13 -I -B -S run.py bench --task S05
 ```
 
-Kiểm tra `passed` và `attempted` cùng bằng 75 khi chạy cả bộ. S01–S06 dùng dữ liệu
+Kiểm tra `passed` và `attempted` cùng bằng 100 khi chạy cả bộ. S01–S06 dùng dữ liệu
 chỉ đọc, S07–S11 dùng file mẫu, S12–S15 mô phỏng supervisor và S16–S25 dùng
 tiến trình Windows thật với câu trả lời được lập sẵn. S26–S40 kiểm tra
 phân tích dự án, sửa nhiều file và hoàn tác. S41–S55 kiểm tra môi trường,
 đóng gói, khôi phục và xử lý gián đoạn. S56–S75 kiểm tra lập chỉ mục,
-chọn file, trích mã và điều tra chỉ đọc. Xem `statuses`
+chọn file, trích mã và điều tra chỉ đọc. S76–S100 kiểm tra lập kế hoạch,
+xác minh bằng chứng, đổi hướng và dừng khi thiếu căn cứ. Xem `statuses`
 của từng bài. S05 cố ý yêu cầu dòng
 không tồn tại và S06 cố ý thử một quyền chưa cấp. Hai lỗi này phải xuất hiện
 đúng thứ tự trước khi tác vụ tiếp tục thành công. Trường `model_score` để trống

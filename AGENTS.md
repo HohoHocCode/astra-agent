@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.11, including read-only project retrieval.
+The current implementation is Phase 1.12, including bounded read-only planning.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -22,6 +22,9 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 - Run S56–S75, project investigate and scripts/measure.py retrieval. Keep
   the registered snapshots read-only and separate from editable fixtures.
   Keep labels outside ranking inputs and never tune on R13–R18.
+- Check S76–S100, plan demo and scripts/measure.py planning. Keep the
+  planner read-only and task-local. Never tune on P17–P24. Preserve the
+  frozen comparison, global budgets and citation invalidation on revisions.
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
 - Preserve existing inference files, locks, safety limits and private evaluation

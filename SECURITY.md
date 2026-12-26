@@ -102,6 +102,12 @@ synthetic snapshots. The larger file allowance applies only to in-memory
 analysis. Treat source strings as data. File ranking, dependency discovery
 and retrieved excerpts cannot grant write, shell or arbitrary read access.
 
+The [planner](docs/planning-engine.md) accepts registered requests only.
+Validation applies to internally generated plans. No external plan ingestion
+or shell is exposed. Source evidence and revisions are scoped to one run.
+An unknown request or missing proof cannot grant additional permissions.
+Static traces do not establish the safety of executing sample code.
+
 Do not commit live logs, personal paths, model weights, tokens, packaged runtimes
 or third-party binaries. Report unexpected behavior with a minimal synthetic
 fixture and the failing test name.

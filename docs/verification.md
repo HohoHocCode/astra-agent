@@ -1,5 +1,36 @@
 # Verification record — 2026-12-26
 
+## Phase 1.12 · Sequential planning and verification
+
+Local Windows measurements on CPython 3.13.1. Instrumented rows used
+separate jobs with a 200 MiB commit limit.
+
+| Command | Result | Peak parent working set | Peak job commit | Remaining children |
+| --- | --- | ---: | ---: | ---: |
+| `run.py test` | 223 passed in 161.218 s | Unmeasured | Unmeasured | Unmeasured |
+| `scripts/measure.py test` | 223 passed in 133.840 s | 51.66 MiB | 132.06 MiB | 0 |
+| `scripts/measure.py bench` | 100/100 scripted checks | 44.71 MiB | 124.58 MiB | 0 |
+| `scripts/measure.py planning` | 144 combinations, each run twice | 33.56 MiB | 23.98 MiB | 0 |
+
+- Rechecked all 216 retrieval combinations. The selected Graph configuration
+  retained 100% Recall@5 and 43.75% Precision@5 over the answerable tasks.
+- Verified CLI creation, validation, initial and executed diagrams and the
+  four-call default. Static P13 and unsafe P24 both returned exit code 1
+  with the expected reason. Adaptive P13 completed. The prior agent,
+  checkpoint, editing, supervisor and runtime checks passed, including
+  ten cycles with zero remaining workers.
+- S96 refused a write request before dispatch. S98 caught changed snapshot
+  identity. S100 made seven calls and preserved three source records through
+  one revision. Its peak serialized request was 7,671 bytes.
+- The [planning evaluation](planning-evaluation.md) recorded zero false
+  completions. Adaptive solved 20 of 20 answerable tasks at twelve calls,
+  including four recoveries. Fixed did better at four calls. Both solved
+  six of six answerable tasks on the separate ticket project at twelve calls.
+  See [timings and limitations](planning-results.md).
+
+All results concern registered synthetic inputs, deterministic control flow
+and static source relationships. No live inference or external grading ran.
+
 ## Phase 1.11 · Read-only repository investigation
 
 Separate sequential runs on Windows with CPython 3.13.1. Each measured job

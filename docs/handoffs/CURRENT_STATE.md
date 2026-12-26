@@ -1,6 +1,6 @@
 # Trạng thái Astra · 26/12/2026
 
-**Mốc hiện tại** — Gói 1.11, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.12, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -11,14 +11,16 @@ và bộ 40 bài là `67bd91b`. Nhật ký hoàn tác là `fa1b5e2`, bộ khôi 
 mã nguồn và 55 bài smoke là `543b9a4`.
 Bộ nhiệm vụ truy xuất được cố định tại `5d08468`, thuật toán và lựa chọn
 mặc định tại `64297f2`, luồng Agent chỉ đọc và CI tại `106067f`.
+Nhiệm vụ lập kế hoạch và đáp án được cố định tại `ed2bc31`. Planner và
+lựa chọn theo ngân sách ở `3ea64df`. Bộ 100 bài smoke và báo cáo ở `07ab435`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
   Không có đường khởi động Boost trong runner.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 179 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
-  Cả 75 bài smoke đạt. Một lần đo ghi nhận 131,05 MiB bộ nhớ cam kết cao nhất
+- 223 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+  Cả 100 bài smoke đạt. Một lần đo ghi nhận 132,06 MiB bộ nhớ cam kết cao nhất
   của nhóm tiến trình kiểm thử. Chưa có điểm benchmark model.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
@@ -43,6 +45,15 @@ mặc định tại `64297f2`, luồng Agent chỉ đọc và CI tại `106067f`
   Graph mặc định tìm đủ file trên 16 ca có đáp án, Precision@5 là 43,75%.
   Hai ca chưa đủ thông tin không trả kết quả. [Xem giới hạn](../retrieval-results.md).
   Không dùng R13–R18 để chỉnh thuật toán. Các câu hỏi và đáp án đều công khai.
+- S76–S100 kiểm tra [Planner](../planning-engine.md) chỉ đọc, DAG, giới hạn,
+  bằng chứng và đổi hướng. Dùng `plan demo --scenario replan` hoặc
+  `plan run --task P13`. Trạng thái chỉ tồn tại trong RAM theo từng lệnh.
+  Bộ chấm 24 nhiệm vụ × 3 chế độ × 2 ngân sách chạy hai lần mỗi tổ hợp.
+  Với trần 12 lượt, Adaptive đạt 20/20 ca giải được và 4/4 ca cần dừng.
+  Ở trần 4 lượt, Fixed đạt 19/20 còn Adaptive đạt 7/20 nên mặc định là
+  Fixed ở mức này. Không dùng P17–P24 để chỉnh thuật toán.
+  [Xem kết quả](../planning-results.md). Chưa xác minh nhiệm vụ tự do
+  hay suy luận lỗi runtime. Chưa cấp quyền sửa cho Planner.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
   Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
   xác minh tool calling thật và được duyệt riêng cho bước đó.

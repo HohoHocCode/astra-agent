@@ -77,8 +77,20 @@ dispatches. See the [runtime contract](runtime.md).
 | S71–S72 | Check excerpts | Merge overlaps and keep exact source ranges |
 | S73 | Reject out-of-scope calls | Deny unlisted paths, generic reads and edits |
 | S74–S75 | Investigate via the agent | Require four read-only calls and source citations on small and large projects |
+| S76–S78 | Interpret requests | Recognize locate, bug trace and unknown |
+| S79–S81 | Build a plan | Check traversal slots, a two-branch join and reproducible IDs |
+| S82–S84 | Reject invalid graphs | Detect cycles, duplicate IDs and missing prerequisites |
+| S85–S87 | Schedule one step | Respect the root, lookup and initial read dependencies |
+| S88–S90 | Check sources | Verify a range, reject changed text and confirm a direct call site |
+| S91–S93 | Replan | Try another candidate, narrow a read and discard invalidated evidence |
+| S94–S95 | Stop at limits | Enforce the call budget and a simulated deadline |
+| S96–S99 | Stop without claiming success | Deny an unsafe task, detect stalled work, reject a changed snapshot and withhold an unsupported claim |
+| S100 | Trace an order across four definitions | Recover from a large module and retain three citations on the 128-file project |
 
-Only S74 and S75 in this group run the scripted agent. The [retrieval
+The [planning comparison](planning-evaluation.md) scores 24 tasks under
+two budgets. Its scores are independent of smoke pass counts.
+
+Only S74 and S75 in the retrieval group run the scripted agent. The [retrieval
 comparison](retrieval-evaluation.md) separately records search quality,
 evidence size and resource costs across the 18 registered queries.
 

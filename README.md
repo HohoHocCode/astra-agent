@@ -10,6 +10,39 @@ working on the codebase when hosted model quotas run out.
 
 ## What works today
 
+### Follow a call path and recover from a wrong turn
+
+Two modules define `line_price`. The original ranking favors parcel pricing.
+The planner follows its calls, discovers weight calculation and tries the
+store definition instead. The final report links each definition to its
+source range and shows which earlier observations were discarded.
+
+```powershell
+py -3.13 -I -B -S run.py plan demo --scenario replan
+py -3.13 -I -B -S run.py plan graph --task P11 --executed
+py -3.13 -I -B -S run.py plan evaluate
+```
+
+```mermaid
+flowchart LR
+    Goal[Named task] --> Plan[Validated DAG]
+    Plan --> Read[One read at a time]
+    Read --> Verify[Check source and calls]
+    Verify -->|Missing link| Change[Replace a branch]
+    Change --> Plan
+    Verify -->|Proven path| Report[Cited result]
+    Verify -->|No safe continuation| Stop[Stop with reason]
+```
+
+On 20 answerable synthetic tasks, the four-call pipeline solved 19. Adaptive
+planning solved seven under the same ceiling and all 20 at twelve calls.
+On the separate ticket project both reached six of six at twelve calls.
+These deterministic policies run on the CPU and accept registered tasks only.
+
+[Planning walkthrough](docs/planning-engine.md) ·
+[Recovery example](docs/adaptive-replanning.md) ·
+[Results and trade-offs](docs/planning-results.md)
+
 ### Find the relevant code in a 128-file project
 
 Which price calculation feeds a shop invoice when two packages both export
@@ -178,7 +211,8 @@ installation, model download, cloud account or GPU is needed.
 | `agent` | `"mode": "scripted-agent"`, `"steps": 5`, four successful calls, `"verified": true` |
 | `coding` | A diff, two test results, `"verified": true` and `"fixture_removed": true` |
 | `supervisor` | Simulated preflights, startup, monitoring and release with live launch disabled |
-| `bench` | 75 scripted checks with per-case outcomes and `"model_score": null` |
+| `bench` | 100 scripted checks with per-case outcomes and `"model_score": null` |
+| `plan run --task P13` | Inspect a 128-file fixture, narrow an oversized read and preserve three citations |
 | `demo` | `"mode": "mock"`, `"model_loaded": false`, `"fixture_round_trip": true`, `"shutdown": "complete"` |
 | `test` | A nonempty sequential test run ending in `OK` |
 | `doctor` | Windows RAM and disk snapshot, separate blocked and unknown checks, `live_launch_permitted: false` |
@@ -245,8 +279,8 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [179 tests passed](docs/verification.md) with a
-Python peak working set of 49.80 MiB and peak job commit of 131.05 MiB including
+On the development machine, [223 tests passed](docs/verification.md) with a
+Python peak working set of 51.66 MiB and peak job commit of 132.06 MiB including
 child processes in one instrumented run. These observations
 cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
 separate model and coding benchmarks.
@@ -256,6 +290,7 @@ separate model and coding benchmarks.
 | Component | Responsibility |
 | --- | --- |
 | [Agent](src/astra/agent.py) | Turn budget, matching tool results, repetition and error limits |
+| [Planner](src/astra/planning_engine.py) · [Verifier](src/astra/plan_verifier.py) | Schedule dependencies, validate source evidence and revise bounded plans |
 | [Project analysis](src/astra/project_analysis.py) | Static definitions, calls, imports and transitive impact |
 | [Read-only index](src/astra/repository_index.py) · [Ranking](src/astra/relevance.py) · [Builder](src/astra/context_builder.py) | Qualified symbols, four retrieval methods and exact source spans |
 | [Group edits](src/astra/change_manager.py) · [Checkout cases](src/astra/multi_coding.py) | Plan validation, staged writes, fresh tests and reverse rollback |

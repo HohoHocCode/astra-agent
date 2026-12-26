@@ -67,6 +67,17 @@ also record an intended prefix and snapshots in `runtime/recovery/` before
 replacement. A new process can undo known changes without replaying a write
 or resuming the agent. See [ADR-004](decisions/0004-offline-recovery.md).
 
+### Planning a read-only investigation
+
+A [bounded planner](planning-engine.md) uses a fixed English grammar and
+[step dependencies](task-decomposition.md). The same Agent loop hosts
+the original pipeline and the static and adaptive controllers. The planner
+adds module and definition reads. The [ledger](evidence-verification.md)
+binds observations to one request and snapshot. Only active observations
+can support an answer. [Replanning](adaptive-replanning.md) replaces invalid
+branches while preserving the shared deadline and counters. See
+[ADR 006](decisions/0006-agent-planning.md).
+
 ### Read-only investigation
 
 The [larger project path](repository-intelligence.md) runs with an immutable

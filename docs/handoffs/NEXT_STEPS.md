@@ -4,14 +4,16 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 75 bài smoke. Trước khi nối engine
+1. Đã có [runtime CPU](../runtime.md) và 100 bài smoke. Trước khi nối engine
    thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
    và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
-2. Đã có [khôi phục mã nguồn](../recovery-guide-vi.md) và
-   [truy xuất chỉ đọc](../repository-intelligence.md). Đề xuất 1.12 nghiên cứu
-   cách chia nhiệm vụ thành bước nhỏ, ràng buộc thứ tự và xác minh từng bước
-   bằng nguồn đã trích. Trình kế hoạch riêng trước khi triển khai. Giữ giới hạn
-   ba file sửa theo mẫu, không mở shell hay nhận đường dẫn repo cá nhân.
+2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
+   [lập kế hoạch](../planning-engine.md). Đề xuất 1.13 nghiên cứu cách lưu
+   kinh nghiệm từ nhiệm vụ mẫu, kiểm tra nguồn gốc và loại bỏ thông tin
+   lỗi thời khi thay đổi snapshot. Trình kế hoạch riêng trước khi triển khai.
+   Tiếp tục giữ Planner chỉ đọc, không mở shell hay nhận đường dẫn repo cá nhân.
+   Giữ nguyên [khôi phục mã nguồn](../recovery-guide-vi.md) và giới hạn
+   ba file nguồn cho luồng sửa theo mẫu.
 3. Xem [đối chiếu benchmark](../benchmark-selection.md) và [quy tắc chấm](../evaluation.md).
    Chỉ xem xét thử BFCL sau khi xác minh tool calling với backend thật.
 4. Các lần công bố tiếp theo cần đúng phạm vi duyệt. Giữ riêng tư tệp nghiên cứu,
