@@ -13,9 +13,10 @@ from astra.winjob import Job, peak_working_set_mib
 
 def main():
     options = {"test": ["test"], "bench": ["bench"], "reliability": ["runtime", "reliability"],
-               "retrieval": ["project", "evaluate"], "planning": ["plan", "evaluate"]}
+               "retrieval": ["project", "evaluate"], "planning": ["plan", "evaluate"],
+               "memory": ["memory", "evaluate"]}
     if len(sys.argv) != 2 or sys.argv[1] not in options:
-        raise SystemExit("Usage: python -I -B -S scripts/measure.py test|bench|reliability|retrieval|planning")
+        raise SystemExit("Usage: python -I -B -S scripts/measure.py test|bench|reliability|retrieval|planning|memory")
     command = sys.argv[1]
     job = Job(worker=False)
     try:

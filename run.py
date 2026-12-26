@@ -20,12 +20,20 @@ def main() -> int:
     recovery.add_parser("status")
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
-    commands.add_parser("bench").add_argument("--task", metavar="S01..S100")
+    commands.add_parser("bench").add_argument("--task", metavar="S01..S125")
+    memory = commands.add_parser("memory").add_subparsers(dest="operation", required=True)
+    for op in ("status", "verify", "consolidate", "backup", "drill"):
+        memory.add_parser(op)
+    memory.add_parser("search").add_argument("--task", required=True, metavar="P01..P24")
+    memory_eval = memory.add_parser("evaluate")
+    memory_eval.add_argument("--split", choices=("dev", "check", "all"), default="all")
+    memory_eval.add_argument("--details", action="store_true")
     plans = commands.add_parser("plan").add_subparsers(dest="operation", required=True)
     for op in ("create", "validate", "run", "graph"):
         command = plans.add_parser(op)
         command.add_argument("--task", required=True, metavar="P01..P24")
         if op == "run":
+            command.add_argument("--memory", choices=("off", "read", "learn"), default="off")
             command.add_argument("--policy", choices=("fixed", "static", "adaptive"))
             command.add_argument("--calls", type=int, choices=range(1, 13), default=12)
         if op == "graph":
@@ -77,7 +85,13 @@ def main() -> int:
 
     from astra.protocol import AstraError
     try:
-        if args.action == "plan":
+        if args.action == "memory":
+            try:
+                from astra.memory_cli import command as memory_command
+            except ImportError:
+                raise AstraError("memory_unavailable") from None
+            report = memory_command(args)
+        elif args.action == "plan":
             from astra.planning_report import command as plan_command
             report = plan_command(args)
         elif args.action == "offline":

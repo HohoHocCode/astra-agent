@@ -67,7 +67,19 @@ def command(args):
     files = inputs(size)
     engine = Search(RepositoryIndex(files))
     cap = getattr(args, "calls", MAX_CALLS)
-    result = execute(engine, query, getattr(args, "policy", None) or selected(cap), cap)
+    policy = getattr(args, "policy", None) or selected(cap)
+    memory = getattr(args, "memory", "off")
+    if memory == "off":
+        result = execute(engine, query, policy, cap)
+    else:
+        try:
+            from .memory_planner import experience_run
+        except ImportError:
+            result = execute(engine, query, policy, cap)
+            result["memory"] = {"state": "UNAVAILABLE", "stored": False}
+        else:
+            result = experience_run(engine, query, "tickets" if size == "tickets" else "shop",
+                                    mode=memory, planner=policy, cap=cap)
     engine.index.assert_same(files)
     if args.operation in ("demo", "graph"):
         result["mermaid"] = diagram(plan, result)

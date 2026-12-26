@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from .agent import Limits, run
 from .evidence import Ledger, PlanningTools, ref_for
 from .investigation import ReadTools, Script
@@ -29,7 +30,8 @@ LIMIT_ERRORS = {"time_limit", "call_limit", "context_limit", "step_limit",
 
 class Controller:
     """State belongs to one run. The controller issues one request per Agent turn."""
-    def __init__(self, tools, goal, mode, cap, clock):
+    def __init__(self, tools, goal, mode, cap, clock, advice=None):
+        self.advice = advice
         self.tools, self.goal, self.mode, self.cap = tools, goal, mode, cap
         self.clock, self.deadline = clock, clock() + SECONDS
         self.book = Ledger(tools.catalog, tools.query)
@@ -105,7 +107,9 @@ class Controller:
             catalog = self.tools.catalog
             selected = {r for r in candidates if r in catalog.rows and matches(r, anchor)}
             require(selected and (self.goal.traversal or len(selected) == 1), "insufficient_evidence")
-            self.options[step.branch] = sorted(selected, key=self.order)
+            choices = sorted(selected, key=self.order)
+            self.options[step.branch] = (self.advice.reorder(catalog, choices)
+                                         if self.advice else choices)
         else:
             options = self.options[step.branch]
             ref = options[0]
@@ -131,6 +135,12 @@ class Controller:
         while True:
             self.guard()
             step = choose(self.plan, self.state)
+            if (self.advice and step.action == "read_scope" and self.options.get(step.branch)
+                    and self.calls < self.cap and self.advice.narrow(
+                        self.tools.catalog, self.options[step.branch][0])):
+                step = replace(step, action="read_symbol", objective="Verify a bounded definition")
+                updated = tuple(step if s.id == step.id else s for s in self.plan.steps)
+                self.plan = validate(replace(self.plan, steps=updated))
             self.current = step
             self.mark(step, "READY")
             if step.action in READS and step.hop and not self.options.get(step.branch):
@@ -207,7 +217,7 @@ class Controller:
         return self.advance(on_text)
 
 
-def execute(engine, query, mode="adaptive", cap=MAX_CALLS, *, clock=time.monotonic):
+def execute(engine, query, mode="adaptive", cap=MAX_CALLS, *, clock=time.monotonic, advice=None):
     require(mode in MODES and type(cap) is int and 1 <= cap <= MAX_CALLS, "invalid_policy")
     goal = understand(query)
     report = {"policy": mode, "intent": goal.intent, "call_budget": cap, "files_written": [],
@@ -221,7 +231,7 @@ def execute(engine, query, mode="adaptive", cap=MAX_CALLS, *, clock=time.monoton
         return report
     tools = PlanningTools(engine, query)
     registry = ReadTools(engine, query, tools.method, tools.budget) if mode == "fixed" else tools
-    control = Controller(tools, goal, mode, cap, clock)
+    control = Controller(tools, goal, mode, cap, clock, advice if mode == "adaptive" else None)
     try:
         result = run(control, registry, query, Limits(steps=cap+1, calls=cap, errors=2,
                      context_bytes=CONTEXT, seconds=SECONDS), clock=clock)
