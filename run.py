@@ -34,6 +34,7 @@ def main() -> int:
         command.add_argument("--task", required=True, metavar="P01..P24")
         if op == "run":
             command.add_argument("--memory", choices=("off", "read", "learn"), default="off")
+            command.add_argument("--memory-policy", choices=("general", "exact", "stateless"))
             command.add_argument("--policy", choices=("fixed", "static", "adaptive"))
             command.add_argument("--calls", type=int, choices=range(1, 13), default=12)
         if op == "graph":

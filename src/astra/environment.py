@@ -22,7 +22,8 @@ def assess(checks):
         return "BLOCKED"
     if any(checks.get(k) is None for k in core):
         return "UNKNOWN"
-    if checks.get("git") is not True or checks.get("storage") is not True:
+    if (checks.get("git") is not True or checks.get("storage") is not True
+            or checks.get("sqlite_memory") is False):
         return "DEGRADED"
     return "READY"
 
@@ -36,6 +37,12 @@ def inspect():
               "loopback": None, "storage": None, "git": False}
     versions = {"python": platform.python_version(), "architecture": platform.machine(),
                 "git": None}
+    try:
+        import sqlite3
+        checks["sqlite_memory"] = hasattr(sqlite3.Connection, "backup")
+        versions["sqlite"] = sqlite3.sqlite_version
+    except ImportError:
+        checks["sqlite_memory"] = False
     try:
         from .offline_package import portable
         from .sessions import FORMAT

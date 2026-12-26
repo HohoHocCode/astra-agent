@@ -26,7 +26,8 @@ def lookup(root, engine, query, project, policy):
 
 def experience_run(engine, query, project, *, mode, root=ROOT, policy="general",
                    planner="adaptive", cap=12):
-    require(mode in ("off", "read", "learn") and policy in ("general", "exact", "stateless"),
+    require(mode in ("off", "read", "learn") and policy in ("general", "exact", "stateless")
+            and not (mode == "learn" and policy == "stateless"),
             "invalid_memory_mode")
     goal = understand(query)
     permitted = planner == "adaptive" and goal.intent not in ("unsafe", "unknown")

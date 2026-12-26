@@ -69,6 +69,10 @@ def command(args):
     cap = getattr(args, "calls", MAX_CALLS)
     policy = getattr(args, "policy", None) or selected(cap)
     memory = getattr(args, "memory", "off")
+    strategy = getattr(args, "memory_policy", None)
+    if strategy and (memory == "off" or (memory == "learn" and strategy == "stateless")):
+        from .protocol import AstraError
+        raise AstraError("invalid_memory_mode")
     if memory == "off":
         result = execute(engine, query, policy, cap)
     else:
@@ -79,7 +83,7 @@ def command(args):
             result["memory"] = {"state": "UNAVAILABLE", "stored": False}
         else:
             result = experience_run(engine, query, "tickets" if size == "tickets" else "shop",
-                                    mode=memory, planner=policy, cap=cap)
+                                    mode=memory, planner=policy, cap=cap, policy=strategy or "general")
     engine.index.assert_same(files)
     if args.operation in ("demo", "graph"):
         result["mermaid"] = diagram(plan, result)

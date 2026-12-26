@@ -4,6 +4,10 @@ from .protocol import require
 
 
 def eligible(db, row):
+    if (type(row["updated"]) is not int or row["updated"] < 0 or
+            any(type(row[k]) is not str or len(row[k]) != 64 for k in
+                ("id", "project", "snapshot", "goal", "target"))):
+        return False
     if (row["state"] != "ACTIVE" or row["contract"] != CONTRACT or row["action"] not in ACTIONS
             or row["id"] != rule_id(row["snapshot"], row["goal"], row["action"], row["target"])):
         return False

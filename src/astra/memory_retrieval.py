@@ -1,6 +1,7 @@
 """Retrieve at most three typed hints. Never add stored text to a model request."""
 import json
 import time
+from .evidence import ref_for
 from .experience_extractor import goal_id
 from .memory_policy import general_support
 from .memory_schema import CONTRACT, MAX_HINT_BYTES, MAX_HINTS, digest
@@ -63,7 +64,6 @@ def retrieve(db, engine, goal, project, mode):
         for path, symbols in index.symbols.items():
             if r["action"] == "prefer_symbol" and not oversized(index, path):
                 continue
-            from .evidence import ref_for
             if any(digest(ref_for(path, s.name)) == r["target"] for s in symbols):
                 matched = True
                 break
