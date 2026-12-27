@@ -261,6 +261,22 @@ comparisons also suffer this floor, use the clarification only on
 retrieval failures from output failures. Count unchanged inputs and
 repeated topics separately from new evidence.
 
+### A repeated input with two different answers
+
+In the first clarified comparison C06 was the cheapest apparent tie on
+correct tasks. C08 rendered a byte-identical user request on Dev 6 yet
+received a different result in the same session. Test order and variation
+by repeating this pair twice in separate sessions in opposite orders.
+Do not merge the repeats into the initial comparison.
+
+Take C06 and the next smallest full-score representation C04 to Dev 40–47
+alongside C01. This consecutive new block covers all eight route shapes.
+Rotate the order between adjacent pairs of tasks. Keep the same paid
+history, value clarification, scoring and six-read cap for all three
+formats. Include unreachable-in-budget cases as given. Count each
+representation's solved tasks, losses against C01 and total tokens.
+Apply the original quality and 10% saving rule before any further trial.
+
 ## Measurement conventions
 
 Report correct tasks and regressions first. Count all requests, tokens, cached
