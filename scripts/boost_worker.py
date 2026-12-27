@@ -243,6 +243,20 @@ def serve(b, session, pipe):
         client.close()
 
 
+def verify_interrupted(b, d, ended):
+    """Allow Windows to retire the listener. Never terminate a foreign owner."""
+    first = listeners = len(b.sockets())
+    for _ in range(20):
+        if not listeners:
+            break
+        time.sleep(.15)
+        listeners = len(b.sockets())
+    files = len(list(d.glob("local_*")))
+    b.save(d / "interrupted_job.json", dict(active=ended["active"], session_files=files,
+           listeners=listeners, initial_listeners=first))
+    require(not listeners and not files and ended["active"] == 0, "interrupted_cleanup_failed")
+
+
 def launch(b, pipe, doc):
     from forge_driver import driver
 
@@ -280,11 +294,14 @@ def launch(b, pipe, doc):
                         pipe.progress("teardown")
                         limits = b.final_checks(d, monitor, boss, [*session.phases, "teardown"])
             finally:
-                if boss.life._job:
-                    ended = boss.finish()
-                    b.save(d / "interrupted_job.json", dict(active=ended["active"],
-                           session_files=len(list(d.glob("local_*"))), listeners=len(b.sockets())))
-                pipe.box = None
+                try:
+                    if boss.life._job:
+                        verify_interrupted(b, d, boss.finish())
+                except BaseException:
+                    pipe.failure = "interrupted_cleanup_failed"
+                    raise
+                finally:
+                    pipe.box = None
             require(not b.sockets() and not list(d.glob("local_*"))
                     and b.load(d / "job.json")["active"] == 0, "release_unverified")
             keys = [r["key"] for r in session.history]

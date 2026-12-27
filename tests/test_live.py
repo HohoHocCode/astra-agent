@@ -107,6 +107,27 @@ class WireTests(unittest.TestCase):
         self.assertEqual(next_count(40, 30, 3), 4)
         self.assertEqual(next_count(60, 15, 3), 4)
 
+    def test_interrupted_cleanup_waits_but_fails_closed(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        with patch.object(sys, "path", sys.path.copy()):
+            worker = runpy.run_path(str(ROOT / "scripts" / "boost_worker.py"))
+        check = worker["verify_interrupted"]
+        with tempfile.TemporaryDirectory() as tmp, patch("time.sleep"):
+            b = SimpleNamespace(save=Mock(), sockets=Mock(side_effect=[[1], [1], []]))
+            root = Path(tmp)
+            check(b, root, {"active": 0})
+            record = b.save.call_args.args[1]
+            self.assertEqual((record["initial_listeners"], record["listeners"]), (1, 0))
+            for count, active in [(1, 0), (0, 1)]:
+                b.sockets = Mock(return_value=[1] * count)
+                with self.assertRaisesRegex(AstraError, "interrupted_cleanup_failed"):
+                    check(b, root, {"active": active})
+            (root / "local_remnant").touch()
+            with self.assertRaisesRegex(AstraError, "interrupted_cleanup_failed"):
+                check(b, root, {"active": 0})
+
     def test_timeouts_and_worker_eof(self):
         backend = LiveBackend()
         with self.assertRaisesRegex(AstraError, "worker_timeout"):
