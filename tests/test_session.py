@@ -135,8 +135,13 @@ class SessionTests(unittest.TestCase):
     def test_reject_redirect_and_never_leave_loopback(self):
         class Redirect(FixtureHandler):
             def do_POST(self):
+                # Closing a Windows socket with an unread POST body can reset the
+                # connection before the peer receives the 307 being tested.
+                size = int(self.headers["Content-Length"])
+                self.rfile.read(size)
                 self.send_response(307)
                 self.send_header("Location", "https://example.invalid/offline")
+                self.send_header("Content-Length", "0")
                 self.end_headers()
 
         create = socket.create_connection
