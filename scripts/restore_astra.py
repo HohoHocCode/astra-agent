@@ -143,6 +143,7 @@ pyproject.toml
 run.py
 scripts/boost_worker.py
 scripts/live.py
+scripts/live_audit.py
 scripts/live_summary.py
 scripts/measure.py
 scripts/public_pilot.py
@@ -206,6 +207,7 @@ src/astra/lifecycle_labels.py
 src/astra/lifecycle_trial.py
 src/astra/live.py
 src/astra/live_agent.py
+src/astra/live_audit.py
 src/astra/live_edits.py
 src/astra/live_inference.py
 src/astra/live_metrics.py
@@ -345,6 +347,7 @@ tests/test_history.py
 tests/test_improvement_proposal.py
 tests/test_lifecycle.py
 tests/test_live.py
+tests/test_live_audit.py
 tests/test_live_cli.py
 tests/test_live_study.py
 tests/test_live_tasks.py

@@ -47,6 +47,31 @@ separately. A completed task can still receive a failing score. A generated
 public sample is ungraded until independently evaluated. Store only raw
 predictions needed for grading in the private cache. Never push them.
 
+After all engines have stopped, run the following read-only audit on the
+original machine. It requires the installation, local session records and
+native sensor logs. It prints no inputs, outputs, file names or local paths.
+
+```powershell
+py -3.13 -I -B -S scripts/live_audit.py
+```
+
+The audit pairs each accepted ledger with exactly one native completion.
+A 30-second session-creation window narrows candidates. The ordered turn
+records, released guard fields, authentication check and zero active job
+must agree. A missing or ambiguous match fails the audit. Explicit aborts
+are counted by category. A live or truncated ledger without a release
+is an error. Host deferrals before creating a ledger are outside these
+counts. This verifies consistency between the local records. It does not
+authenticate those records against malicious changes.
+
+GPU utilization comes from existing device-wide samples during active
+`trial:turnN` phases. Report the distribution over samples and how many
+requests received no sample. Longer requests contribute more observations.
+These measurements include other activity on the device. They do not
+separate prefill and decode. Combined timing covers all completed sessions,
+including unsuccessful tasks, controls and duplicate prompts. Accuracy
+always comes from each separate task grader.
+
 ## What counts as success
 
 * **Protocol.** Separate non-streamed, streamed and JSON-in-text answers.
