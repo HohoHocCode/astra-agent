@@ -13,7 +13,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-2025
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -288,6 +288,21 @@ jobs:
               if ($m.verdict -ne 'LIMITED_GENERALIZATION' -or $m.mixed_gains_12 -ne 2 -or $mixed.methods.adaptive.correct -ne 19 -or $mixed.methods.r01.correct -ne 21 -or $stress.methods.r01.correct -ne 2) { throw 'G outcomes changed' }
               if ($m.coverage.mixed_check.helpful -ne 3 -or $m.coverage.stress_check.interventions -ne 0 -or $m.splits.check.regression -or $m.head_to_head.budget.wins -ne 1) { throw 'G comparison' }
               $m | Select-Object verdict,trials,parity_checks,mixed_gains_12,gain_families,elapsed_ms | ConvertTo-Json -Compress
+            }
+          }
+      - name: Check provider routing on Dev without live dependencies
+        shell: pwsh
+        run: |
+          foreach ($kind in @('planning', 'memory')) {
+            $data = python -I -B -S scripts/measure.py "routes-$kind-dev" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $data.model_loaded -or $data.split -ne 'dev') { throw 'Route job failed' }
+            if ($kind -eq 'planning') {
+              foreach ($cap in @('4', '6', '12')) {
+                $row = $data.results.$cap.reserved
+                if ($row.tasks -ne 64 -or $row.harmful -ne 0 -or $row.unsupported -ne 0) { throw 'Reservation failure' }
+              }
+            } elseif ($data.results.training.tasks -ne 64 -or $data.results.policies.exact.drift.harmful -ne 0) {
+              throw 'Unexpected transfer'
             }
           }
       - name: Verify 430 scripted smoke cases

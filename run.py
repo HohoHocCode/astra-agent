@@ -21,6 +21,9 @@ def main() -> int:
     recovery.add_parser("demo")
     recovery.add_parser("restore").add_argument("transaction")
     commands.add_parser("bench").add_argument("--task", metavar="S01..S430")
+    routes = commands.add_parser("routes", help="CPU-only 1.22 provider routing experiment")
+    routes.add_argument("operation", choices=("planning", "memory"))
+    routes.add_argument("--split", choices=("dev", "check"), default="dev")
     transfer = commands.add_parser("recovery-transfer").add_subparsers(
         dest="operation", required=True)
     for op in ("overview", "preflight", "preview", "coverage", "compare", "failures",
@@ -268,6 +271,11 @@ def main() -> int:
         elif args.action == "bench":
             from astra.bench import run_bench
             report = run_bench(args.task)
+        elif args.action == "routes":
+            from astra.route_lab import memory, planning
+            runner = memory if args.operation == "memory" else planning
+            report = dict(split=args.split, experiment=args.operation, model_loaded=False,
+                          results=runner(args.split))
         elif args.action == "session":
             from astra.sessions import list_sessions, resume, start
             directory = ROOT / "sessions"

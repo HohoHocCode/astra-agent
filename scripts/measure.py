@@ -38,6 +38,9 @@ def main():
     for view in ("overview", "preflight", "preview", "coverage", "compare", "failures",
                  "reliability", "evaluate", "report"):
         options["recovery-transfer-" + view] = ["recovery-transfer", view]
+    for split in ("dev", "check"):
+        for mode in ("planning", "memory"):
+            options[f"routes-{mode}-{split}"] = ["routes", mode, "--split", split]
     if len(sys.argv) != 2 or sys.argv[1] not in options:
         raise SystemExit("Usage: python -I -B -S scripts/measure.py " + "|".join(options))
     command = sys.argv[1]

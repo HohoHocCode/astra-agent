@@ -116,6 +116,7 @@ docs/retention-policy.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/root-cause-analysis.md
+docs/route-study.md
 docs/runtime.md
 docs/sandbox-benchmark.md
 docs/sandbox-isolation.md
@@ -192,6 +193,7 @@ src/astra/lifecycle_fixture.py
 src/astra/lifecycle_labels.py
 src/astra/lifecycle_trial.py
 src/astra/live.py
+src/astra/live_metrics.py
 src/astra/live_probes.py
 src/astra/live_wire.py
 src/astra/memory_cases.py
@@ -267,6 +269,10 @@ src/astra/retrieval_cases.py
 src/astra/retrieval_eval.py
 src/astra/retrieval_fixture.py
 src/astra/retrieval_labels.py
+src/astra/route_cases.py
+src/astra/route_lab.py
+src/astra/route_memory.py
+src/astra/route_search.py
 src/astra/runtime.py
 src/astra/sandbox_cases.py
 src/astra/sandbox_fixture.py
@@ -340,6 +346,7 @@ tests/test_regression_detection.py
 tests/test_repository_index.py
 tests/test_responses.py
 tests/test_retrieval.py
+tests/test_route_lab.py
 tests/test_runtime.py
 tests/test_sandbox_runner.py
 tests/test_sandbox_workspace.py
