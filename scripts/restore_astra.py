@@ -134,6 +134,8 @@ docs/task-decomposition.md
 docs/verification.md
 pyproject.toml
 run.py
+scripts/boost_worker.py
+scripts/live.py
 scripts/measure.py
 scripts/restore_astra.py
 src/astra/__init__.py
@@ -189,6 +191,9 @@ src/astra/lifecycle_eval.py
 src/astra/lifecycle_fixture.py
 src/astra/lifecycle_labels.py
 src/astra/lifecycle_trial.py
+src/astra/live.py
+src/astra/live_probes.py
+src/astra/live_wire.py
 src/astra/memory_cases.py
 src/astra/memory_cli.py
 src/astra/memory_consolidation.py
@@ -308,6 +313,7 @@ tests/test_generalization_runner.py
 tests/test_history.py
 tests/test_improvement_proposal.py
 tests/test_lifecycle.py
+tests/test_live.py
 tests/test_memory_planner.py
 tests/test_memory_profiler.py
 tests/test_memory_session.py
