@@ -105,7 +105,8 @@ def parser():
         else:
             cmd.add_argument("--mode", choices=EDIT_MODES, default="baseline")
     public = modes.add_parser("public", help="Generate only, grade with public_pilot.py")
-    public.add_argument("dataset", choices=("bfcl", "human", "mbpp", "exercises"))
+    from astra.public_pilot import IDS
+    public.add_argument("dataset", choices=(*IDS, "exercises"))
     public.add_argument("part", choices=("first", "rest", "all", "chunk"))
     public.add_argument("--range", nargs=2, type=int, metavar=("START", "STOP"),
                         help="Zero-based [start, stop) slice for chunk")

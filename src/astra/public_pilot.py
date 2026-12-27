@@ -15,11 +15,14 @@ from types import SimpleNamespace
 from .protocol import Completion, Message, Request, parse_object, require
 from .public_inputs import BFCL, HUMAN, MBPP, checked
 
-BFCL_FILE = "bfcl_eval/data/BFCL_v4_simple_python.json"
+BFCL_FILE = "bfcl_eval/data/BFCL_v4_{}.json"
+SELECTION = ("multiple", "parallel", "parallel_multiple", "irrelevance")
+FUNCTIONS = ("bfcl", *SELECTION)
 IDS = {
     "bfcl": tuple(f"simple_python_{i}" for i in range(10)),
     "human": tuple(f"HumanEval/{i}" for i in range(10)),
     "mbpp": tuple(f"Mbpp/{i}" for i in (2, 3, 4, 6, 7, 8, 9, 11, 12, 14)),
+    **{key: tuple(f"{key}_{i}" for i in range(10, 20)) for key in SELECTION},
 }
 
 
@@ -53,11 +56,14 @@ def _bfcl():
 
 
 def _lines(name, answers=False):
-    if name == "bfcl":
-        path = BFCL_FILE.replace("/data/", "/data/possible_answer/") if answers else BFCL_FILE
+    if name in FUNCTIONS:
+        require(not (name == "irrelevance" and answers), "no_reference")
+        path = BFCL_FILE.format("simple_python" if name == "bfcl" else name)
+        if answers:
+            path = path.replace("/data/", "/data/possible_answer/")
         with zipfile.ZipFile(io.BytesIO(checked(BFCL))) as wheel:
             lines = wheel.read(path).splitlines()
-        require(len(lines) == 400, "bfcl_size")
+        require(len(lines) == {"bfcl": 400, "irrelevance": 240}.get(name, 200), "bfcl_size")
     else:
         require(name in ("human", "mbpp"), "unknown_benchmark")
         data = checked(HUMAN if name == "human" else MBPP)
@@ -69,10 +75,10 @@ def _lines(name, answers=False):
 def records(name, answers=False):
     lines = _lines(name, answers)
     result = {}
-    for index, key in enumerate(IDS[name]):
+    for index, key in enumerate(IDS[name], 10 if name in SELECTION else 0):
         data = json.loads(lines[index])
-        require(data.get("id" if name == "bfcl" else "task_id") == key, "pilot_order")
-        if not answers and name != "bfcl":
+        require(data.get("id" if name in FUNCTIONS else "task_id") == key, "pilot_order")
+        if not answers and name not in FUNCTIONS:
             data = {k: data[k] for k in ("prompt", "entry_point")}
         result[key] = data
     return result
@@ -87,13 +93,14 @@ class Prompt:
 def prompts(name):
     result = []
     for key, obj in records(name).items():
-        if name == "bfcl":
+        if name in FUNCTIONS:
             lib = _bfcl()
             schema = lib["convert_to_tool"](obj["function"], lib["GORILLA_TO_OPENAPI"],
                                              lib["ModelStyle"].OPENAI_COMPLETIONS)
             require(len(obj["question"]) == 1, "single_turn")
             messages = tuple(Message(m["role"], m["content"]) for m in obj["question"][0])
-            req = Request(messages, tuple(schema), 256, tool_choice="auto")
+            req = Request(messages, tuple(schema), 512 if "parallel" in name else 256,
+                          tool_choice="auto")
         else:
             guide = ("Return a complete Python solution including the function definition and "
                      "any imports. Output only Python code. Do not include examples or tests.")
@@ -104,7 +111,10 @@ def prompts(name):
 
 
 def prediction(name: str, reply: Completion):
-    if name == "bfcl":
+    if name == "irrelevance":
+        return dict(calls=len(reply.message.calls), complete=reply.finish == "stop",
+                    nonempty=bool((reply.message.content or "").strip()))
+    if name in FUNCTIONS:
         return [{c.name: parse_object(c.arguments)} for c in reply.message.calls]
     if reply.finish != "stop" or reply.message.calls:
         return ""
@@ -113,16 +123,25 @@ def prediction(name: str, reply: Completion):
     return match[1] if match else body
 
 
-def grade_bfcl(key, calls):
-    require(key in IDS["bfcl"] and isinstance(calls, list), "bad_prediction")
+def grade_bfcl(key, calls, name="bfcl"):
+    require(name in FUNCTIONS and key in IDS[name], "bad_prediction")
+    if name == "irrelevance":
+        require(isinstance(calls, dict) and type(calls.get("calls")) is int
+                and calls["calls"] >= 0 and type(calls.get("complete")) is bool
+                and type(calls.get("nonempty")) is bool, "bad_prediction")
+        ok = calls["calls"] == 0 and calls["complete"] and calls["nonempty"]
+        reason = "called" if calls["calls"] else "incomplete"
+        return dict(ok=ok, reason="abstained" if ok else reason)
+    require(isinstance(calls, list), "bad_prediction")
     require(all(isinstance(row, dict) and len(row) == 1
                 and isinstance(next(iter(row.values())), dict) for row in calls),
             "bad_prediction")
     lib = _bfcl()
-    item = records("bfcl")[key]
-    truth = records("bfcl", answers=True)[key]
+    item = records(name)[key]
+    truth = records(name, answers=True)[key]
     result = lib["ast_checker"](item["function"], calls, truth["ground_truth"],
-                                lib["Language"].PYTHON, "simple_python", "astra")
+                                lib["Language"].PYTHON,
+                                "simple_python" if name == "bfcl" else name, "astra")
     return dict(ok=result["valid"], reason="correct" if result["valid"] else result["error_type"])
 
 
@@ -136,3 +155,31 @@ def bfcl_controls():
         checks.append(not grade_bfcl(key, bad)["ok"])
     require(all(checks), "grader_controls")
     return len(checks)
+
+
+def selection_controls():
+    """One correct and two incorrect examples per additional function category."""
+    lib = _bfcl()
+    descriptions = [dict(name=name, description="Read n.", parameters=dict(
+        type="dict", properties=dict(n=dict(type="integer", description="Positive")),
+        required=["n"])) for name in ("f", "g")]
+    passed = 0
+    for category in SELECTION[:-1]:
+        calls = [{"f": {"n": 1}}]
+        answers = [{"f": {"n": [1]}}]
+        if category != "multiple":
+            fn = "f" if category == "parallel" else "g"
+            calls.insert(0, {fn: {"n": 2}})
+            answers.append({fn: {"n": [2]}})
+        for prediction_, expected in [(calls, True), ([], False),
+                                      ([{"invalid": {}}] + calls[1:], False)]:
+            result = lib["ast_checker"](descriptions, prediction_, answers,
+                                        lib["Language"].PYTHON, category, "astra")
+            require(result["valid"] is expected, "selection_control")
+            passed += 1
+    for count, complete, expected in [(0, True, True), (0, False, False), (1, True, False)]:
+        data = dict(calls=count, complete=complete, nonempty=True)
+        result = grade_bfcl(IDS["irrelevance"][0], data, "irrelevance")
+        require(result["ok"] is expected, "selection_control")
+        passed += 1
+    return passed

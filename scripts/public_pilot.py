@@ -11,7 +11,7 @@ from astra.ledgers import read_run
 from astra import polyglot
 from astra.protocol import AstraError, require
 from astra.public_inputs import PINS, acquire, checked
-from astra.public_pilot import IDS, bfcl_controls, grade_bfcl, prompts
+from astra.public_pilot import FUNCTIONS, IDS, bfcl_controls, grade_bfcl, prompts, selection_controls
 from astra.wasm_grade import prepared, run_guest
 
 
@@ -46,7 +46,8 @@ def execute(args):
         for name in PINS:
             checked(name)
         return {"assets": len(PINS) + 1, "exercises": len(polyglot.prompts()),
-                "inputs": {k: len(prompts(k)) for k in IDS}, "bfcl_controls": bfcl_controls()}
+                "inputs": {k: len(prompts(k)) for k in IDS}, "bfcl_controls": bfcl_controls(),
+                "selection_controls": selection_controls()}
     if args.action == "controls":
         capacity()
         return run_guest([], controls=True)
@@ -67,10 +68,13 @@ def execute(args):
     if name == "exercises":
         capacity()
         return polyglot.grade(predictions)
-    if name == "bfcl":
+    if name in FUNCTIONS:
         bfcl_controls()
-        results = [dict(key=key, **grade_bfcl(key, value)) for key, value in predictions.items()]
-        method = "BFCL V4 Python AST, pinned checker with local model mapping"
+        if name != "bfcl":
+            selection_controls()
+        results = [dict(key=key, **grade_bfcl(key, value, name)) for key, value in predictions.items()]
+        method = ("Local no-call check using BFCL V4 inputs" if name == "irrelevance" else
+                  "BFCL V4 Python AST, pinned checker with local model mapping")
     else:
         capacity()
         results = run_guest(prepared(name, predictions))["results"]

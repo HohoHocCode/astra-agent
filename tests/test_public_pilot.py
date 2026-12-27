@@ -9,7 +9,7 @@ from unittest.mock import patch
 from astra.ledgers import decode_run, read_run
 from astra.protocol import CONTEXT, MODEL, AstraError, Completion, Message, Usage, encode
 from astra.public_inputs import PINS, checked
-from astra.public_pilot import IDS, prediction, prompts
+from astra.public_pilot import IDS, SELECTION, grade_bfcl, prediction, prompts
 from astra.wasm_grade import unpack
 
 
@@ -27,7 +27,9 @@ class PilotTests(unittest.TestCase):
                 checked(name)
 
     def test_scope_and_one_question(self):
-        self.assertEqual([len(set(ids)) for ids in IDS.values()], [10, 10, 10])
+        self.assertEqual([len(set(ids)) for ids in IDS.values()], [10] * 7)
+        for name in SELECTION:
+            self.assertEqual(IDS[name], tuple(f"{name}_{i}" for i in range(10, 20)))
         key = IDS["human"][0]
         data = dict(prompt="Implement f.", entry_point="f", canonical_solution="blocked")
         with patch("astra.public_pilot.records", return_value={key: data}):
@@ -40,6 +42,15 @@ class PilotTests(unittest.TestCase):
         for reason, want in (("length", ""), ("stop", "def f(): pass")):
             result = Completion(answer, reason, Usage(100, 18))
             self.assertEqual(prediction("human", result), want)
+
+    def test_abstention_requires_a_complete_nonempty_non_call(self):
+        for reply, finish, expected in [("No suitable tool.", "stop", True),
+                                        ("", "stop", False), ("Truncated", "length", False)]:
+            result = Completion(Message("assistant", reply), finish, Usage(20, 2))
+            value = prediction("irrelevance", result)
+            self.assertEqual(grade_bfcl("irrelevance_10", value, "irrelevance")["ok"], expected)
+        with self.assertRaises(AstraError):
+            grade_bfcl("multiple_10", [], "parallel")
 
     def test_only_registered_ledgers(self):
         for value in ("../public.jsonl", "public-1.jsonl", "public-12.txt"):

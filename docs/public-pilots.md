@@ -8,12 +8,13 @@ in these scripts is explicit data acquisition with `fetch`.
 | Input | Frozen sample | Grading boundary |
 | --- | --- | --- |
 | [Berkeley Function Calling Leaderboard V4](https://gorilla.cs.berkeley.edu/leaderboard.html) | First ten of the 400 `simple_python` records in [bfcl-eval 2025.12.17](https://pypi.org/project/bfcl-eval/2025.12.17/), IDs 0–9 | Upstream Python AST checker and its tool conversion functions. |
+| BFCL V4 follow-up | IDs 10–19 separately in `multiple`, `parallel`, `parallel_multiple` and `irrelevance` | Upstream checker for the first three, a separate local abstention check for the last. |
 | [HumanEval+](https://huggingface.co/datasets/evalplus/humanevalplus) | Release v0.1.10, IDs 0–9 of 164 | Base then additional inputs against the same greedy sample. |
 | [MBPP+](https://huggingface.co/datasets/evalplus/mbppplus) | Release v0.2.0, first ten of 378, IDs 2, 3, 4, 6, 7, 8, 9, 11, 12 and 14 | Same protocol, including tuple inputs on task 2 and set comparisons on 2 and 7. |
 | [Aider Polyglot Python](https://github.com/Aider-AI/polyglot-benchmark/tree/7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f/python/exercises/practice) | grade-school, list-ops, phone-number, simple-linked-list, transpose | One proposed replacement per starter module against 97 upstream unit tests. |
 | [SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified) | Capacity assessment only | The [official harness](https://github.com/SWE-bench/SWE-bench#readme) recommends at least 120 GB free, 16 GB RAM and eight cores on x86-64. Local free space was below the storage recommendation. |
 
-The first three pilots use a fixed release-order prefix. The five Python
+The original BFCL, HumanEval+ and MBPP+ pilots use a fixed release-order prefix. The five Python
 exercises were selected for API variety and lack of external services. These
 are convenience samples, not random samples or estimates of benchmark-wide
 pass rates. No task can be replaced after seeing model behavior.
@@ -25,7 +26,16 @@ wheel. It loads the Python mappings and supplies local OpenAI-style name
 normalization, without importing commercial clients or JavaScript and Java
 converters. It requires native tool calls. Six control outcomes cover a
 valid result, incorrect number of calls, function selection, required fields
-and argument values. This is a single-category pilot, not the full BFCL CLI.
+and argument values. The single-function pilot precedes a distinct follow-up
+on function selection, multiple calls and avoiding irrelevant tools. The
+follow-up uses the same release and a fixed second block of ten records in
+each category, selected before generation after reviewing tool names and
+input sizes. It uses twelve further controls, including reversed, missing
+and incorrect calls. Keep each category separate. Give multi-call prompts
+512 output tokens and the other categories 256. The local irrelevance check
+requires a complete nonempty text response and zero calls. It does not
+judge the veracity of that response. No function from the dataset is ever
+executed. This procedure does not run the full BFCL CLI.
 
 The two Python generation pilots use the test inputs and reference functions
 from the releases selected by [EvalPlus 0.3.1](https://github.com/evalplus/evalplus/releases/tag/v0.3.1).
@@ -67,8 +77,9 @@ py -3.13 -I -B -S scripts/public_pilot.py reference exercises
 ```
 
 For each dataset run the first case, close the engine and grade it. Verify
-the plumbing before processing the remainder. Use `bfcl`, `human`, `mbpp`
-or `exercises`. The arguments after `grade DATASET` are basenames printed by
+the plumbing before processing the remainder. Use `bfcl`, `human`, `mbpp`,
+`exercises` or the four follow-up names in the table. The arguments after
+`grade DATASET` are basenames printed by
 the live command. A shortened session can use `chunk --range 1 4` for records
 at positions 1, 2 and 3. The final grade requires the exact original sequence
 without gaps, repeated IDs or incomplete ledgers.
