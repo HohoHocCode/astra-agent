@@ -119,6 +119,7 @@ docs/retention-policy.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/root-cause-analysis.md
+docs/route-results.md
 docs/route-study.md
 docs/runtime.md
 docs/sandbox-benchmark.md
