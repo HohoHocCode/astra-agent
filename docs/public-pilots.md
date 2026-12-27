@@ -86,6 +86,39 @@ these values, test cases, grades or reference code. In the score JSON,
 `tasks` includes all predictions, `fully_graded` is the full-score
 denominator and `partial_exclusions` counts unavailable extra inputs.
 
+## Do count reminders improve multi-call requests?
+
+On the first ten `parallel` tasks, the two observed call-count errors
+each returned one call where three were expected. Four synthetic pairs
+also established that dotted function names with existing underscores
+are mapped correctly by the Python checker. Compare a short, generic
+checklist with the recorded baselines on all four BFCL follow-up groups
+before considering a new sample. This is a paired retry on known tasks.
+
+The checklist addresses independent actions, argument association and
+abstention. It does not tell the model the task category, expected count,
+test results or previous response. Keep the same user question, tool
+definitions, automatic tool choice, budgets and grading boundary. Use
+separate engine sessions. Preserve all first-attempt scores. Check
+the count-error change in the two multi-call groups alongside per-task
+gains and losses. Include the multiple-choice group and no-call group
+to catch unwanted extra calls.
+
+Only consider a new evaluation if there is a positive net gain without
+losing any previously correct item, including the abstention controls.
+Count one response per task in each condition. Tool calls are never
+dispatched, including operations that would have side effects.
+
+Use the same `first` and `rest` stages as the initial sample. Add
+`--checklist` to both the live and grade commands.
+
+```powershell
+py -3.13 -I -B -S scripts/live.py public parallel first --checklist
+py -3.13 -I -B -S scripts/public_pilot.py grade parallel $firstLedger --checklist
+py -3.13 -I -B -S scripts/live.py public parallel rest --checklist
+py -3.13 -I -B -S scripts/public_pilot.py grade parallel $firstLedger $remainingLedger --checklist
+```
+
 ## Fidelity and limitations
 
 The BFCL adapter uses the actual upstream checker bodies from the verified

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from astra.ledgers import decode_run, read_run
@@ -43,6 +44,23 @@ class PilotTests(unittest.TestCase):
         for reason, want in (("length", ""), ("stop", "def f(): pass")):
             result = Completion(answer, reason, Usage(100, 18))
             self.assertEqual(prediction("human", result), want)
+
+    def test_checklist_changes_only_a_fixed_system_message(self):
+        lib = dict(ModelStyle=SimpleNamespace(OPENAI_COMPLETIONS="chat"),
+                   convert_to_tool=lambda tools, *_: tools, GORILLA_TO_OPENAPI={})
+        data = {"parallel_10": dict(function=[dict(type="function", function=dict(name="read"))],
+                                     question=[[dict(role="user", content="request")]])}
+        with (patch("astra.public_pilot._bfcl", return_value=lib),
+              patch("astra.public_pilot.records", return_value=data)):
+            first = prompts("parallel")[0].request.wire(True)
+            option = prompts("parallel", checklist=True)[0].request.wire(True)
+            note = option["messages"].pop(0)
+            self.assertEqual(note["role"], "system")
+            self.assertNotIn("parallel_10", note["content"])
+            self.assertEqual(option, first)
+            for name in ("bfcl", "mbpp_a", "human"):
+                with self.assertRaisesRegex(AstraError, "checklist_scope"):
+                    prompts(name, checklist=True)
 
     def test_review_is_separate_and_has_identical_task_and_cap(self):
         data = {"Mbpp/61": dict(prompt="Implement f.", entry_point="f")}

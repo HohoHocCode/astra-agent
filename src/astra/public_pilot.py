@@ -105,8 +105,14 @@ class Prompt:
     request: Request = field(repr=False)
 
 
-def prompts(name, *, review=False):
+CHECKLIST = ("Identify each independent requested action. Choose matching tools and keep each "
+             "action's arguments together. Include all needed calls in this turn. Check for missed "
+             "or duplicate actions. If no tool fits, explain briefly without calling a tool.")
+
+
+def prompts(name, *, review=False, checklist=False):
     require(not review or name in EXTENDED, "review_scope")
+    require(not checklist or name in SELECTION, "checklist_scope")
     result = []
     for key, obj in records(name).items():
         if name in FUNCTIONS:
@@ -115,6 +121,8 @@ def prompts(name, *, review=False):
                                              lib["ModelStyle"].OPENAI_COMPLETIONS)
             require(len(obj["question"]) == 1, "single_turn")
             messages = tuple(Message(m["role"], m["content"]) for m in obj["question"][0])
+            if checklist:
+                messages = (Message("system", CHECKLIST), *messages)
             req = Request(messages, tuple(schema), 512 if "parallel" in name else 256,
                           tool_choice="auto")
         else:
@@ -203,3 +211,29 @@ def selection_controls():
         require(result["ok"] is expected, "selection_control")
         passed += 1
     return passed
+
+
+def name_controls():
+    """A dotted namespace and an existing underscore must survive conversion together."""
+    lib = _bfcl()
+    specs = [dict(name=name, description="Read n.", parameters=dict(
+        type="dict", properties=dict(n=dict(type="integer", description="Positive")),
+        required=["n"])) for name in ("a.b_c", "a.d")]
+    actual = lib["convert_to_tool"](copy.deepcopy(specs), lib["GORILLA_TO_OPENAPI"],
+                                    lib["ModelStyle"].OPENAI_COMPLETIONS)
+    require([t["function"]["name"] for t in actual] == ["a_b_c", "a_d"], "conversion_control")
+    checks = 0
+    for category in ("simple_python", "multiple", "parallel", "parallel_multiple"):
+        for correct in (True, False):
+            calls = [{"a_b_c" if correct else "a_d": {"n": 1}}]
+            answers = [{"a.b_c": {"n": [1]}}]
+            if category.startswith("parallel"):
+                same = category == "parallel"
+                calls.append({"a_b_c" if same else "a_d": {"n": 2}})
+                answers.append({"a.b_c" if same else "a.d": {"n": [2]}})
+            declared = specs if "multiple" in category else specs[:1]
+            outcome = lib["ast_checker"](declared, calls, answers,
+                                         lib["Language"].PYTHON, category, "astra")
+            require(outcome["valid"] is correct, "name_control")
+            checks += 1
+    return checks

@@ -14,13 +14,14 @@ from astra.public_pair import paired
 from astra.protocol import AstraError, require
 from astra.public_inputs import PINS, acquire, checked
 from astra.public_pilot import (
-    EXTENDED, FUNCTIONS, IDS, bfcl_controls, grade_bfcl, prompts, selection_controls,
+    EXTENDED, FUNCTIONS, IDS, SELECTION, bfcl_controls, grade_bfcl, name_controls, prompts, selection_controls,
 )
 from astra.wasm_grade import coverage, prepared, run_guest
 
 
-def collect(name, files, *, review=False):
+def collect(name, files, *, review=False, checklist=False):
     require(not review or name in EXTENDED, "review_scope")
+    require(not checklist or name in SELECTION, "checklist_scope")
     keys = tuple(polyglot.CASES) if name == "exercises" else IDS[name]
     results = {}
     for filename in files:
@@ -30,7 +31,7 @@ def collect(name, files, *, review=False):
             key, info = item["case"], item["result"]
             require(key in keys and key not in results and len(item["rows"]) == 1
                     and info.get("dataset") == name
-                    and info.get("mode") == ("review" if review else "greedy"),
+                    and info.get("mode") == ("review" if review else "checklist" if checklist else "greedy"),
                     "pilot_record")
             results[key] = info["prediction"]
     require(tuple(results) in (keys[:1], keys), "pilot_coverage")
@@ -53,7 +54,7 @@ def execute(args):
             checked(name)
         return {"assets": len(PINS) + 1, "exercises": len(polyglot.prompts()),
                 "inputs": {k: len(prompts(k)) for k in IDS}, "bfcl_controls": bfcl_controls(),
-                "selection_controls": selection_controls()}
+                "selection_controls": selection_controls(), "name_controls": name_controls()}
     if args.action == "controls":
         capacity()
         return run_guest([], controls=True)
@@ -86,12 +87,13 @@ def execute(args):
                 "partial_exclusions": check["partial_exclusions"],
                 **{k: sum(r[k]["passed"] for r in results) for k in ("base", "plus")}}
     name = args.dataset
-    predictions = collect(name, args.files, review=args.review)
+    predictions = collect(name, args.files, review=args.review, checklist=args.checklist)
     if name == "exercises":
         capacity()
         return polyglot.grade(predictions)
     if name in FUNCTIONS:
         bfcl_controls()
+        name_controls()
         if name != "bfcl":
             selection_controls()
         results = [dict(key=key, **grade_bfcl(key, value, name)) for key, value in predictions.items()]
@@ -107,6 +109,7 @@ def execute(args):
               {"passed": sum(r["ok"] for r in results)})
     return {"dataset": name, "pilot": True, "method": method, "tasks": len(results),
             **({"mode": "review"} if args.review else {}),
+            **({"mode": "checklist"} if args.checklist else {}),
             **scores, "results": results}
 
 
@@ -130,6 +133,7 @@ def main():
     grade = sub.add_parser("grade")
     grade.add_argument("dataset", choices=(*IDS, "exercises"))
     grade.add_argument("--review", action="store_true", help="Accept only boundary-review responses")
+    grade.add_argument("--checklist", action="store_true", help="Accept only checklist responses")
     grade.add_argument("files", nargs="+", help="Basenames of released local ledgers, in order")
     args = parser.parse_args()
     try:

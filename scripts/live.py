@@ -71,8 +71,8 @@ def run_batch(backend, args, record):
         for item in args.items:
             reply = backend.stream(item.request, lambda _: None)
             # "ok" here denotes a completed sample, never code/test correctness.
-            record(item.key, {"ok": True, "reason": "ungraded",
-                              "mode": "review" if args.review else "greedy",
+            mode = "review" if args.review else "checklist" if args.checklist else "greedy"
+            record(item.key, {"ok": True, "reason": "ungraded", "mode": mode,
                               "dataset": args.dataset,
                               "prediction": prediction(args.dataset, reply)})
     elif args.action == "revise":
@@ -131,6 +131,7 @@ def parser():
     public.add_argument("dataset", choices=(*IDS, "exercises"))
     public.add_argument("part", choices=("first", "rest", "all", "chunk"))
     public.add_argument("--review", action="store_true", help="Boundary prompt on EvalPlus follow-ups only")
+    public.add_argument("--checklist", action="store_true", help="Action inventory on BFCL follow-ups")
     public.add_argument("--range", nargs=2, type=int, metavar=("START", "STOP"),
                         help="Zero-based [start, stop) slice for chunk")
     revise = modes.add_parser("revise", help="One independent retry on failed public modules")
@@ -178,8 +179,9 @@ def execute(args):
     if args.action == "public":
         from astra import polyglot, public_pilot
         require(not args.review or args.dataset in public_pilot.EXTENDED, "review_scope")
+        require(not args.checklist or args.dataset in public_pilot.SELECTION, "checklist_scope")
         batch = (polyglot.prompts() if args.dataset == "exercises"
-                 else public_pilot.prompts(args.dataset, review=args.review))
+                 else public_pilot.prompts(args.dataset, review=args.review, checklist=args.checklist))
         if args.part == "chunk":
             require(args.range and 0 <= args.range[0] < args.range[1] <= len(batch), "chunk_range")
             args.items = batch[slice(*args.range)]
