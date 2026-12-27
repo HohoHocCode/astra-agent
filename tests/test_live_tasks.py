@@ -5,7 +5,7 @@ from unittest.mock import patch
 from astra.fixture import Project
 from astra.change_manager import ChangeManager
 from astra.live_agent import Observed, TypedCheckout, investigate, trial
-from astra.live_edits import REVIEW_CASES, review_only
+from astra.live_edits import REVIEW_CASES, check_preview, review_only
 from astra.multi_fixture import CheckoutRegistry
 from astra.protocol import AstraError, Completion, Message, ToolCall, Usage, encode, parse_object
 
@@ -212,3 +212,13 @@ class LiveTaskTests(unittest.TestCase):
         self.assertEqual(row["independent"]["passed"], 2)
         self.assertEqual(row["trace"], ["read_file", "run_tests", "preview_patch"])
         self.assertTrue(row["cleaned"] and row["restored"])
+
+    def test_independent_fixed_preview_evidence(self):
+        for case in REVIEW_CASES:
+            counts = check_preview(case)
+            correct = all(c["passed"] == c["total"] for c in counts.values())
+            self.assertEqual(correct, case in ("addition", "quantity"))
+            outcome = review_only(Script("unsure"), case, choice=True, checks=counts)
+            self.assertEqual(outcome["test_counts"], counts)
+            self.assertFalse(outcome["ok"])
+            self.assertEqual(outcome["writes"], 0)

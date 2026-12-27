@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from astra.live import LiveBackend
 from astra.live_agent import EDIT_MODES, READ, REPAIR, investigate, trial
-from astra.live_edits import REVIEW_CASES, review_only
+from astra.live_edits import REVIEW_CASES, check_preview, review_only
 from astra.live_inference import LEVELS, SCHEMAS, length, schema
 from astra.live_probes import PROBES, try_probe
 from astra.live_study import ARMS, study
@@ -51,7 +51,7 @@ def run_batch(backend, args, record):
         record("local_answer", dict(ok=reply.finish == "stop", reason=reply.finish))
     elif args.action == "review":
         for name in (args.case or REVIEW_CASES):
-            record(name, review_only(backend, name, choice=args.choice))
+            record(name, review_only(backend, name, choice=args.choice, checks=args.checks.get(name)))
     elif args.action in ("readonly", "repair"):
         for name in (args.case or (READ if args.action == "readonly" else REPAIR)):
             result = (investigate(backend, name, verify=args.verify, guided=args.guided,
@@ -102,6 +102,7 @@ def parser():
     review = modes.add_parser("review", help="Disconnected review of correct and incorrect diffs")
     review.add_argument("--case", choices=REVIEW_CASES, action="append")
     review.add_argument("--choice", action="store_true", help="Require an apply or decline decision")
+    review.add_argument("--tests", action="store_true", help="Show precomputed fixture test counts")
     for name, cases in (("readonly", READ), ("repair", REPAIR)):
         cmd = modes.add_parser(name)
         cmd.add_argument("--case", choices=cases, action="append")
@@ -150,6 +151,9 @@ def execute(args):
                 and len(args.index) * len(args.arm) <= 24, "unpaired_trials")
     if args.action == "repair" and args.mode == "typed":
         require(args.case == ["checkout"], "typed_checkout_only")
+    if args.action == "review":
+        args.checks = ({case: check_preview(case) for case in (args.case or REVIEW_CASES)}
+                       if args.tests else {})
     if args.action == "public":
         from astra import polyglot, public_pilot
         require(not args.review or args.dataset in public_pilot.EXTENDED, "review_scope")

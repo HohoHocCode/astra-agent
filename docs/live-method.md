@@ -110,6 +110,15 @@ It does not force an approval. On the existing templates only,
 invalid decision stops before a write. Never use a review result as a
 substitute for checking templates, tests, restoration or user approval.
 
+After an incorrect acceptance in dry review, test one additional condition
+with `review --choice --tests`. Compute trusted template test counts before
+launch and include just the counts next to each diff. The model cannot set
+the counts or trigger writes. Separately evaluate a rule that vetoes an
+approval when a test fails. A veto cannot rescue good edits declined by the
+model. These four cases were deliberately chosen to have discriminating
+checks. They cannot demonstrate that passing tests prove arbitrary edits
+correct.
+
 | Group | Variants and limits |
 | --- | --- |
 | Prompt | Minimal, structured goal, tool-first, silent planning, verification, one example, adaptive retry advice and shorter schema. |
