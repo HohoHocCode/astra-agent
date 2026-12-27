@@ -18,7 +18,7 @@ from .tools import Registry
 
 READ = ("workers", "navigation", "dependency", "localize", "trace")
 REPAIR = ("proposal", "calculator", "correction", "checkout")
-EDIT_MODES = ("baseline", "serial", "staged", "typed", "choice")
+EDIT_MODES = ("baseline", "serial", "staged", "typed", "choice", "reported")
 SERIAL = (" Send exactly one tool call and wait for its result. Two calls in one response "
           "will abort the entire task, even for read-only tools. Stop after each call.")
 _AGENT_STOPS = {"tool_error_limit", "step_limit", "repeat_limit", "call_limit", "token_limit",
@@ -174,9 +174,10 @@ def repair_calculator(model, correction=False, mode="baseline"):
                  "Observe its failing tests and automatic restore. Then preview a fresh fix.")
     registry = ObservedCalculator()
     with registry:
-        if mode in ("staged", "choice"):
-            driver = Stages(model, registry, choice=mode == "choice")
-            answer, facts = driver.run("correction" if correction else "calculator")
+        if mode in ("staged", "choice", "reported"):
+            driver = Stages(model, registry, choice=mode != "staged")
+            answer, facts = driver.run("correction" if correction else "calculator",
+                                       reported=mode == "reported")
         else:
             if mode == "serial":
                 task += SERIAL
@@ -193,7 +194,8 @@ def repair_calculator(model, correction=False, mode="baseline"):
             registry._rollback()
         require(registry.snapshot() == calculator.ORIGINAL, "rollback_failed")
     require(registry.cleaned_up, "cleanup_failed")
-    return dict(ok=bool(passed and answer == "verified"), tests=tests, independent=independent,
+    return dict(ok=bool(passed and answer == "verified"), procedure_ok=bool(passed),
+                exact_report=answer == "verified", tests=tests, independent=independent,
                 actions=registry.events, mode=mode,
                 restored=True, cleaned=True, **facts)
 
@@ -221,8 +223,9 @@ def repair_checkout(model, mode="baseline"):
     manager = ChangeManager("quantity")
     with manager:
         registry = TypedCheckout(manager) if mode == "typed" else CheckoutRegistry(manager)
-        if mode in ("staged", "choice"):
-            answer, facts = Stages(model, registry, choice=mode == "choice").run("checkout")
+        if mode in ("staged", "choice", "reported"):
+            driver = Stages(model, registry, choice=mode != "staged")
+            answer, facts = driver.run("checkout", reported=mode == "reported")
         else:
             if mode == "serial":
                 task += SERIAL
@@ -241,7 +244,8 @@ def repair_checkout(model, mode="baseline"):
             manager.rollback()
         require(manager.snapshot() == manager.original, "rollback_failed")
     require(manager.cleaned_up, "cleanup_failed")
-    return dict(ok=passed and answer == "verified", tests=phases, independent=verify["success"],
+    return dict(ok=passed and answer == "verified", procedure_ok=bool(passed),
+                exact_report=answer == "verified", tests=phases, independent=verify["success"],
                 actions=[(row["tool"], row["status"]) for row in registry.trace],
                 writes=len(manager.writes), restored=True, cleaned=True, mode=mode, **facts)
 

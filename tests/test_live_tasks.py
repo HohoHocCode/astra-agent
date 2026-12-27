@@ -5,7 +5,7 @@ from unittest.mock import patch
 from astra.fixture import Project
 from astra.change_manager import ChangeManager
 from astra.live_agent import Observed, TypedCheckout, investigate, trial
-from astra.live_edits import REVIEW_CASES, check_preview, paired_review, review_only
+from astra.live_edits import REVIEW_CASES, check_preview, paired_review, review_only, test_status as status
 from astra.multi_fixture import CheckoutRegistry
 from astra.protocol import AstraError, Completion, Message, ToolCall, Usage, encode, parse_object
 
@@ -40,6 +40,44 @@ def change(operator):
 
 
 class LiveTaskTests(unittest.TestCase):
+    def test_verified_operation_and_exact_summary_are_independent(self):
+        steps = change("+"), ("apply_patch", {})
+        row = trial(Script(*steps, "all tests passed"), "calculator", mode="choice")
+        self.assertTrue(row["procedure_ok"] and row["model_summary"])
+        self.assertFalse(row["exact_report"] or row["ok"])
+        self.assertEqual(row["test_status"], "verified")
+        model = Script(*steps)
+        row = trial(model, "calculator", mode="reported")
+        self.assertTrue(row["ok"] and row["restored"] and row["cleaned"])
+        self.assertEqual(model.count, 2)
+        self.assertFalse(row["model_summary"])
+
+    def test_reporting_does_not_bypass_a_refusal_or_an_incorrect_diff(self):
+        row = trial(Script(change("+"), ("decline_change", {})), "calculator", mode="reported")
+        self.assertFalse(row["ok"] or row["procedure_ok"] or row["exact_report"])
+        self.assertEqual(row["reason"], "review_declined")
+        self.assertNotIn("test_status", row)
+        row = trial(Script(change("*"), ("apply_patch", {})), "calculator", mode="reported")
+        self.assertFalse(row["ok"] or row["procedure_ok"] or row["exact_report"])
+        self.assertEqual(row["test_status"], "failed")
+        self.assertEqual(row["tests"][-1], (1, True))
+
+    def test_checkout_summary_uses_final_results(self):
+        checked = {k: dict(passed=1, total=1)
+                   for k in ("syntax", "unit", "integration", "regression")}
+        valid = dict(phase="verify", checks=checked, success=True, restored=False)
+        for bad in (None, {}, dict(valid, phase="baseline"), dict(valid, checks={}),
+                    dict(valid, restored=True), dict(valid, success=False),
+                    dict(valid, checks=dict(checked, unit=dict(passed=True, total=1)))):
+            self.assertEqual(status("checkout", bad), "failed")
+        self.assertEqual(status("checkout", valid), "verified")
+        model = Script(("propose_edit", dict(path="src/pricing.py", variant="multiply")),
+                       ("propose_edit", dict(path="src/invoice.py", variant="forward_quantity")),
+                       ("apply_changes", {}))
+        row = trial(model, "checkout", mode="reported")
+        self.assertTrue(row["ok"] and row["independent"] and row["restored"] and row["cleaned"])
+        self.assertEqual((row["scheduled"], row["decisions"], row["writes"]), (7, 3, 2))
+
     def test_guess_is_not_evidence(self):
         result = trial(Script("src/pricing.py:3"), "navigation")
         self.assertTrue(result["answer_correct"])

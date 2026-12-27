@@ -142,6 +142,28 @@ the current static index and already opened sources, never the scorer's
 answer. A missing certificate, stale branch, incorrect refusal or exhausted
 budget remains a failure even if a plausible answer is produced.
 
+## Should the model repeat a machine-readable test result?
+
+An initial staged calculator trial with an explicit decline option reached
+4/4 after the edit and in the independent suite, but missed the complete
+task. The original result did not store an exact summary indicator. In a
+follow-up, record the physical and procedural outcome separately from
+an exact final answer. Do not store the text or change the acceptance rule.
+
+Run `repair --mode choice` on calculator, prescribed correction and checkout.
+At the final verification step compute a parallel status from the trusted
+test record. The model still interprets that record and produces the
+official answer. Count potential savings from removing **only** that last
+turn. In `--mode reported` the controller actually emits that status and
+omits the final generation. Use reverse order and new review tickets. A
+refusal or missing test never supplies an affirmative status. Both modes
+keep the same preview, model approval, physical checks, independent
+suite, rollback, cleanup and task criteria.
+
+Separate matched reanalysis from independent trials. A new ticket can
+change an earlier decision, so comparing end-to-end time alone would
+confound the saving with different numbers of completed stages.
+
 ## Live screening matrix
 
 These selections precede live study generation. They use the Dev shapes and

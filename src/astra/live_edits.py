@@ -107,6 +107,23 @@ class Rejected(Exception):
     """A model choice or tool response ended the trial. Transport errors still abort."""
 
 
+def test_status(case, record):
+    """Interpret only a final controller-issued test. A status cannot authorize a write."""
+    def green(counts):
+        return (type(counts) is dict and type(counts.get("total")) is int
+                and type(counts.get("passed")) is int and counts["passed"] == counts["total"] > 0)
+
+    if type(record) is not dict or record.get("restored") is not False:
+        return "failed"
+    if case in ("calculator", "correction"):
+        return "verified" if green(record) and record["total"] == 4 else "failed"
+    checks = record.get("checks")
+    passed = (case == "checkout" and record.get("phase") == "verify"
+              and record.get("success") is True and type(checks) is dict
+              and checks.keys() == set(checkout.CHECKS) and all(map(green, checks.values())))
+    return "verified" if passed else "failed"
+
+
 class Stages:
     def __init__(self, model, registry, *, choice=False):
         self.choice = choice
@@ -186,13 +203,17 @@ class Stages:
         self.choose(QUANTITY, preview, "apply_changes")
         return self.fixed_call("run_tests", phase="verify")
 
-    def run(self, case):
+    def run(self, case, *, reported=False):
         require(case in ("calculator", "correction", "checkout"), "unsupported_stage")
+        require(not reported or self.choice, "review_required")
         note = {}
         answer = ""
         try:
             outcome = self.checkout() if case == "checkout" else self.calculator(case == "correction")
-            answer = self.choose("Reply only verified if every test passed, otherwise failed.", outcome)
+            state = test_status(case, outcome)
+            note.update(test_status=state, model_summary=not reported)
+            answer = state if reported else self.choose(
+                "Reply only verified if every test passed, otherwise failed.", outcome)
         except Rejected as stopped:
             note.update(reason=str(stopped))
         return answer, dict(trace=self.trace, scheduled=self.fixed, decisions=self.decisions,
