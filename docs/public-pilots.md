@@ -11,6 +11,7 @@ in these scripts is explicit data acquisition with `fetch`.
 | BFCL V4 follow-up | IDs 10–19 separately in `multiple`, `parallel`, `parallel_multiple` and `irrelevance` | Upstream checker for the first three, a separate local abstention check for the last. |
 | [HumanEval+](https://huggingface.co/datasets/evalplus/humanevalplus) | Release v0.1.10, IDs 0–9 of 164 | Base then additional inputs against the same greedy sample. |
 | [MBPP+](https://huggingface.co/datasets/evalplus/mbppplus) | Release v0.2.0, first ten of 378, IDs 2, 3, 4, 6, 7, 8, 9, 11, 12 and 14 | Same protocol, including tuple inputs on task 2 and set comparisons on 2 and 7. |
+| EvalPlus follow-up | 20 tasks per collection across the remaining release order | Same generation settings. Verify reference cases separately before grading new outputs. |
 | [Aider Polyglot Python](https://github.com/Aider-AI/polyglot-benchmark/tree/7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f/python/exercises/practice) | grade-school, list-ops, phone-number, simple-linked-list, transpose | One proposed replacement per starter module against 97 upstream unit tests. |
 | [SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified) | Capacity assessment only | The [official harness](https://github.com/SWE-bench/SWE-bench#readme) recommends at least 120 GB free, 16 GB RAM and eight cores on x86-64. Local free space was below the storage recommendation. |
 
@@ -18,6 +19,59 @@ The original BFCL, HumanEval+ and MBPP+ pilots use a fixed release-order prefix.
 exercises were selected for API variety and lack of external services. These
 are convenience samples, not random samples or estimates of benchmark-wide
 pass rates. No task can be replaced after seeing model behavior.
+
+### Follow-up after the prefix pilot
+
+Split the remaining release positions into 20 equal-width intervals and
+take the floor of each midpoint. For a release of size N the zero-based
+position is `10 + (2*i+1)*(N-10)//40` for i from 0 to 19. Alternate
+even and odd i into the two batches to distribute positions. Check the IDs
+against the fixed release. Do not substitute another if a guest is unable
+to compute a reference. Disclose such cases separately.
+
+| Batch | Public task numbers |
+| --- | --- |
+| human_a | 13, 29, 44, 60, 75, 90, 106, 121, 137, 152 |
+| human_b | 21, 36, 52, 67, 83, 98, 113, 129, 144, 160 |
+| mbpp_a | 61, 103, 167, 267, 389, 445, 564, 608, 732, 777 |
+| mbpp_b | 84, 129, 242, 287, 419, 470, 588, 633, 754, 799 |
+
+One paired alternative follows the MBPP prefix error. `--review` adds a
+short reminder to check an example, a boundary case, tie rules, word
+boundaries and the return type internally. This is a prompt intervention,
+not a second generation or access to test feedback. The user message,
+output cap, greedy settings and grader are unchanged. The model gets no
+previous answer or grade. Apply the flag to both generation and grading.
+Only the four extension batches accept this option. Compare both orders,
+baseline first on A and review first on B. Preserve all losses in the
+comparison. Require no regressions and a net gain or 10% equal-quality
+cost saving before considering it a candidate.
+
+### Reference capacity checks before extended generation
+
+Four reference programs exhausted a guest's fuel allowance on their extra
+inputs. Separate runs of the largest single input and a small control
+distinguished total work from a single expensive computation. HumanEval/36
+ran individually, so partition the original ordered inputs by cumulative
+loop size (at most 560,000 per guest). Use the same partition for both
+programs. Preserve all inputs, fuel, wall limit and memory per guest.
+
+The largest single input still exhausted the allowance on three tasks.
+They remain in the registered sample. Report all base tests and a bounded
+diagnostic subset of extra inputs for each. The full score is null
+regardless of outcome. Use `reference DATASET --full` to reproduce the
+unrestricted-input diagnostic with the same resource limits.
+
+| Partial task | Maximum absolute first argument | Retained extra inputs | Excluded |
+| --- | ---: | ---: | ---: |
+| HumanEval/83 | 1,024 | 68/104 | 36 |
+| Mbpp/389 | 20 | 23/36 | 13 |
+| Mbpp/84 | 16,384 | 54/108 | 54 |
+
+These limits apply identically to generation arms. Neither model sees
+these values, test cases, grades or reference code. In the score JSON,
+`tasks` includes all predictions, `fully_graded` is the full-score
+denominator and `partial_exclusions` counts unavailable extra inputs.
 
 ## Fidelity and limitations
 
@@ -51,8 +105,11 @@ read-only. No inherited network, home, environment or repository handle.
 See [WASI defaults](https://docs.wasmtime.dev/api/wasmtime_wasi/struct.WasiCtxBuilder.html)
 and [fuel metering](https://docs.wasmtime.dev/api/wasmtime/struct.Config.html#method.consume_fuel).
 
-Use exact comparison except the listed set cases and scalar floating point
-tolerance. An exception or resource trap fails the affected split. This
+Use exact comparison except the listed set cases and floating point
+tolerance. The extension adds vector tolerance for HumanEval/21 and
+restores nested tuples for Mbpp/445 and tuples for Mbpp/470. The fallback
+absolute tolerance for floats is 1e-6 and relative tolerance is 1e-7.
+An exception or resource trap fails the affected split. This
 method adapts EvalPlus comparison to the selected cases. It does not use
 the official native timeout calibration, multiprocessing driver, automatic
 code sanitizer or NumPy for comparison. One Markdown fence may be removed.
@@ -78,7 +135,8 @@ py -3.13 -I -B -S scripts/public_pilot.py reference exercises
 
 For each dataset run the first case, close the engine and grade it. Verify
 the plumbing before processing the remainder. Use `bfcl`, `human`, `mbpp`,
-`exercises` or the four follow-up names in the table. The arguments after
+`exercises` or any follow-up name from the tables. Run `reference` with
+each additional EvalPlus batch first. The arguments after
 `grade DATASET` are basenames printed by
 the live command. A shortened session can use `chunk --range 1 4` for records
 at positions 1, 2 and 3. The final grade requires the exact original sequence

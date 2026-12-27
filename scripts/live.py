@@ -62,7 +62,8 @@ def run_batch(backend, args, record):
         for item in args.items:
             reply = backend.stream(item.request, lambda _: None)
             # "ok" here denotes a completed sample, never code/test correctness.
-            record(item.key, {"ok": True, "reason": "ungraded", "mode": "greedy",
+            record(item.key, {"ok": True, "reason": "ungraded",
+                              "mode": "review" if args.review else "greedy",
                               "dataset": args.dataset,
                               "prediction": prediction(args.dataset, reply)})
     elif args.action == "study":
@@ -108,6 +109,7 @@ def parser():
     from astra.public_pilot import IDS
     public.add_argument("dataset", choices=(*IDS, "exercises"))
     public.add_argument("part", choices=("first", "rest", "all", "chunk"))
+    public.add_argument("--review", action="store_true", help="Boundary prompt on EvalPlus follow-ups only")
     public.add_argument("--range", nargs=2, type=int, metavar=("START", "STOP"),
                         help="Zero-based [start, stop) slice for chunk")
     experiment = modes.add_parser("study", help="Paired trials on a registered synthetic tree")
@@ -139,10 +141,13 @@ def execute(args):
     if args.action == "study":
         require(len(set(args.index)) == len(args.index) and len(set(args.arm)) == len(args.arm)
                 and len(args.index) * len(args.arm) <= 24, "unpaired_trials")
+    if args.action == "repair" and args.mode == "typed":
+        require(args.case == ["checkout"], "typed_checkout_only")
     if args.action == "public":
         from astra import polyglot, public_pilot
+        require(not args.review or args.dataset in public_pilot.EXTENDED, "review_scope")
         batch = (polyglot.prompts() if args.dataset == "exercises"
-                 else public_pilot.prompts(args.dataset))
+                 else public_pilot.prompts(args.dataset, review=args.review))
         if args.part == "chunk":
             require(args.range and 0 <= args.range[0] < args.range[1] <= len(batch), "chunk_range")
             args.items = batch[slice(*args.range)]

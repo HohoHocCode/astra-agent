@@ -10,7 +10,7 @@ from astra.ledgers import decode_run, read_run
 from astra.protocol import CONTEXT, MODEL, AstraError, Completion, Message, Usage, encode
 from astra.public_inputs import PINS, checked
 from astra.public_pilot import IDS, SELECTION, grade_bfcl, prediction, prompts
-from astra.wasm_grade import unpack
+from astra.wasm_grade import coverage, prepared, unpack
 
 
 class PilotTests(unittest.TestCase):
@@ -27,7 +27,8 @@ class PilotTests(unittest.TestCase):
                 checked(name)
 
     def test_scope_and_one_question(self):
-        self.assertEqual([len(set(ids)) for ids in IDS.values()], [10] * 7)
+        self.assertEqual([len(set(ids)) for ids in IDS.values()], [10] * 11)
+        self.assertEqual(len(set().union(*IDS.values())), 110)
         for name in SELECTION:
             self.assertEqual(IDS[name], tuple(f"{name}_{i}" for i in range(10, 20)))
         key = IDS["human"][0]
@@ -43,6 +44,18 @@ class PilotTests(unittest.TestCase):
             result = Completion(answer, reason, Usage(100, 18))
             self.assertEqual(prediction("human", result), want)
 
+    def test_review_is_separate_and_has_identical_task_and_cap(self):
+        data = {"Mbpp/61": dict(prompt="Implement f.", entry_point="f")}
+        with patch("astra.public_pilot.records", return_value=data):
+            first = prompts("mbpp_a")[0].request
+            option = prompts("mbpp_a", review=True)[0].request
+            self.assertEqual(first.messages[1:], option.messages[1:])
+            self.assertNotEqual(first.messages[0], option.messages[0])
+            self.assertEqual(first.max_tokens, option.max_tokens)
+            for name in ("bfcl", "mbpp", "human", "parallel"):
+                with self.assertRaisesRegex(AstraError, "review_scope"):
+                    prompts(name, review=True)
+
     def test_abstention_requires_a_complete_nonempty_non_call(self):
         for reply, finish, expected in [("No suitable tool.", "stop", True),
                                         ("", "stop", False), ("Truncated", "length", False)]:
@@ -51,6 +64,26 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(grade_bfcl("irrelevance_10", value, "irrelevance")["ok"], expected)
         with self.assertRaises(AstraError):
             grade_bfcl("multiple_10", [], "parallel")
+
+    def test_partial_reference_is_never_counted_as_a_full_success_or_error(self):
+        key = "Mbpp/389"
+        item = dict(prompt="safe", entry_point="f", atol=0, canonical_solution="example",
+                    base_input=[[4]], plus_input=[[1], [20], [21], [33]])
+        with patch("astra.wasm_grade.records", return_value={key: item}):
+            rows = prepared("mbpp_a", {key: ""})
+            self.assertEqual(rows[0]["plus"], [[1], [20]])
+            full = prepared("mbpp_a", {key: ""}, full_reference=True)
+            self.assertEqual(full[0]["plus"], item["plus_input"])
+        for passed in (True, False):
+            grades = [dict(key=key, ok=passed, base=dict(passed=1, total=1),
+                           plus=dict(passed=2 if passed else 0, total=2))]
+            result = coverage(rows, grades)
+            self.assertEqual((result["fully_graded"], result["passed"]), (0, 0))
+            self.assertEqual(result["partial_exclusions"], {key: 2})
+            self.assertIsNone(grades[0]["ok"])
+            self.assertEqual(grades[0]["partial_ok"], passed)
+        with self.assertRaises(AstraError):
+            coverage(rows, [])
 
     def test_only_registered_ledgers(self):
         for value in ("../public.jsonl", "public-1.jsonl", "public-12.txt"):

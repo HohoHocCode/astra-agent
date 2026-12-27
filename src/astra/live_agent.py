@@ -18,7 +18,7 @@ from .tools import Registry
 
 READ = ("workers", "navigation", "dependency", "localize", "trace")
 REPAIR = ("proposal", "calculator", "correction", "checkout")
-EDIT_MODES = ("baseline", "serial", "staged")
+EDIT_MODES = ("baseline", "serial", "staged", "typed")
 SERIAL = (" Send exactly one tool call and wait for its result. Two calls in one response "
           "will abort the entire task, even for read-only tools. Stop after each call.")
 _AGENT_STOPS = {"tool_error_limit", "step_limit", "repeat_limit", "call_limit", "token_limit",
@@ -165,7 +165,7 @@ class ObservedCalculator(EditRegistry):
 
 
 def repair_calculator(model, correction=False, mode="baseline"):
-    require(mode in EDIT_MODES, "unknown_edit_mode")
+    require(mode in EDIT_MODES and mode != "typed", "unknown_edit_mode")
     task = ("Read calc.py and run the baseline combine suite. Make combine add its two arguments. "
             "Preserve indentation in both line strings. Preview, apply and verify with the suite. "
             "After a successful test say only verified.")
@@ -197,6 +197,18 @@ def repair_calculator(model, correction=False, mode="baseline"):
                 restored=True, cleaned=True, **facts)
 
 
+class TypedCheckout(CheckoutRegistry):
+    """Surface the accepted objective in the schema. Keep runtime validation."""
+
+    def schemas(self):
+        items = super().schemas()
+        for item in items:
+            spec = item["function"]
+            if spec["name"] == "plan_changes":
+                spec["parameters"]["properties"]["objective"]["enum"] = [self.manager.objective]
+        return items
+
+
 def repair_checkout(model, mode="baseline"):
     require(mode in EDIT_MODES, "unknown_edit_mode")
     task = ("Support quantities in checkout. Read both source files and run baseline tests once. "
@@ -207,7 +219,7 @@ def repair_checkout(model, mode="baseline"):
             "once, then run tests with phase verify. On success reply only verified.")
     manager = ChangeManager("quantity")
     with manager:
-        registry = CheckoutRegistry(manager)
+        registry = TypedCheckout(manager) if mode == "typed" else CheckoutRegistry(manager)
         if mode == "staged":
             answer, facts = Stages(model, registry).run("checkout")
         else:
@@ -235,6 +247,7 @@ def repair_checkout(model, mode="baseline"):
 
 def trial(model, name, *, mode="baseline"):
     require(mode in EDIT_MODES, "unknown_edit_mode")
+    require(mode != "typed" or name == "checkout", "typed_checkout_only")
     if name in READ or name == "proposal":
         return investigate(model, name)
     if name == "checkout":

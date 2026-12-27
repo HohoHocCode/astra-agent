@@ -11,11 +11,14 @@ from astra.ledgers import read_run
 from astra import polyglot
 from astra.protocol import AstraError, require
 from astra.public_inputs import PINS, acquire, checked
-from astra.public_pilot import FUNCTIONS, IDS, bfcl_controls, grade_bfcl, prompts, selection_controls
-from astra.wasm_grade import prepared, run_guest
+from astra.public_pilot import (
+    EXTENDED, FUNCTIONS, IDS, bfcl_controls, grade_bfcl, prompts, selection_controls,
+)
+from astra.wasm_grade import coverage, prepared, run_guest
 
 
-def collect(name, files):
+def collect(name, files, *, review=False):
+    require(not review or name in EXTENDED, "review_scope")
     keys = tuple(polyglot.CASES) if name == "exercises" else IDS[name]
     results = {}
     for filename in files:
@@ -24,7 +27,8 @@ def collect(name, files):
         for item in cases:
             key, info = item["case"], item["result"]
             require(key in keys and key not in results and len(item["rows"]) == 1
-                    and info.get("dataset") == name and info.get("mode") == "greedy",
+                    and info.get("dataset") == name
+                    and info.get("mode") == ("review" if review else "greedy"),
                     "pilot_record")
             results[key] = info["prediction"]
     require(tuple(results) in (keys[:1], keys), "pilot_coverage")
@@ -56,15 +60,18 @@ def execute(args):
         name = args.dataset
         if name == "exercises":
             return polyglot.grade()
-        rows = prepared(name, {key: "" for key in IDS[name]})
-        for item in rows:
-            item["candidate"] = item["reference"]
-        results = run_guest(rows)["results"]
-        require(all(r["ok"] for r in results), "reference_failed")
-        return {"dataset": name, "reference_only": True, "verified": len(results),
+        rows = prepared(name, {key: "" for key in IDS[name]}, full_reference=args.full)
+        results = run_guest(rows, reference=True)["results"]
+        require([r["key"] for r in results] == list(IDS[name]), "grade_order")
+        if not all(r["ok"] for r in results):
+            return dict(dataset=name, reference_only=True, error="reference_failed",
+                        failed=[r for r in results if not r["ok"]])
+        check = coverage(rows, results)
+        return {"dataset": name, "reference_only": True, "verified": check["fully_graded"],
+                "partial_exclusions": check["partial_exclusions"],
                 **{k: sum(r[k]["passed"] for r in results) for k in ("base", "plus")}}
     name = args.dataset
-    predictions = collect(name, args.files)
+    predictions = collect(name, args.files, review=args.review)
     if name == "exercises":
         capacity()
         return polyglot.grade(predictions)
@@ -77,11 +84,15 @@ def execute(args):
                   "BFCL V4 Python AST, pinned checker with local model mapping")
     else:
         capacity()
-        results = run_guest(prepared(name, predictions))["results"]
+        rows = prepared(name, predictions)
+        results = run_guest(rows)["results"]
         method = "EvalPlus inputs, adapted comparison in CPython WASI"
     require([r["key"] for r in results] == list(predictions), "grade_order")
+    scores = (coverage(rows, results) if name in EXTENDED else
+              {"passed": sum(r["ok"] for r in results)})
     return {"dataset": name, "pilot": True, "method": method, "tasks": len(results),
-            "passed": sum(r["ok"] for r in results), "results": results}
+            **({"mode": "review"} if args.review else {}),
+            **scores, "results": results}
 
 
 def main():
@@ -89,13 +100,19 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     for cmd in ("fetch", "verify", "controls"):
         sub.add_parser(cmd)
-    sub.add_parser("reference").add_argument("dataset", choices=("human", "mbpp", "exercises"))
+    reference = sub.add_parser("reference")
+    reference.add_argument("dataset", choices=("human", "mbpp", *EXTENDED, "exercises"))
+    reference.add_argument("--full", action="store_true", help="Diagnose all reference inputs")
     grade = sub.add_parser("grade")
     grade.add_argument("dataset", choices=(*IDS, "exercises"))
+    grade.add_argument("--review", action="store_true", help="Accept only boundary-review responses")
     grade.add_argument("files", nargs="+", help="Basenames of released local ledgers, in order")
     args = parser.parse_args()
     try:
-        print(json.dumps(execute(args)))
+        result = execute(args)
+        print(json.dumps(result))
+        if result.get("error"):
+            return 1
     except (AstraError, OSError, ValueError) as exc:
         print(json.dumps({"error": exc.code if isinstance(exc, AstraError) else type(exc).__name__}))
         return 1

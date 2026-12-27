@@ -90,6 +90,13 @@ multiplication exercise measures a prescribed failure and rollback. It does
 not show spontaneous error diagnosis. The two-file checkout test makes one
 nontrivial variant choice and one forced forwarding choice.
 
+Baseline checkout produced three rejected objective strings after the
+correct reads and baseline test. An additional `repair --mode typed --case
+checkout` comparison changes just one property. The planning schema now
+exposes the actual allowed objective as an enum. It neither rewrites an
+argument nor replaces the independent validator. This is a follow-up to a
+known failure, not a prospective estimate of performance on other projects.
+
 | Group | Variants and limits |
 | --- | --- |
 | Prompt | Minimal, structured goal, tool-first, silent planning, verification, one example, adaptive retry advice and shorter schema. |

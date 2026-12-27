@@ -3,7 +3,9 @@ import unittest
 from unittest.mock import patch
 
 from astra.fixture import Project
-from astra.live_agent import Observed, investigate, trial
+from astra.change_manager import ChangeManager
+from astra.live_agent import Observed, TypedCheckout, investigate, trial
+from astra.multi_fixture import CheckoutRegistry
 from astra.protocol import AstraError, Completion, Message, ToolCall, Usage, encode, parse_object
 
 
@@ -170,3 +172,19 @@ class LiveTaskTests(unittest.TestCase):
             ("run_tests", dict(phase="verify")), "verified")
         row = trial(script, "checkout")
         self.assertTrue(row["ok"] and row["restored"] and row["cleaned"])
+
+    def test_typed_checkout_changes_only_declared_objective(self):
+        with ChangeManager("quantity") as manager:
+            registry = TypedCheckout(manager)
+            plain = CheckoutRegistry(manager).schemas()
+            typed = registry.schemas()
+            plan = next(s["function"] for s in typed if s["function"]["name"] == "plan_changes")
+            self.assertEqual(plan["parameters"]["properties"]["objective"].pop("enum"), ["quantity"])
+            self.assertEqual(plain, typed)
+            args = encode(dict(objective="wrong", targets=["demo.py"], checks=["unit"])).decode()
+            response = registry.dispatch(ToolCall("original", "plan_changes", args))
+            self.assertEqual(response["error"], "wrong_objective")
+            self.assertEqual(manager.state, "original")
+        self.assertTrue(manager.cleaned_up)
+        with self.assertRaisesRegex(AstraError, "typed_checkout_only"):
+            trial(Script(), "correction", mode="typed")

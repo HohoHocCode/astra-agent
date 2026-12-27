@@ -25,8 +25,10 @@ with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.St
             raise ValueError("result type")
         return x
     for args in data["inputs"]:
-        if data["key"] == "Mbpp/2":
+        if data["key"] in ("Mbpp/2", "Mbpp/470"):
             args = [tuple(i) for i in args]
+        if data["key"] == "Mbpp/445":
+            args = [tuple(tuple(i) for i in seq) for seq in args]
         results.append(pack(answer(*args)))
 print(json.dumps(results, allow_nan=False, separators=(",",":")))
 """
@@ -67,6 +69,11 @@ def matches(actual, expected, key, atol):
         return True
     if type(expected) is float and type(actual) is float:
         return abs(actual - expected) <= (atol or 1e-6) + 1e-7 * abs(expected)
+    if (key == "HumanEval/21" and type(actual) is type(expected)
+            and isinstance(expected, (list, tuple)) and len(actual) == len(expected)
+            and all(type(e) is float for e in expected)):
+        return all(type(a) in (float, int) and abs(a - e) <= (atol or 1e-6) + 1e-7 * abs(e)
+                   for a, e in zip(actual, expected, strict=True))
     return False
 
 
@@ -128,6 +135,23 @@ class Guest:
             raise ValueError("output_count")
         return unpack(result)
 
+    def evaluate_split(self, row, code, inputs):
+        if row["key"] != "HumanEval/36":
+            return self.call(row, code, inputs)
+        # The largest individual case passed with the original limits. Split
+        # the cumulative loop workload, preserving every input and its order.
+        results, batch, cost = [], [], 0
+        for item in inputs:
+            work = abs(item[0])
+            if batch and cost + work > 560000:
+                results.extend(self.call(row, code, batch))
+                batch, cost = [], 0
+            batch.append(item)
+            cost += work
+        if batch:
+            results.extend(self.call(row, code, batch))
+        return results
+
     def grade(self, row):
         out = dict(key=row["key"])
         if "tests" in row:
@@ -146,9 +170,9 @@ class Guest:
                         expected=target[0])
         for part in ("base", "plus"):
             inputs = row[part]
-            expected = self.call(row, row["reference"], inputs)
+            expected = self.evaluate_split(row, row["reference"], inputs)
             try:
-                actual = self.call(row, row["candidate"], inputs)
+                actual = self.evaluate_split(row, row["candidate"], inputs)
                 correct = sum(matches(a, e, row["key"], row["atol"]) for a, e in
                               zip(actual, expected, strict=True))
                 reason = "correct" if correct == len(inputs) else "mismatch"
@@ -158,6 +182,29 @@ class Guest:
             out[part] = dict(passed=correct, total=len(inputs), reason=reason)
         out["ok"] = all(out[k]["reason"] == "correct" for k in ("base", "plus"))
         return out
+
+    def reference(self, row):
+        """Diagnose reference failures without treating them as candidate mistakes."""
+        status = {"key": row["key"], "ok": True}
+        for part in ("base", "plus"):
+            inputs = row[part]
+            reason = "correct"
+            passed = 0
+            try:
+                expected = self.evaluate_split(row, row["reference"], inputs)
+                second = self.evaluate_split(row, row["reference"], inputs)
+                passed = sum(matches(a, b, row["key"], row["atol"])
+                             for a, b in zip(expected, second, strict=True))
+                if passed != len(inputs):
+                    reason = "inconsistent"
+            except self.w.Trap as exc:
+                tag = exc.trap_code
+                reason = tag.name if tag is not None else "trap"
+            except (ValueError, TypeError, OverflowError, RecursionError, self.w.WasmtimeError) as exc:
+                reason = type(exc).__name__
+            status[part] = dict(passed=passed, total=len(inputs), reason=reason)
+            status["ok"] &= reason == "correct"
+        return status
 
     def controls(self):
         row = dict(key="fixture", entry="f", reference="def f(x): return x+1",
@@ -180,7 +227,8 @@ def main():
     guest = Guest()
     if req["controls"]:
         return guest.controls()
-    return dict(ok=True, results=[guest.grade(row) for row in req["tasks"]])
+    run = guest.reference if req.get("reference") else guest.grade
+    return dict(ok=True, results=[run(row) for row in req["tasks"]])
 
 
 if __name__ == "__main__":

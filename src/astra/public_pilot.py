@@ -18,11 +18,20 @@ from .public_inputs import BFCL, HUMAN, MBPP, checked
 BFCL_FILE = "bfcl_eval/data/BFCL_v4_{}.json"
 SELECTION = ("multiple", "parallel", "parallel_multiple", "irrelevance")
 FUNCTIONS = ("bfcl", *SELECTION)
+EVAL_GAPS = {
+    "human": (13, 21, 29, 36, 44, 52, 60, 67, 75, 83, 90, 98, 106, 113, 121, 129, 137, 144, 152, 160),
+    "mbpp": (61, 84, 103, 129, 167, 242, 267, 287, 389, 419, 445, 470, 564, 588, 608, 633, 732, 754, 777, 799),
+}
+EXTENDED = {f"{name}_{label}": (name, parity)
+            for name in EVAL_GAPS for parity, label in enumerate(("a", "b"))}
 IDS = {
     "bfcl": tuple(f"simple_python_{i}" for i in range(10)),
     "human": tuple(f"HumanEval/{i}" for i in range(10)),
     "mbpp": tuple(f"Mbpp/{i}" for i in (2, 3, 4, 6, 7, 8, 9, 11, 12, 14)),
     **{key: tuple(f"{key}_{i}" for i in range(10, 20)) for key in SELECTION},
+    **{key: tuple(("HumanEval/" if name == "human" else "Mbpp/") + str(i)
+                  for i in EVAL_GAPS[name][parity::2])
+       for key, (name, parity) in EXTENDED.items()},
 }
 
 
@@ -73,7 +82,13 @@ def _lines(name, answers=False):
 
 
 def records(name, answers=False):
-    lines = _lines(name, answers)
+    original, parity = EXTENDED.get(name, (name, 0))
+    lines = _lines(original, answers)
+    if name in EXTENDED:
+        # Split the post-pilot population into 20 intervals. Take each midpoint
+        # and alternate between batches to keep individual jobs at ten tasks.
+        slots = [10 + (2 * n + 1) * (len(lines) - 10) // 40 for n in range(20)]
+        lines = [lines[i] for i in slots[parity::2]]
     result = {}
     for index, key in enumerate(IDS[name], 10 if name in SELECTION else 0):
         data = json.loads(lines[index])
@@ -90,7 +105,8 @@ class Prompt:
     request: Request = field(repr=False)
 
 
-def prompts(name):
+def prompts(name, *, review=False):
+    require(not review or name in EXTENDED, "review_scope")
     result = []
     for key, obj in records(name).items():
         if name in FUNCTIONS:
@@ -104,6 +120,10 @@ def prompts(name):
         else:
             guide = ("Return a complete Python solution including the function definition and "
                      "any imports. Output only Python code. Do not include examples or tests.")
+            if review:
+                guide += (" Before responding, silently check one example and one boundary case. "
+                          "Verify input assumptions, ties, word boundaries where applicable, "
+                          "and the exact output type. Return only the final implementation.")
             prompt = obj["prompt"] + "\nRequired function: " + obj["entry_point"]
             req = Request((Message("system", guide), Message("user", prompt)), max_tokens=768)
         result.append(Prompt(key, req))
