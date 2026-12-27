@@ -1,0 +1,170 @@
+# Live evaluation design
+
+Astra has a dependency-free CPU path and an explicitly invoked Windows research
+path. They share the same request, response and tool contracts. CPU checks do
+not start a local model, run a public benchmark or contact a hosted provider.
+The research path needs a separately provisioned, approved Boost installation.
+
+## Admission and measurement
+
+The controller validates 21 source files before importing the private launcher
+in a separate isolated interpreter. The launcher validates its own original
+proofs, model sections, engine, alias, chat template, profile and hardware.
+No new endpoint, executable flags, host paths or session key come from the
+model. Only the controller can ask the bridge for a verified turn via pipes.
+The native job starts suspended, is assigned before resume, and owns its
+children. The temporary authentication file is removed after startup.
+
+The initial CPU observation may be repeated if every other condition passes.
+This screen is advisory. Both native preflights still run under the original
+exclusive lock. Require AC, CPU below 18% over a five-second sample, available
+RAM at least 5.85 GiB, idle GPU, no competing compute process, no WSL VM and
+at most 160 MiB VRAM allocated before launch. The runtime guard requires peak
+VRAM below 5,180 MiB, temperature below 82 °C, available RAM at least 1.60 GiB,
+positive commit margin and at least 5.5 GiB free on the system disk.
+Native cooldown, power validity and sampler failure behavior are unchanged.
+
+Additional courtesy checks yield the Astra job on loss of the controller, a
+foreign GPU compute PID, WSL activity or lost monitoring. CPU accounting uses
+per-process time differences. A sustained four samples at 30% aggregate
+external application CPU or 60% total CPU outside the owned tree also yields.
+The distinction matters during kernel and disk activity at startup. This
+extra heuristic cannot attribute every interrupt to a session. Never change
+the priority, lifetime or state of another session.
+
+After calibration and ownership checks, require an unauthenticated 401 and one
+authenticated model. Every request uses greedy generation, seed 42, thinking
+off and a bounded maximum. Collect body or SSE data with the existing local
+client and strict parser. Match usage, cache, draft, timing, finish and server
+completion counts. A successful turn includes a verified trim. Trials with
+at least eight seconds of HTTP work also require the original independent
+sensor replay. Ordinary release still requires all phase and hardware checks,
+a zero active job, removal of the local key and closure of the listener.
+
+A run needs a complete release record. Incomplete ledgers are diagnostic
+only. Repeated attempts, cancellations and technical failures are reported
+separately. A completed task can still receive a failing score. A generated
+public sample is ungraded until independently evaluated. Store only raw
+predictions needed for grading in the private cache. Never push them.
+
+## What counts as success
+
+* **Protocol.** Separate non-streamed, streamed and JSON-in-text answers.
+  Tool trials require a parsed native call with valid ID, name and arguments.
+  Create each random 48-bit value only after the call passes. For two calls,
+  return the tool messages in reverse order and require the requested answer
+  order. A seeded ill-typed call tests recovery after a validation error. It
+  does not estimate how often the model generates malformed arguments.
+* **Agent.** Run the existing sequential loop against synthetic manifests.
+  Correct text without the relevant current source lines fails. Check
+  quantity propagation using the invoice call site and the pricing function.
+  On writes allow only the calculator and checkout templates. Verify the
+  physical snapshot, trusted tests, single-use preview, rollback and cleanup.
+  These trials do not grant general-purpose file editing or shell execution.
+* **Live policy screens.** Use the new [route family](route-study.md). All
+  model-facing tasks have a six-call limit unless explicitly recorded.
+  A first screen covers direct, ambiguous and nested routes. Test prompts
+  P01–P08 and context variants C01–C08 independently. Compare the best
+  candidates on other inputs after fixing the decision. Repeat noisy speed
+  comparisons in reversed or rotated order. One pass is descriptive only.
+
+### Separate alternatives after the first failures
+
+For read-only work, compare a generic reminder (`--verify`), a concrete
+symbol-search recipe (`--guided`) and limited automatic lookups (`--linked`)
+to the unchanged bare task. The last option parses only a Python prefix
+starting at line one. A directly called import can surface a single literal
+signature match from a sibling in the granted manifest. This is a heuristic,
+not type inference. Charge at most two additional searches **within** the
+six-access cap. The definitions must reach the tool result to count as
+evidence. These variants cannot be combined.
+
+The free-form agent rejects every multi-call response on a mutable registry,
+including two reads. `repair --mode serial` adds a warning at the end of the
+task. `repair --mode staged` moves fixed reads, group planning, validation,
+group preview and tests to a deterministic driver. The model still selects
+each edit, receives the diff, must return its one-use review ID and interprets
+the final test result. A wrong ID, refusal or unexpected batch stops the
+trial. Report controller actions separately from model calls. The forced
+multiplication exercise measures a prescribed failure and rollback. It does
+not show spontaneous error diagnosis. The two-file checkout test makes one
+nontrivial variant choice and one forced forwarding choice.
+
+| Group | Variants and limits |
+| --- | --- |
+| Prompt | Minimal, structured goal, tool-first, silent planning, verification, one example, adaptive retry advice and shorter schema. |
+| Context | Indented history, compact JSON, deduplicated files, filtered source lines, last two reads, extractive summary, four-file retrieval and size-adaptive extraction. Same deterministic paid history per task. |
+| Architecture | Direct full snapshot, ReAct, plan then execute, deterministic retrieval with LLM answer, LLM ranking with closed executor, ambiguity-only hybrid, verifier and recovery guidance. |
+| Transfer | Eight hint policies with current-file verification. Offline learning uses one 12-read episode. Report that cost separately. |
+| Schema | No tools, names and parameters, or full declarations. Three rotated orders, an immediate identical repeat of each input, identical answer target. |
+| Scale | Prefix-growing two-code retrieval. Nominal levels 4K through 64K are targets. Report server-counted tokens separately from UTF-8 input bytes. The 65,536-byte agent request cap is independent of the model's context limit. |
+
+The direct architecture is a full-information reference and can receive more
+files than the read-limited agents. An ambiguity-only hybrid can make zero
+inference requests. Label those decisions explicitly. Tool guidance can use
+the current static index and already opened sources, never the scorer's
+answer. A missing certificate, stale branch, incorrect refusal or exhausted
+budget remains a failure even if a plausible answer is produced.
+
+## Live screening matrix
+
+These selections precede live study generation. They use the Dev shapes and
+offline route-access diagnostics. The provider generator is frozen in
+`10fcb95`. Use the base revision with six calls unless noted.
+
+| Question | Dev inputs | Reason to include |
+| --- | --- | --- |
+| Can prompt or tool text change success or request count? | 0, 2, 17 × P01–P08 | Single provider, nested retry and ambiguous fork. |
+| Does compression preserve the answer and the entire route? | 1, 3, 6 × C01–C08 | Reachable answer in the paid history, repeated prefix, increasing path length. |
+| Which work needs inference? | 0, 2, 17, 27, 7 × eight architectures | Add a stale hint and an exhaustive absence case. ReAct and P01 have the same wire procedure. Reuse their paired observations. |
+| Which advice still helps under a change? | 22 × base, rename and drift × eight memory modes, four reads | An asymmetric tree where the same key can be helpful or harmful. Charge the common learning pass separately. |
+
+Report the fully deterministic `reserved` policy on the same inputs as an
+algorithmic reference. For live memory and context, several settings can
+produce the same response input. Analyze identical payloads as controls.
+Do not present these as independent tasks. For recovery guidance, count
+the remaining budget after every tool result including duplicates and
+failures. Measure task wall time in addition to turn time for zero-call
+and multi-stage runs.
+
+Use matched Dev inputs, rotating the order across cases. Repeat prospective
+gains on other inputs after locking the shortlist. Repeat speed measurements
+in a different order before accepting a cost result. If options have
+indistinguishable effects, prefer fewer moving parts. Keep at least one
+example from each shape for architecture confirmation where capacity allows.
+The route Check partition has already been used for the offline evaluation.
+Treat this as a **first live** comparison there, not a new blind benchmark.
+Use a fresh episode family if further development would otherwise reuse a
+known Check example.
+
+Example of a paired run on an approved idle machine
+
+```powershell
+py -3.13 -I -B -S scripts/live.py study --index 0 --arm P01 --arm P02
+py -3.13 -I -B -S scripts/live_summary.py $ledgerName --control P01 --variant P02
+```
+
+Set `$ledgerName` to the printed basename for the completed run. Include
+all related basenames in order for split batches. The paired command
+rejects duplicate measurements, missing arms and mixed splits. An explicit
+`--reuse-minimal` maps P01 to ReAct and reports the reused scenarios.
+Use separate reports for repeats. The CPU comparator runs only the
+registered scenarios in the supplied comparison.
+
+## Measurement conventions
+
+Report correct tasks and regressions first. Count all requests, tokens, cached
+tokens and actual tool calls. A case includes retries and unsuccessful turns.
+Compute throughput as summed tokens divided by summed stage seconds, with
+only newly processed prompt tokens in the prefill numerator. HTTP wall time
+differs from turn time, which includes cooldown, checks and trim. Startup and
+host waiting are separate. Client first-visible delay is available only for
+SSE. Never substitute a JSON end time. Use median and nearest-rank p95 with
+their sample counts. Small pilots provide no population estimate.
+
+A speed or cost improvement of at least 10% at equal quality justifies a
+repeat. Require paired cases, no loss of a control success, verified cleanup
+and an independent confirmation before recommending a candidate. No
+automatic change of defaults is authorized. The pinned DFlash2 configuration
+allows measuring draft acceptance, not a causal comparison against disabling
+it. There is no recompilation or requantization in this experiment.

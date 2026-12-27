@@ -2,17 +2,38 @@
 import argparse
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from astra.live import LiveBackend
+from astra.live_agent import EDIT_MODES, READ, REPAIR, investigate, trial
+from astra.live_inference import LEVELS, SCHEMAS, length, schema
 from astra.live_probes import PROBES, try_probe
-from astra.protocol import AstraError, encode, require
+from astra.live_study import ARMS, study
+from astra.protocol import AstraError, Message, Request, encode, require
 
 
 def emit(**fields):
     print(encode(fields).decode(), flush=True)
+
+
+def question(raw):
+    require(0 < len(raw) <= 12288 and raw.strip(), "question_size")
+    try:
+        body = raw.decode("utf-8-sig").strip()
+    except UnicodeError:
+        raise AstraError("question_encoding") from None
+    prompt = Request((Message("system", "Answer the coding question in the user's language. "
+                              "You have no access to files, shell, tools, network or services."),
+                      Message("user", body)), max_tokens=1024)
+    require(len(encode(prompt.wire(True))) <= 65536, "context_limit")
+    return prompt
+
+
+def display(answer):
+    return "".join(c for c in answer if c in "\n\t" or unicodedata.category(c) not in ("Cc", "Cf"))
 
 
 def run_batch(backend, args, record):
@@ -22,6 +43,47 @@ def run_batch(backend, args, record):
     elif args.action == "protocol":
         for name in (args.case or PROBES):
             record(name, try_probe(backend, name))
+    elif args.action == "ask":
+        reply = backend.stream(args.request, lambda _: None)
+        require(not reply.message.calls, "unexpected_tool")
+        args.answer = display(reply.message.content or "")
+        record("local_answer", dict(ok=reply.finish == "stop", reason=reply.finish))
+    elif args.action in ("readonly", "repair"):
+        for name in (args.case or (READ if args.action == "readonly" else REPAIR)):
+            result = (investigate(backend, name, verify=args.verify, guided=args.guided,
+                                  linked=args.linked)
+                      if args.action == "readonly" else trial(backend, name, mode=args.mode))
+            record(name, result)
+            if args.action == "repair" and not result["ok"]:
+                break
+    elif args.action == "public":
+        from astra.public_pilot import prediction
+
+        for item in args.items:
+            reply = backend.stream(item.request, lambda _: None)
+            # "ok" here denotes a completed sample, never code/test correctness.
+            record(item.key, {"ok": True, "reason": "ungraded", "mode": "greedy",
+                              "dataset": args.dataset,
+                              "prediction": prediction(args.dataset, reply)})
+    elif args.action == "study":
+        for index in args.index:
+            for arm in args.arm:
+                result = study(backend, args.split, index, arm, budget=args.budget,
+                               revision=args.revision)
+                record(f"{args.split}-{index:02}-{arm}", result)
+    elif args.action == "schema":
+        for block in args.block:
+            start = block % len(SCHEMAS)
+            for style in SCHEMAS[start:] + SCHEMAS[:start]:
+                for warm in (False, True):
+                    record(f"{block}-{style}-{'repeat' if warm else 'first'}",
+                           schema(backend, style, block, warm))
+    elif args.action == "length":
+        for level in args.level:
+            item = length(backend, level)
+            record(f"{level}k", item)
+            if not item["within_model"] or not item["ok"]:
+                break
 
 
 def parser():
@@ -29,13 +91,63 @@ def parser():
     modes = cli.add_subparsers(dest="action", required=True)
     modes.add_parser("doctor", help="Verify the installation without starting the engine")
     modes.add_parser("cycle", help="Verify cold load, authenticated health and shutdown")
+    modes.add_parser("ask", help="One UTF-8 question on stdin, no tools, 12 KiB maximum")
     protocol = modes.add_parser("protocol", help="Use live chat completions and fresh tool codes")
     protocol.add_argument("--case", choices=PROBES, action="append")
+    for name, cases in (("readonly", READ), ("repair", REPAIR)):
+        cmd = modes.add_parser(name)
+        cmd.add_argument("--case", choices=cases, action="append")
+        if name == "readonly":
+            group = cmd.add_mutually_exclusive_group()
+            group.add_argument("--verify", action="store_true", help="Add a cross-file evidence reminder")
+            group.add_argument("--guided", action="store_true", help="Describe symbol search steps")
+            group.add_argument("--linked", action="store_true", help="Budget two import lookups within six reads")
+        else:
+            cmd.add_argument("--mode", choices=EDIT_MODES, default="baseline")
+    public = modes.add_parser("public", help="Generate only, grade with public_pilot.py")
+    public.add_argument("dataset", choices=("bfcl", "human", "mbpp", "exercises"))
+    public.add_argument("part", choices=("first", "rest", "all", "chunk"))
+    public.add_argument("--range", nargs=2, type=int, metavar=("START", "STOP"),
+                        help="Zero-based [start, stop) slice for chunk")
+    experiment = modes.add_parser("study", help="Paired trials on a registered synthetic tree")
+    experiment.add_argument("--split", choices=("dev", "check"), default="dev")
+    experiment.add_argument("--index", type=int, choices=range(64), action="append", required=True)
+    experiment.add_argument("--arm", choices=ARMS, action="append", required=True)
+    experiment.add_argument("--budget", type=int, choices=(4, 6, 12), default=6)
+    experiment.add_argument("--revision", choices=("base", "rename", "refresh", "drift"),
+                            default="base")
+    sizes = modes.add_parser("length", help="Incremental synthetic context retrieval")
+    sizes.add_argument("level", nargs="+", choices=LEVELS, type=int)
+    schemas = modes.add_parser("schema", help="Tool schema overhead and exact repeats")
+    schemas.add_argument("block", nargs="+", type=int, choices=range(9))
     return cli
 
 
 def execute(args):
     # Only aggregate measurements. A closed ledger needs an explicit successful release.
+    if args.action == "ask":
+        if sys.stdin.isatty():
+            print("One question, then Enter:", file=sys.stderr, flush=True)
+            args.request = question(sys.stdin.readline(12289).encode("utf8"))
+        else:
+            args.request = question(sys.stdin.buffer.read(12289))
+    if args.action == "schema":
+        require(len(set(args.block)) == len(args.block) <= 3, "schema_blocks")
+    if args.action == "length":
+        require(args.level == list(LEVELS[:len(args.level)]), "scale_in_order")
+    if args.action == "study":
+        require(len(set(args.index)) == len(args.index) and len(set(args.arm)) == len(args.arm)
+                and len(args.index) * len(args.arm) <= 24, "unpaired_trials")
+    if args.action == "public":
+        from astra import polyglot, public_pilot
+        batch = (polyglot.prompts() if args.dataset == "exercises"
+                 else public_pilot.prompts(args.dataset))
+        if args.part == "chunk":
+            require(args.range and 0 <= args.range[0] < args.range[1] <= len(batch), "chunk_range")
+            args.items = batch[slice(*args.range)]
+        else:
+            require(args.range is None, "chunk_range")
+            args.items = {"first": batch[:1], "rest": batch[1:], "all": batch}[args.part]
     backend = LiveBackend()
     started = time.monotonic()
     backend.preflight()
@@ -44,6 +156,9 @@ def execute(args):
         if args.action == "doctor":
             backend.shutdown()
             return 0
+        samples = backend.wait_for_cpu()
+        if samples:
+            emit(resampled=samples, screen=backend.screen)
         if not backend.screen["candidate"]:
             backend.shutdown()
             emit(deferred="host_busy", engine_started=False)
@@ -81,6 +196,8 @@ def execute(args):
                 require(backend.release["turns"] == offset, "release_count")
                 note(release=backend.release)
                 emit(release=backend.release, elapsed_s=round(time.monotonic() - started, 3))
+                if args.action == "ask":
+                    print(args.answer, flush=True)
                 return 0 if passed else 2
             except BaseException as exc:
                 note(aborted=True, stage=backend.events[-1] if backend.events else {},
