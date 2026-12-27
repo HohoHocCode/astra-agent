@@ -234,6 +234,33 @@ completed proofs, and include the no-model reservation control.
 This tests the division of work when the output can be derived from a
 formal source pattern. It cannot certify arbitrary program behavior.
 
+## Separating missing values from loss of context
+
+All 16 first context trials on Dev indices 1 and 3 cited the matching
+location. None included the expected return value. Fifteen had enough
+evidence. This floor makes comparing token savings as if quality had been
+preserved misleading. Keep the initial eight formats and full design
+unchanged, including the third case.
+
+Test one change to the final answer request. The `value_` prefix clarifies
+what CODE stands for and gives an unrelated example on line **9**.
+The P06 example happened to use the same line number as the returning
+statement in the generated projects. A different line number helps test
+literal copying. No input, source order, tool behavior, grade or token
+limit changes. This comparison estimates the effect of the clarification
+and example together.
+
+Start with `value_C01` and `value_C06` on Dev 1. If either succeeds,
+compare all eight clarified contexts over the original three inputs in a
+different order, reusing those initial observations. Otherwise stop the
+compression follow-up. At equal quality, retain the smallest unambiguous
+format saving at least 10% for a different set of Dev inputs. Include
+failed tasks in costs. If the original memory or one-shot architectural
+comparisons also suffer this floor, use the clarification only on
+`off`, `exact`, `structural`, `direct` and `det_llm` to distinguish
+retrieval failures from output failures. Count unchanged inputs and
+repeated topics separately from new evidence.
+
 ## Measurement conventions
 
 Report correct tasks and regressions first. Count all requests, tokens, cached

@@ -16,6 +16,26 @@ class Abstain:
 
 
 class RouteArmsTests(unittest.TestCase):
+    def test_value_clarification_changes_only_the_snapshot_system_prompt(self):
+        class Capture(Abstain):
+            def stream(self, request, callback):
+                self.seen = request.wire(True)
+                return super().stream(request, callback)
+
+        for name in (*CONTEXTS, "direct", "det_llm", "off", "exact", "structural"):
+            a, b = Capture(), Capture()
+            x = study(a, "dev", 1, name)
+            y = study(b, "dev", 1, "value_" + name)
+            self.assertEqual(x["context_bytes"], y["context_bytes"])
+            self.assertEqual(x["reads"], y["reads"])
+            self.assertEqual(y["arm"], "value_" + name)
+            one = a.seen["messages"].pop(0)["content"]
+            two = b.seen["messages"].pop(0)["content"]
+            self.assertTrue(two.startswith(one) and "src/m123.py:9" in two)
+            self.assertEqual(a.seen, b.seen)
+        with self.assertRaisesRegex(AstraError, "unknown_arm"):
+            study(Abstain(), "dev", 0, "value_react")
+
     def sample(self, arm="P01", index=1, ok=True):
         rows = [dict(prompt=38, cached=8, generated=7, prefill_ms=3, decode_ms=4,
                      offered=3, accepted=2, visible_s=.5, server_ttft_s=.4, wall_s=.8,
