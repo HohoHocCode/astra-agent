@@ -247,6 +247,7 @@ src/astra/process_backend.py
 src/astra/project_analysis.py
 src/astra/protocol.py
 src/astra/public_inputs.py
+src/astra/public_pair.py
 src/astra/public_pilot.py
 src/astra/recovery_cases.py
 src/astra/recovery_check.py
@@ -357,6 +358,7 @@ tests/test_planning_execution.py
 tests/test_process_backend.py
 tests/test_project_analysis.py
 tests/test_protocol.py
+tests/test_public_pair.py
 tests/test_public_pilot.py
 tests/test_recovery_controller.py
 tests/test_recovery_decision.py

@@ -47,6 +47,19 @@ baseline first on A and review first on B. Preserve all losses in the
 comparison. Require no regressions and a net gain or 10% equal-quality
 cost saving before considering it a candidate.
 
+Once both sets are generated and released, grade the registered pairs.
+Use the two lists of ledger basenames in their original task order.
+
+```powershell
+py -3.13 -I -B -S scripts/public_pilot.py pair human_a --greedy $greedyFiles --review $reviewFiles
+```
+
+This runs the two graders sequentially. It rejects a missing, reordered,
+duplicated or mixed batch before grading either arm. The paired metrics
+include only fully comparable tasks. `all_generated_cost` also includes
+inference on the partial references. A generation completion marker
+cannot contribute a correct task. Inspect both helpful and harmful IDs.
+
 ### Reference capacity checks before extended generation
 
 Four reference programs exhausted a guest's fuel allowance on their extra

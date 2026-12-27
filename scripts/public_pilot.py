@@ -10,6 +10,7 @@ from astra.diagnostics import snapshot
 from astra.ledgers import read_run
 from astra import polyglot
 from astra import feedback
+from astra.public_pair import paired
 from astra.protocol import AstraError, require
 from astra.public_inputs import PINS, acquire, checked
 from astra.public_pilot import (
@@ -63,6 +64,9 @@ def execute(args):
     if args.action == "revision":
         capacity()
         return feedback.score(args.files)
+    if args.action == "pair":
+        capacity()
+        return paired(args.dataset, args.greedy, args.review)
     if args.action == "reference":
         capacity()
         name = args.dataset
@@ -110,6 +114,10 @@ def main():
         sub.add_parser(cmd)
     for cmd in ("notes", "revision"):
         sub.add_parser(cmd).add_argument("files", nargs="+", help="Released ledger basenames")
+    pair = sub.add_parser("pair", help="Grade both complete extension runs and pair by ID")
+    pair.add_argument("dataset", choices=tuple(EXTENDED))
+    for arm in ("greedy", "review"):
+        pair.add_argument("--" + arm, nargs="+", required=True, help="Released basenames in order")
     reference = sub.add_parser("reference")
     reference.add_argument("dataset", choices=("human", "mbpp", *EXTENDED, "exercises"))
     reference.add_argument("--full", action="store_true", help="Diagnose all reference inputs")
