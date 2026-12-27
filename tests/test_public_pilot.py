@@ -1,0 +1,81 @@
+"""No downloads, accelerator, third-party runtime, dataset or local installation."""
+import io
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+from astra.ledgers import decode_run, read_run
+from astra.protocol import CONTEXT, MODEL, AstraError, Completion, Message, Usage, encode
+from astra.public_inputs import PINS, checked
+from astra.public_pilot import IDS, prediction, prompts
+from astra.wasm_grade import unpack
+
+
+class PilotTests(unittest.TestCase):
+    def test_no_empty_or_unknown_assets(self):
+        self.assertEqual(len(PINS), 6)
+        for url, pin in PINS.values():
+            self.assertEqual(len(bytes.fromhex(pin)), 32)
+        with self.assertRaises(AstraError):
+            checked("other")
+        with tempfile.TemporaryDirectory() as td, patch("astra.public_inputs.CACHE", Path(td)):
+            name = next(iter(PINS))
+            (Path(td) / name).write_bytes(b"mismatch")
+            with self.assertRaisesRegex(AstraError, "asset_mismatch"):
+                checked(name)
+
+    def test_scope_and_one_question(self):
+        self.assertEqual([len(set(ids)) for ids in IDS.values()], [10, 10, 10])
+        key = IDS["human"][0]
+        data = dict(prompt="Implement f.", entry_point="f", canonical_solution="blocked")
+        with patch("astra.public_pilot.records", return_value={key: data}):
+            req = prompts("human")[0].request
+        self.assertEqual(len(req.messages), 2)
+        self.assertNotIn("blocked", str(req.wire(True)))
+
+    def test_partial_generated_code_cannot_pass(self):
+        answer = Message("assistant", "```python\ndef f(): pass\n```")
+        for reason, want in (("length", ""), ("stop", "def f(): pass")):
+            result = Completion(answer, reason, Usage(100, 18))
+            self.assertEqual(prediction("human", result), want)
+
+    def test_only_registered_ledgers(self):
+        for value in ("../public.jsonl", "public-1.jsonl", "public-12.txt"):
+            with self.assertRaisesRegex(AstraError, "run_name"):
+                read_run(value)
+
+    def test_no_partial_or_inconsistent_ledger(self):
+        guard = dict(peak_temp_c=70, peak_vram_mib=5100, min_avail_phys_gib=1.61,
+                     min_commit_margin_gib=4, min_c_free_gib=9)
+        release = dict(clean=True, turns=1, guard=guard, cross_checked=True)
+        turn = dict(key="turn1", wall_s=8, trim=dict(status="ok"))
+        rows = [dict(operation="public", screen={"candidate": True}),
+                dict(startup=dict(authenticated=True, unkeyed_status=401, model=MODEL, context=CONTEXT)),
+                dict(case="x", result=dict(ok=True), rows=[turn]), dict(release=release)]
+
+        def blob(items):
+            return b"".join(encode(row) + b"\n" for row in items)
+        self.assertEqual(decode_run(blob(rows), "public")[1][0]["case"], "x")
+        for bad in [blob(rows)[:-1], blob(rows[:-1]), blob(rows[:-1] + [dict(aborted=True)]),
+                    blob(rows[:-1] + [dict(release=dict(release, turns=2))])]:
+            with self.assertRaises(AstraError):
+                decode_run(bad, "public")
+        for delta in [dict(cross_checked=False), dict(clean=False), dict(guard={}),
+                      dict(guard=dict(guard, peak_vram_mib=5180)),
+                      dict(guard=dict(guard, min_avail_phys_gib=1.59))]:
+            with self.assertRaises(AstraError):
+                decode_run(blob(rows[:-1] + [dict(release=dict(release, **delta))]), "public")
+        turn["trim"]["status"] = "failed"
+        with self.assertRaisesRegex(AstraError, "turn_unverified"):
+            decode_run(blob(rows), "public")
+
+    def test_bundle_extraction_is_bounded(self):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as bundle:
+            bundle.writestr("lib/../outside", "refused")
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaisesRegex(AstraError, "bundle_path"):
+                unpack(data.getvalue(), Path(td) / "target", ("lib/",))
+            self.assertFalse((Path(td) / "outside").exists())

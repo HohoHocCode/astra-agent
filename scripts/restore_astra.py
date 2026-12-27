@@ -95,6 +95,7 @@ docs/plan-validation.md
 docs/planning-engine.md
 docs/planning-evaluation.md
 docs/planning-results.md
+docs/public-pilots.md
 docs/recovery-benchmark.md
 docs/recovery-feasibility.md
 docs/recovery-generalization.md
@@ -138,7 +139,9 @@ run.py
 scripts/boost_worker.py
 scripts/live.py
 scripts/measure.py
+scripts/public_pilot.py
 scripts/restore_astra.py
+scripts/wasm_worker.py
 src/astra/__init__.py
 src/astra/_calc_suite.py
 src/astra/agent.py
@@ -187,6 +190,7 @@ src/astra/generalization_runner.py
 src/astra/generalization_worker.py
 src/astra/improvement_proposal.py
 src/astra/investigation.py
+src/astra/ledgers.py
 src/astra/lifecycle_cases.py
 src/astra/lifecycle_eval.py
 src/astra/lifecycle_fixture.py
@@ -226,9 +230,12 @@ src/astra/planning_eval.py
 src/astra/planning_fixture.py
 src/astra/planning_labels.py
 src/astra/planning_report.py
+src/astra/polyglot.py
 src/astra/process_backend.py
 src/astra/project_analysis.py
 src/astra/protocol.py
+src/astra/public_inputs.py
+src/astra/public_pilot.py
 src/astra/recovery_cases.py
 src/astra/recovery_check.py
 src/astra/recovery_check_labels.py
@@ -299,6 +306,7 @@ src/astra/task_decomposer.py
 src/astra/task_scheduler.py
 src/astra/task_understanding.py
 src/astra/tools.py
+src/astra/wasm_grade.py
 src/astra/winjob.py
 tests/test_agent.py
 tests/test_analysis_probe.py
@@ -331,6 +339,7 @@ tests/test_planning_execution.py
 tests/test_process_backend.py
 tests/test_project_analysis.py
 tests/test_protocol.py
+tests/test_public_pilot.py
 tests/test_recovery_controller.py
 tests/test_recovery_decision.py
 tests/test_recovery_evaluation.py
