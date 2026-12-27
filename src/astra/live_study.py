@@ -22,7 +22,7 @@ CONTEXTS = tuple(f"C{i:02}" for i in range(1, 9))
 ARCHITECTURES = ("direct", "react", "plan_execute", "det_llm", "llm_det", "hybrid",
                  "verifier", "recovery")
 CLARIFIED = tuple("value_" + k for k in (*CONTEXTS, "off", "exact", "structural", "direct", "det_llm"))
-ARMS = PROMPTS + CONTEXTS + ARCHITECTURES + MEMORIES + ("format", "bind") + CLARIFIED
+ARMS = PROMPTS + CONTEXTS + ARCHITECTURES + MEMORIES + ("format", "bind", "typed_plan") + CLARIFIED
 VALUE_HINT = (" Replace CODE with the exact string returned by the matching branch."
               " For example, if src/m123.py returns 'K1234567' on line 9,"
               " reply K1234567 src/m123.py:9")
@@ -180,6 +180,40 @@ def summarize(problem, model, paths, mode, *, clarify=False):
     return answer, evidence, dict(reads=len(paths), context_bytes=len(body.encode()))
 
 
+def traverse(problem, graph, ranked):
+    reads, pending, answer = [ENTRY], list(graph.children[()]), ""
+    # The model can rank known paths. Only an already-referenced child can be opened.
+    while pending and len(reads) < problem.calls:
+        pos = min(pending, key=lambda p: ranked.index(graph.paths[p])
+                  if graph.paths[p] in ranked else len(ranked))
+        pending.remove(pos)
+        path = graph.paths[pos]
+        reads.append(path)
+        if graph.children[pos]:
+            pending.extend(graph.children[pos])
+        else:
+            answer = decode_leaf(problem.files[path], problem.zone, path)
+            if answer:
+                break
+    return answer or ("NONE" if not pending else ""), reads
+
+
+def rank_call(model, question, paths):
+    schema = dict(type="function", function=dict(
+        name="rank_sources", description="Rank possible reads, most useful first.",
+        parameters=dict(type="object", required=["paths"], additionalProperties=False,
+                        properties=dict(paths=dict(type="array", minItems=1, maxItems=len(paths),
+                                                   uniqueItems=True, items=dict(type="string", enum=paths))))))
+    request = Request((Message("system", "Plan reads. Call rank_sources once with ranked paths."),
+                       Message("user", question)), (schema,), 160, tool_choice="required")
+    require(len(encode(request.wire(True))) <= 65536, "context_limit")
+    reply = model.stream(request, lambda _: None)
+    calls = reply.message.calls
+    if reply.finish != "tool_calls" or len(calls) != 1 or calls[0].name != "rank_sources":
+        return ""
+    return calls[0].arguments
+
+
 def plan(problem, model, variant):
     count = invalid = 0
 
@@ -195,12 +229,15 @@ def plan(problem, model, variant):
         invalid += int(path not in paths)
         return path
 
-    if variant == "llm_det":
+    if variant in ("llm_det", "typed_plan"):
         graph = Topology(problem)
         order = [p for p in graph.paths.values() if p != ENTRY]
-        raw = ask(model, "Plan reads. Reply only with a JSON object containing a paths array.",
-                  problem.task + "\nEntry:\n" + problem.files[ENTRY] +
-                  "\nOptions:\n" + json.dumps(order), cap=160)
+        question = problem.task + "\nEntry:\n" + problem.files[ENTRY] + "\nOptions:\n" + json.dumps(order)
+        if variant == "typed_plan":
+            raw = rank_call(model, question, order)
+        else:
+            raw = ask(model, "Plan reads. Reply only with a JSON object containing a paths array.",
+                      question, cap=160)
         count = 1
         try:
             doc = parse_object(raw)
@@ -210,22 +247,8 @@ def plan(problem, model, variant):
                     "invalid_plan")
         except (KeyError, AstraError):
             return "", [ENTRY], dict(invalid=1, plans=1, reads=1)
-        reads, pending, answer = [ENTRY], list(graph.children[()]), ""
-        # The model can rank known paths. Only an already-referenced child can be opened.
-        while pending and len(reads) < problem.calls:
-            pos = min(pending, key=lambda p: ranked.index(graph.paths[p])
-                      if graph.paths[p] in ranked else len(ranked))
-            pending.remove(pos)
-            path = graph.paths[pos]
-            reads.append(path)
-            if graph.children[pos]:
-                pending.extend(graph.children[pos])
-            else:
-                answer = decode_leaf(problem.files[path], problem.zone, path)
-                if answer:
-                    break
-        return answer or ("NONE" if not pending else ""), reads, dict(invalid=0, plans=count,
-                                                                      reads=len(reads))
+        answer, reads = traverse(problem, graph, ranked)
+        return answer, reads, dict(invalid=0, plans=count, reads=len(reads))
     trial = search(problem, "reserved", choose=choose)
     return trial.response, trial.reads, dict(invalid=invalid, plans=count, replans=trial.replans,
                                              reads=len(trial.reads))
@@ -243,7 +266,7 @@ def study(model, split, index, variant, *, budget=6, revision="base"):
     elif variant == "bind":
         registry = EvidenceTools(problem, "P01", variant)
         answer, evidence, notes = bind(problem, model, registry, _AGENT_STOPS)
-    elif variant in ("llm_det", "hybrid"):
+    elif variant in ("llm_det", "typed_plan", "hybrid"):
         answer, evidence, notes = plan(problem, model, variant)
     elif variant in MEMORIES:
         seed, _ = fixture(split, index, budget=12)

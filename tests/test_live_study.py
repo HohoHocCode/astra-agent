@@ -129,3 +129,36 @@ class RouteArmsTests(unittest.TestCase):
         _, reads, notes = plan(task, Plan(), "llm_det")
         self.assertEqual(reads, [ENTRY])
         self.assertEqual(notes["invalid"], 1)
+
+    def test_native_plan_shares_the_validator_and_traversal(self):
+        class Planner:
+            def __init__(self, ranked, call_name="rank_sources"):
+                self.args = encode(dict(paths=ranked)).decode()
+                self.call_name = call_name
+
+            def stream(self, request, _):
+                self.request = request
+                if request.tools:
+                    call = ToolCall("one", self.call_name, self.args)
+                    return Completion(Message("assistant", calls=(call,)), "tool_calls", Usage(60, 9))
+                return Completion(Message("assistant", self.args), "stop", Usage(40, 7))
+
+        task, _ = fixture("dev", 2)
+        order = [p for p in Topology(task).paths.values() if p != ENTRY]
+        plain, native = Planner(order), Planner(order)
+        self.assertEqual(plan(task, plain, "llm_det"), plan(task, native, "typed_plan"))
+        self.assertEqual(plain.request.messages[1], native.request.messages[1])
+        self.assertEqual(native.request.tool_choice, "required")
+        self.assertEqual(native.request.max_tokens, 160)
+        props = native.request.tools[0]["function"]["parameters"]["properties"]
+        self.assertEqual(props["paths"]["items"]["enum"], order)
+        for bad in (Planner([]), Planner(order * 2), Planner(["src/archived.py"]),
+                    Planner(order, "unlisted"), Planner([{}])):
+            answer, reads, info = plan(task, bad, "typed_plan")
+            self.assertEqual((answer, reads, info["invalid"]), ("", [ENTRY], 1))
+
+    def test_fixed_plan_reports_losses_without_a_second_model(self):
+        table = paired([self.sample("llm_det", 0, False), self.sample("typed_plan", 0, False)],
+                       "llm_det", ["typed_plan"])
+        self.assertEqual(table["fixed_order"], dict(success=1, reads=2, gains=[],
+                                                    losses=["dev-00-6-base"]))

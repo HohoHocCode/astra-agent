@@ -302,6 +302,25 @@ formats. Include unreachable-in-budget cases as given. Count each
 representation's solved tasks, losses against C01 and total tokens.
 Apply the original quality and 10% saving rule before any further trial.
 
+## Planning with a native schema
+
+The first four complete `llm_det` development cases produced four invalid
+plans. To distinguish a contract error from a ranking error, compare a
+required native `rank_sources` call (`typed_plan`) against this JSON-text
+control on the same five Dev cases. Keep the same user question, options,
+160-token cap, post-parse checks, budget and traversal. The system prompt
+and native schema change together. A missing, duplicate or unknown choice
+cannot authorize an additional read. The only executable action remains
+the fixture controller opening an already referenced child.
+
+Also evaluate the same closed traversal in the original option order,
+without asking the model to rank. Count valid plans, completed tasks,
+reads and requests separately. Compare the resulting scores with reserved.
+A valid plan alone does not establish a contribution. Only consider a
+ranking method further if it adds a success without a loss or saves at
+least 10% of source reads at equal quality relative to the fixed traversal.
+Always report the separate model cost.
+
 ## Measurement conventions
 
 Report correct tasks and regressions first. Count all requests, tokens, cached

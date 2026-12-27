@@ -4,10 +4,10 @@ from __future__ import annotations
 from collections import Counter
 
 from .live_metrics import compare, metrics
-from .live_study import ARMS
+from .live_study import ARMS, traverse
 from .protocol import require
-from .route_cases import fixture
-from .route_search import search
+from .route_cases import ENTRY, fixture
+from .route_search import Topology, search
 
 
 def identity(item):
@@ -59,6 +59,23 @@ def describe(group):
     return {**metrics(group), **counts}
 
 
+def fixed_reference(keys, candidates):
+    rows = []
+    for key in keys:
+        split, index, budget, revision = key
+        problem, oracle = fixture(split, index, budget=budget, revision=revision)
+        graph = Topology(problem)
+        answer, reads = traverse(problem, graph, [p for p in graph.paths.values() if p != ENTRY])
+        rows.append(dict(case=label(key), rows=[],
+                         result=dict(**oracle.score(answer, reads), reads=len(reads))))
+    return dict(success=sum(r["result"]["ok"] for r in rows),
+                reads=sum(r["result"]["reads"] for r in rows),
+                gains=[b["case"] for a, b in zip(rows, candidates, strict=True)
+                       if b["result"]["ok"] and not a["result"]["ok"]],
+                losses=[b["case"] for a, b in zip(rows, candidates, strict=True)
+                        if a["result"]["ok"] and not b["result"]["ok"]])
+
+
 def paired(cases, control, variants, *, reuse_minimal=False):
     """Require complete paired coverage. Never select the better of two repeats."""
     names = [control, *variants]
@@ -82,7 +99,10 @@ def paired(cases, control, variants, *, reuse_minimal=False):
     require(len({k[0] for k in keys}) == 1, "mixed_split")
     ordered = {k: [data[key] for key in keys] for k, data in groups.items()}
     reference = list(cpu_reference(keys))
+    other = (dict(fixed_order=fixed_reference(keys, ordered["typed_plan"]))
+             if "typed_plan" in names else {})
     return dict(control=control, scenarios=[label(k) for k in keys], reused_p01=sorted(reused),
+                **other,
                 arms={k: describe(data) for k, data in ordered.items()},
                 differences={k: compare(ordered[control], ordered[k]) for k in variants},
                 reserved=dict(success=sum(c["result"]["ok"] for c in reference),
