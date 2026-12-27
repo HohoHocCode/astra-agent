@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from astra.live import LiveBackend
 from astra.live_agent import EDIT_MODES, READ, REPAIR, investigate, trial
+from astra.live_edits import REVIEW_CASES, review_only
 from astra.live_inference import LEVELS, SCHEMAS, length, schema
 from astra.live_probes import PROBES, try_probe
 from astra.live_study import ARMS, study
@@ -48,6 +49,9 @@ def run_batch(backend, args, record):
         require(not reply.message.calls, "unexpected_tool")
         args.answer = display(reply.message.content or "")
         record("local_answer", dict(ok=reply.finish == "stop", reason=reply.finish))
+    elif args.action == "review":
+        for name in (args.case or REVIEW_CASES):
+            record(name, review_only(backend, name, choice=args.choice))
     elif args.action in ("readonly", "repair"):
         for name in (args.case or (READ if args.action == "readonly" else REPAIR)):
             result = (investigate(backend, name, verify=args.verify, guided=args.guided,
@@ -95,6 +99,9 @@ def parser():
     modes.add_parser("ask", help="One UTF-8 question on stdin, no tools, 12 KiB maximum")
     protocol = modes.add_parser("protocol", help="Use live chat completions and fresh tool codes")
     protocol.add_argument("--case", choices=PROBES, action="append")
+    review = modes.add_parser("review", help="Disconnected review of correct and incorrect diffs")
+    review.add_argument("--case", choices=REVIEW_CASES, action="append")
+    review.add_argument("--choice", action="store_true", help="Require an apply or decline decision")
     for name, cases in (("readonly", READ), ("repair", REPAIR)):
         cmd = modes.add_parser(name)
         cmd.add_argument("--case", choices=cases, action="append")

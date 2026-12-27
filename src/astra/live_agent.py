@@ -18,7 +18,7 @@ from .tools import Registry
 
 READ = ("workers", "navigation", "dependency", "localize", "trace")
 REPAIR = ("proposal", "calculator", "correction", "checkout")
-EDIT_MODES = ("baseline", "serial", "staged", "typed")
+EDIT_MODES = ("baseline", "serial", "staged", "typed", "choice")
 SERIAL = (" Send exactly one tool call and wait for its result. Two calls in one response "
           "will abort the entire task, even for read-only tools. Stop after each call.")
 _AGENT_STOPS = {"tool_error_limit", "step_limit", "repeat_limit", "call_limit", "token_limit",
@@ -174,8 +174,9 @@ def repair_calculator(model, correction=False, mode="baseline"):
                  "Observe its failing tests and automatic restore. Then preview a fresh fix.")
     registry = ObservedCalculator()
     with registry:
-        if mode == "staged":
-            answer, facts = Stages(model, registry).run("correction" if correction else "calculator")
+        if mode in ("staged", "choice"):
+            driver = Stages(model, registry, choice=mode == "choice")
+            answer, facts = driver.run("correction" if correction else "calculator")
         else:
             if mode == "serial":
                 task += SERIAL
@@ -220,8 +221,8 @@ def repair_checkout(model, mode="baseline"):
     manager = ChangeManager("quantity")
     with manager:
         registry = TypedCheckout(manager) if mode == "typed" else CheckoutRegistry(manager)
-        if mode == "staged":
-            answer, facts = Stages(model, registry).run("checkout")
+        if mode in ("staged", "choice"):
+            answer, facts = Stages(model, registry, choice=mode == "choice").run("checkout")
         else:
             if mode == "serial":
                 task += SERIAL

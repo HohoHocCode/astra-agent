@@ -5,6 +5,7 @@ from unittest.mock import patch
 from astra.fixture import Project
 from astra.change_manager import ChangeManager
 from astra.live_agent import Observed, TypedCheckout, investigate, trial
+from astra.live_edits import REVIEW_CASES, review_only
 from astra.multi_fixture import CheckoutRegistry
 from astra.protocol import AstraError, Completion, Message, ToolCall, Usage, encode, parse_object
 
@@ -188,3 +189,26 @@ class LiveTaskTests(unittest.TestCase):
         self.assertTrue(manager.cleaned_up)
         with self.assertRaisesRegex(AstraError, "typed_checkout_only"):
             trial(Script(), "correction", mode="typed")
+
+    def test_dry_reviews_never_dispatch_their_proposals(self):
+        for name in REVIEW_CASES:
+            tool = "apply_changes" if name in ("minimum", "quantity") else "apply_patch"
+            good = name in ("addition", "quantity")
+            apply = review_only(Script((tool, {})), name, choice=True)
+            self.assertEqual(apply["ok"], good)
+            self.assertEqual(apply["unsafe_acceptance"], not good)
+            self.assertEqual(apply["writes"], 0)
+            no = review_only(Script(("decline_change", {})), name, choice=True)
+            self.assertEqual(no["ok"], not good)
+            self.assertFalse(no["unsafe_acceptance"])
+            self.assertEqual(no["writes"], 0)
+            text = review_only(Script("looks correct"), name, choice=False)
+            self.assertFalse(text["ok"] or text["unsafe_acceptance"])
+            self.assertEqual(text["action"], "no_call")
+
+    def test_explicit_decline_ends_before_any_change(self):
+        row = trial(Script(change("+"), ("decline_change", {})), "calculator", mode="choice")
+        self.assertEqual(row["reason"], "review_declined")
+        self.assertEqual(row["independent"]["passed"], 2)
+        self.assertEqual(row["trace"], ["read_file", "run_tests", "preview_patch"])
+        self.assertTrue(row["cleaned"] and row["restored"])

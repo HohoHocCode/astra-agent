@@ -97,6 +97,19 @@ exposes the actual allowed objective as an enum. It neither rewrites an
 argument nor replaces the independent validator. This is a follow-up to a
 known failure, not a prospective estimate of performance on other projects.
 
+The first staged calculator proposal stopped at the review step. A text
+reply never conveys permission to apply. Compare `review` with
+`review --choice` on two correct and two incorrect diffs. This command
+has no registry or write implementation. It supplies a fresh ticket for
+each dry review. Count exact apply calls, explicit refusals, missing calls,
+malformed decisions and acceptance of an incorrect diff separately. The
+single-tool control can safely omit a call but cannot explicitly decline.
+The alternative requires one of two tools, including `decline_change`.
+It does not force an approval. On the existing templates only,
+`repair --mode choice` uses the same choice at preview. A refusal or any
+invalid decision stops before a write. Never use a review result as a
+substitute for checking templates, tests, restoration or user approval.
+
 | Group | Variants and limits |
 | --- | --- |
 | Prompt | Minimal, structured goal, tool-first, silent planning, verification, one example, adaptive retry advice and shorter schema. |
