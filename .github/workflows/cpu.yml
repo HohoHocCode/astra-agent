@@ -305,6 +305,19 @@ jobs:
               throw 'Unexpected transfer'
             }
           }
+          $combo = python -I -B -S scripts/route_combo.py dev | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $combo.split -ne 'dev' -or $combo.probes -ne 1536 -or $combo.adopted -ne $false) { throw 'Combined route job failed' }
+          if ($combo.job_peak_mib -ge 200 -or $combo.remaining_children -ne 0) { throw 'Combined route job budget' }
+          foreach ($cap in @('4', '6', '12')) {
+            $r = $combo.results.$cap
+            if ($r.same.first6.tasks -ne 32 -or $r.same.first6.harmful -ne 0) { throw 'Lost control success' }
+            foreach ($change in @('rename', 'refresh', 'drift')) {
+              foreach ($strategy in @('prefer6', 'first6', 'first12')) {
+                $p = $r.$change.$strategy
+                if ($p.hits -ne 0 -or $p.helpful -ne 0 -or $p.harmful -ne 0 -or $p.saved -ne 0) { throw 'Stale combined advice' }
+              }
+            }
+          }
       - name: Verify 430 scripted smoke cases
         shell: pwsh
         run: |

@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.21, including the G recovery transfer study.
+The current implementation is Phase 1.22, including guarded local inference.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -85,6 +85,14 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   outcomes in the [results](docs/recovery-transfer-results.md).
 - Do not start a real engine, install dependencies or publish changes as part of
   the CPU fixture workflow. Use separate approval for those operations.
+- For 1.22 run routes-planning-dev and routes-memory-dev sequentially through
+  scripts/measure.py. The route Check design is frozen at 10fcb95. Preserve
+  current-source evidence, closed tools, paired controls and disposable stores.
+  Run `scripts/route_combo.py dev` separately. Keep the confirmation inputs
+  and the composition rules frozen at 8ef11be. Never tune on confirmation.
+  Keep any approved GPU work separate from grading and CPU verification.
+  Count only ledgers with verified release. Never run a generated solution on
+  the host. Keep the local installation, datasets and predictions private.
 - Preserve existing inference files, locks, safety limits and private evaluation
   material. Never open holdout_tasks.json or eval_sealed_holdout.py. Do not run exp14.
 - Keep private paths, personal identity, raw logs and credentials out of tracked files.
