@@ -289,6 +289,7 @@ src/astra/retrieval_cases.py
 src/astra/retrieval_eval.py
 src/astra/retrieval_fixture.py
 src/astra/retrieval_labels.py
+src/astra/route_binding.py
 src/astra/route_cases.py
 src/astra/route_combo.py
 src/astra/route_lab.py
@@ -375,6 +376,7 @@ tests/test_regression_detection.py
 tests/test_repository_index.py
 tests/test_responses.py
 tests/test_retrieval.py
+tests/test_route_binding.py
 tests/test_route_combo.py
 tests/test_route_lab.py
 tests/test_runtime.py

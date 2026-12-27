@@ -48,6 +48,11 @@ def describe(group):
               for k in ("reads", "reused", "invalid", "plans", "replans", "hits", "writes",
                         "lookups", "advice_ns", "seed_reads", "answer_correct", "supported")}
     counts["no_inference"] = sum(not r["rows"] for r in group)
+    counts["bound"] = sum(r.get("bound", False) for r in results)
+    # The first screen predates the diagnostic flags. Never impute missing observations.
+    counts["diagnostics"] = {k: dict(yes=sum(r.get(k) is True for r in results),
+                                     measured=sum(type(r.get(k)) is bool for r in results))
+                             for k in ("syntax", "contains_value", "contains_citation", "extra_text")}
     counts["stops"] = dict(Counter(r["stop"] for r in results if "stop" in r))
     counts["elapsed_s"] = (sum(r["elapsed_s"] for r in results)
                            if all("elapsed_s" in r for r in results) else None)

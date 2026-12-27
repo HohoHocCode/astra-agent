@@ -209,6 +209,31 @@ rejects duplicate measurements, missing arms and mixed splits. An explicit
 Use separate reports for repeats. The CPU comparator runs only the
 registered scenarios in the supplied comparison.
 
+## Follow-up on evidence and answer formatting
+
+On the direct Dev task all eight prompts opened the required files.
+Only P06 gave the exact answer. This could reflect output syntax, code
+selection, or a difference in how a file was interpreted. The initial
+trace does not distinguish them.
+
+Use fresh Dev indices 8, 10, 33, 19 and 15. Compare P01, P06, a format-only
+example (`format`) and an early deterministic answer (`bind`), rotating
+order across tasks. Keep the six-call budget. Compute diagnostic flags
+**after** the answer for syntax, value, citation and a complete answer
+embedded in extra text. These indicators cannot affect scoring or the next
+request. Never accept a substring as a correct answer.
+
+The binding arm gives the model the same instructions and schemas as
+P01. After each validated read-only batch, start from the entry point.
+Descend through opened files only. Return the first matching reachable
+provider using the existing narrow grammar. Return NONE only after
+exhausting the reachable tree. Stop without a model summary once one of
+these complete proofs is available. A premature model answer without
+evidence still fails. Compare requests and total tokens alongside
+completed proofs, and include the no-model reservation control.
+This tests the division of work when the output can be derived from a
+formal source pattern. It cannot certify arbitrary program behavior.
+
 ## Measurement conventions
 
 Report correct tasks and regressions first. Count all requests, tokens, cached
