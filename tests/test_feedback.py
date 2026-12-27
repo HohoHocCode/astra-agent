@@ -23,7 +23,7 @@ class FeedbackTests(unittest.TestCase):
         item = Prompt("abc", Request((Message("system", "write code"), Message("user", "implement")),
                                      max_tokens=128))
         diag = dict(counts=[3, 0, 1, 0, 0, 0], failed=["test_a"], secret="unrelated")
-        a, b = (feedback.second(item, "pass", diag, mode).request for mode in feedback.MODES)
+        a, b = (feedback.second(item, "pass", diag, mode).request for mode in ("notice", "feedback"))
         self.assertEqual(a.messages[:-1], b.messages[:-1])
         self.assertEqual(a.max_tokens, b.max_tokens)
         self.assertEqual(a.max_tokens, item.request.max_tokens)
@@ -54,3 +54,70 @@ class FeedbackTests(unittest.TestCase):
                 feedback.score(["revise-a"])
             with self.assertRaisesRegex(AstraError, "revision_record"):
                 feedback.score(["revise-a", "revise-a"])
+
+
+class ReadingTests(unittest.TestCase):
+    source = """import unittest
+class Contract(unittest.TestCase):
+    def test_z(self):
+        self.assertEqual(f(1), 2)
+    def test_a(self):
+        self.assertEqual(f(2), 4)
+    def test_b(self):
+        self.assertEqual(f(3), 6)
+    def setup_helper(self):
+        return 'helper'
+"""
+
+    def test_no_unshown_methods_or_other_failures_in_input(self):
+        item = Prompt("x", Request((Message("system", "code"), Message("user", "task"))))
+        diag = dict(counts=[3, 0, 1, 0, 0, 0], failed=["test_other"])
+        with (patch.object(feedback, "source_tests", return_value={"x": self.source}),
+              patch("astra.polyglot.CASES", {"x": 3})):
+            variants = [feedback.second(item, "pass", diag, k).request
+                        for k in ("notice", *feedback.SPLITS)]
+        control = variants[0]
+        for r in variants[1:]:
+            self.assertEqual(r.messages[:-1], control.messages[:-1])
+            self.assertTrue(r.messages[-1].content.startswith(control.messages[-1].content))
+            self.assertNotIn("test_other", r.messages[-1].content)
+            self.assertNotIn("helper", r.messages[-1].content)
+        a, b = (r.messages[-1].content for r in variants[1:])
+        self.assertIn("test_a", a)
+        self.assertIn("test_z", a)
+        self.assertNotIn("test_b", a)
+        self.assertIn("test_b", b)
+        self.assertNotIn("test_a", b)
+        self.assertNotIn("test_z", b)
+
+    def test_fail_closed_on_missing_counts_or_duplicate_names(self):
+        for counts, failed in ((None, []), ([3, 2, 0, 0, 0, 0], ["a", "a"]),
+                               ([3, 0, 0, 1, 0, 0], []), ([2, 1, 0, 0, 0, 0], ["a"])):
+            self.assertIsNone(feedback.missed("x", {"x": dict(counts=counts, failed=failed)},
+                                              {"a", "b", "c"}))
+        self.assertIsNone(feedback.split_metrics({"a"}, set(), None))
+        with patch("astra.polyglot.CASES", {"x": 3}):
+            with self.assertRaisesRegex(AstraError, "exercise_methods"):
+                feedback.methods("x", self.source.replace("test_b", "test_a"))
+
+    def test_contrast_reports_exposed_and_unexposed_regressions(self):
+        def batch(mode):
+            return (["original"], mode, {"x": ""}, {"x": {}}, {"x": mode})
+
+        def report(failed):
+            return dict(results=[dict(key="x", ok=not failed, failed=failed,
+                                      counts=[3, len(failed), 0, 0, 0, 0])])
+
+        with (patch("astra.polyglot.CASES", {"x": 3}),
+              patch.object(feedback, "source_tests", return_value={"x": self.source}),
+              patch.object(feedback, "revisions", side_effect=batch),
+              patch("astra.polyglot.grade", side_effect=[
+                  report(["test_a", "test_z"]), report(["test_b"]), report([])]) as guest):
+            with self.assertRaisesRegex(AstraError, "revision_pair"):
+                feedback.contrast("notice", "tests_b", "tests_a")
+            guest.assert_not_called()
+            result = feedback.contrast("notice", "tests_a", "tests_b")["results"]
+        self.assertEqual(result["tests_a"][0]["visible"]["gains"], 2)
+        self.assertEqual(result["tests_a"][0]["unshown"]["losses"], 1)
+        self.assertEqual(result["tests_b"][0]["unshown"]["gains"], 2)
+        self.assertTrue(result["tests_b"][0]["revised"])

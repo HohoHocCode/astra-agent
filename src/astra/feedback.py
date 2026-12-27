@@ -1,6 +1,7 @@
-"""Two second attempts from the same public first submission. No model controls the grader."""
+"""Independent revisions from the same first submission. No model controls the grader."""
 from __future__ import annotations
 
+import ast
 from hashlib import sha256
 import re
 
@@ -10,7 +11,8 @@ from .protocol import Message, Request, encode, parse_object, require
 from .public_inputs import CACHE
 from .public_pilot import Prompt
 
-MODES = ("notice", "feedback")
+SPLITS = ("tests_a", "tests_b")
+MODES = ("notice", "feedback", *SPLITS)
 
 
 def base(files):
@@ -71,6 +73,20 @@ def notes(files, *, create=False):
     return previous, failures
 
 
+def methods(key, source):
+    """Select only named test methods from the pinned test file in stable order."""
+    entries = [node for suite in ast.parse(source).body if isinstance(suite, ast.ClassDef)
+               for node in suite.body if isinstance(node, ast.FunctionDef)
+               and node.name.startswith("test_")]
+    require(len(entries) == len({node.name for node in entries}) == polyglot.CASES[key]
+            and len(entries) >= 2, "exercise_methods")
+    return {node.name: ast.unparse(node) for node in sorted(entries, key=lambda x: x.name)}
+
+
+def source_tests():
+    return {k: data[k.replace("-", "_") + "_test.py"] for k, data in polyglot.load().items()}
+
+
 def second(item, code, diagnostic, mode):
     require(mode in MODES, "revision_mode")
     instruction = ("That submission did not pass the project tests. Check the specification, "
@@ -82,6 +98,11 @@ def second(item, code, diagnostic, mode):
             total, misses, errors = diagnostic["counts"][:3]
             instruction += (f" Tests run: {total}. Failures: {misses}. Errors: {errors}. "
                             "Failing test names: " + ", ".join(diagnostic["failed"]))
+    elif mode in SPLITS:
+        suite = methods(item.key, source_tests()[item.key])
+        chosen = list(suite.values())[SPLITS.index(mode)::2]
+        instruction += ("\nSome project tests are shown below. Implement the full specification.\n"
+                        + "\n\n".join(chosen))
     history = item.request.messages + (
         Message("assistant", code if code.strip() else "# No complete solution returned."),
         Message("user", instruction))
@@ -99,8 +120,7 @@ def examples(files, mode, selected):
     return [second(inputs[k], previous[k], failures[k], mode) for k in selection]
 
 
-def score(files):
-    """Grade new predictions after release. Earlier successes are never resampled."""
+def revisions(files):
     originals = mode = None
     proposals = {}
     for name in files:
@@ -116,9 +136,62 @@ def score(files):
             proposals[key] = info["prediction"]
     original, failures = notes(originals)
     require(set(proposals) == set(failures), "revision_coverage")
+    return originals, mode, original, failures, proposals
+
+
+def score(files):
+    """Grade new predictions after release. Earlier successes are never resampled."""
+    _, mode, original, failures, proposals = revisions(files)
     graded = polyglot.grade({**original, **proposals})
     previous = len(original) - len(failures)
     require(all(r["ok"] for r in graded["results"] if r["key"] not in failures),
             "original_grade_changed")
     return dict(graded, mode=mode, first_solved=previous, retries=len(proposals),
                 recovered=graded["solved"] - previous)
+
+
+def missed(key, report, names):
+    """Fail closed when the reporter cannot attribute every test to one method."""
+    if key not in report:
+        return set()
+    counts, failed = report[key]["counts"], set(report[key]["failed"])
+    if counts is None or counts[0] != len(names) or any(counts[3:]) or (
+            counts[1] + counts[2] != len(failed)) or not failed <= names:
+        return None
+    return failed
+
+
+def split_metrics(names, baseline, candidate):
+    if baseline is None or candidate is None:
+        return None
+    return dict(total=len(names), notice=len(names - baseline), revised=len(names - candidate),
+                gains=len((baseline - candidate) & names), losses=len((candidate - baseline) & names))
+
+
+def contrast(notice, tests_a, tests_b):
+    """Compare two disjoint test exposures to the same notice-only retry."""
+    arms = {mode: revisions(files) for mode, files in zip(
+        ("notice", *SPLITS), (notice, tests_a, tests_b), strict=True)}
+    origin = arms["notice"][0]
+    require(all(data[0] == origin and mode == data[1] for mode, data in arms.items()),
+            "revision_pair")
+    tests = source_tests()
+    misses = {}
+    for mode, (_, _, original, failures, proposals) in arms.items():
+        rows = polyglot.grade({**original, **proposals}, feedback=True)["results"]
+        misses[mode] = validate(rows, tests)
+        require(set(misses[mode]) <= set(failures), "original_grade_changed")
+    output = {}
+    for i, mode in enumerate(SPLITS):
+        result = []
+        for key in arms[mode][3]:
+            ordered = list(methods(key, tests[key]))
+            names = set(ordered)
+            shown = set(ordered[i::2])
+            before = missed(key, misses["notice"], names)
+            after = missed(key, misses[mode], names)
+            result.append(dict(key=key, visible=split_metrics(shown, before, after),
+                               unshown=split_metrics(names-shown, before, after),
+                               notice=before == set(), revised=after == set()))
+        output[mode] = result
+    return dict(pilot=True, retries=len(arms["notice"][3]), results=output)

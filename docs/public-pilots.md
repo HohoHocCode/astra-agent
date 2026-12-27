@@ -165,6 +165,40 @@ an originally passing task are rejected. A feedback hint can reveal part
 of a project requirement, so report each retry independently from the
 first-attempt score.
 
+### Can reading project tests help with the missing contract?
+
+After the first attempt, the failure notice and the named-failure retry
+each solved zero of five exercises. Exposing test names may be insufficient
+to show a required exception, call signature or ordering. Try two further
+revisions independently from the same original code. Fix the split before
+generation. Sort each upstream module's unique test methods by name and
+use even positions for A and odd positions for B, starting at zero.
+
+For each arm append just the selected methods to the **notice** prompt.
+Neither arm receives failure names, the other half's source, previous
+retry results or any reference solution. Keep the complete original
+tests as the grader. Run the A arm in exercise order and B in reverse.
+Report solved modules, visible passes, undisclosed passes and the costs
+of each separate attempt. A missing or unverifiable test report cannot
+count as a pass. Use the same positions for the notice control.
+
+The main question is whether any additional complete module is solved
+without losing one and whether improvement extends to the unshown half.
+Count gains **and** regressions there. A change confined to exposed tests
+does not support generalization. These are exploratory paired observations
+on five known exercises. Their two halves are correlated. A positive
+finding requires separate tasks before any deployment recommendation.
+
+```powershell
+py -3.13 -I -B -S scripts/live.py revise tests_a $sourceLedgers
+py -3.13 -I -B -S scripts/live.py revise tests_b $sourceLedgers --case transpose --case simple-linked-list --case phone-number --case list-ops --case grade-school
+py -3.13 -I -B -S scripts/public_pilot.py contrast --notice $noticeLedger --tests-a $splitA --tests-b $splitB
+```
+
+The example assumes all five original modules failed. Omit any originally
+correct ones from explicit selections. The contrast command regrades three
+complete programs per failed task in separate runs of the WASI worker.
+
 ## Reproduce
 
 From a trusted checkout on the approved Windows installation, first obtain

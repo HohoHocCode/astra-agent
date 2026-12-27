@@ -134,7 +134,8 @@ def parser():
     public.add_argument("--range", nargs=2, type=int, metavar=("START", "STOP"),
                         help="Zero-based [start, stop) slice for chunk")
     revise = modes.add_parser("revise", help="One independent retry on failed public modules")
-    revise.add_argument("mode", choices=("notice", "feedback"))
+    from astra.feedback import MODES
+    revise.add_argument("mode", choices=MODES)
     revise.add_argument("files", nargs="+", help="Released first-attempt basenames")
     revise.add_argument("--case", action="append", help="Only a previously failed module")
     experiment = modes.add_parser("study", help="Paired trials on a registered synthetic tree")
