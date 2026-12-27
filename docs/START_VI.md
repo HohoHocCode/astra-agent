@@ -1,5 +1,21 @@
 # Chạy Astra trên Windows
 
+Gói 1.22 có [hướng dẫn dùng Qwen cục bộ](local-guide-vi.md) và
+[báo cáo trên laptop 6 GB VRAM](live-results-vi.md).
+Đường chạy `scripts/live.py` cần bản cài riêng đã xác minh. Các lệnh `run.py`
+vẫn chạy trên CPU và không tự mở model. Có thể kiểm tra ngay nghiên cứu
+[chọn lại nhánh và bộ nhớ](route-results.md) bằng ba lệnh sau.
+
+```powershell
+py -3.13 -I -B -S run.py routes planning
+py -3.13 -I -B -S run.py routes memory
+py -3.13 -I -B -S scripts/route_combo.py dev
+```
+
+Lệnh cuối đo chi phí [kết hợp kinh nghiệm và lập kế hoạch](route-composition-results.md).
+Nếu đã có một phiên sáu lượt đọc thành công và không thay đổi mã nguồn,
+có thể dùng lại thứ tự đọc. Mọi kết luận vẫn phải có bằng chứng từ file hiện tại.
+
 Bản 1.21 kiểm tra xem quy tắc chọn lại nhánh R01 có giúp Astra tìm
 đường gọi hàm trong 48 dự án Python mẫu mới hay không. Dùng nhóm lệnh
 `recovery-transfer` để xem thiết kế bộ G, đo trên tập phát triển và

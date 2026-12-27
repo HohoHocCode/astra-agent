@@ -1,4 +1,9 @@
-# Evaluation plan · no model scores yet
+# Evaluation protocol
+
+Phase 1.22 records real model measurements separately. See the
+[live design](live-method.md), [new routing controls](route-results.md)
+and [public grading procedures](public-pilots.md). The 430 smoke cases
+below remain CPU-only contract checks.
 
 ## Reproducible CPU smoke suite
 

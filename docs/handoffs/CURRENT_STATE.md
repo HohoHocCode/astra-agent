@@ -1,6 +1,23 @@
-# Trạng thái Astra · 27/12/2026
+# Trạng thái Astra · 28/12/2026
 
-**Mốc hiện tại** — Gói 1.21, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.22, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+
+Gói này xuất phát từ `7e7fe43`. Xem [báo cáo tiếng Việt](../live-results-vi.md),
+[cách hỏi model cục bộ](../local-guide-vi.md),
+[thiết kế thử nghiệm](../live-method.md), [kết quả CPU](../route-results.md)
+và [các pilot công khai](../public-pilots.md). Đường chạy thật nằm trong
+`scripts/live.py`. Chỉ dùng với bản Boost riêng đã xác minh và khi được phép.
+Lệnh `run.py` vẫn độc lập với model, mạng và thư viện ngoài.
+
+Bridge và 12 kiểm tra giao thức ở `3366824`, chính sách nhường tài nguyên
+ở `b87b7a4`, bộ chấm ở `3ef37f0`, quy trình sửa có kiểm soát ở `be10e0a`.
+Bộ nguồn cây định tuyến chốt ở `10fcb95` và ma trận model ở `208aa2c`.
+Ở mức sáu lượt đọc, `reserved` tăng từ 37 lên 57 trên 64 ca Check mới
+và giảm tổng lượt đọc từ 287 xuống 243. Chưa đổi mặc định. Kết quả này
+chỉ áp dụng cho các cây Python mẫu, không đo chất lượng model.
+
+## Lịch sử trước gói 1.22
+
 Dùng `git rev-parse HEAD` để tra đúng commit đang mở. Mốc nền là `25e1eb9`,
 bộ công cụ là `48d1243`, vòng lặp là `823f5ce`, checkpoint và ngân sách
 context là `64337e4`, sáu bài smoke đầu tiên là `d811237`. Phần sửa file mẫu
@@ -46,14 +63,14 @@ Lần đầu chạy Check tại `bfb82aa`. CI và bộ nguồn ở `d61c3d0`.
 
 - Đã có client Chat Completions, SSE, JSON, backend giả lập, chẩn đoán
   một phần, ví dụ hai lượt và kịch bản Agent năm lượt với bốn công cụ.
-  Không có đường khởi động Boost trong runner.
+  Runner CPU không khởi động Boost.
 - Đã lưu phiên điều tra Git sau hai lượt và khôi phục ở một tiến trình Python khác.
   Giới hạn context theo byte UTF-8, giữ nguyên cặp lời gọi và kết quả.
-- 834 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
+- Ở bản 1.21, 834 test CPU đạt trên CPython 3.13.1 với Git cho Windows, không cần pip.
   Nhóm tiến trình chạy `scripts/measure.py test` đạt đỉnh 143,54 MiB.
   Khi chạy `recovery-transfer-evaluate`, đỉnh là 40,18 MiB.
   Cả 430 bài smoke đạt. Chạy lại qua `run.py test` cũng đạt đủ 834 bài.
-  Chưa có điểm benchmark model.
+  Những kết quả này chỉ đo harness CPU.
 - Lệnh `coding` dùng file mẫu thật trong thư mục tạm. Sau khi kiểm tra diff,
   Agent đổi phép trừ thành phép cộng, số ca đạt tăng từ 2/4 lên 4/4.
   S08 thử phép nhân và xác minh tự hoàn tác. Không lưu phiên khi đang sửa.
@@ -147,25 +164,23 @@ Lần đầu chạy Check tại `bfb82aa`. CI và bộ nguồn ở `d61c3d0`.
   [Kết luận](../recovery-transfer-results.md) là `LIMITED_GENERALIZATION`.
   Giữ nguyên mặc định. Không tinh chỉnh trên G Check. Bộ nguồn 1.21 có 323 tệp.
 - Đã [đối chiếu năm benchmark](../benchmark-selection.md) trên tài liệu công khai.
-  Chưa tải dataset hoặc cài bộ chấm. Ưu tiên BFCL sau khi đủ tài nguyên,
-  xác minh tool calling thật và được duyệt riêng cho bước đó.
-  Chạy [hướng dẫn Windows](../START_VI.md)
-  và đọc [kết quả kiểm tra](../verification.md).
-- Tham chiếu cho giai đoạn tiếp theo là Qwen4-35B-A3B, Basalt-Ada Boost
-  và ứng viên Hermes v1.1.1. Hermes chưa được tích hợp.
-- Giữ mô hình hoạt động độc lập với quota và ưu tiên tuần tự. Tránh sử dụng
-  tài nguyên GPU cho đến khi người dùng sẵn sàng.
-- RAM trống trong các lần quan sát của phiên này thấp hơn ngưỡng 5,85 GiB.
-  Đo lại trước khi xem xét chạy thật. Không đóng ứng dụng của người dùng.
+  Chạy [hướng dẫn Windows](../START_VI.md) và đọc [kết quả kiểm tra](../verification.md).
+
+## Giới hạn hiện tại
+
+- Qwen4-35B-A3B chạy với Basalt-Ada Boost qua loopback. Hermes chưa được tích hợp.
+- Ưu tiên tuần tự. Đo lại máy trước mỗi lần chạy, nhường tài nguyên cho phiên khác.
+  Không ép đóng ứng dụng hoặc thay đổi cấu hình để vượt kiểm tra.
 - Giữ nguyên model, launcher, pinned files, guard và dữ liệu nghiên cứu cũ.
   Xem [ràng buộc kiến trúc](../architecture.md) và [AGENTS.md](../../AGENTS.md).
 
-**Giới hạn quyết định** — Lời gọi do kịch bản tạo. Quyền sửa chỉ áp dụng
+**Giới hạn quyết định** — Bộ smoke dùng kịch bản. Nhánh chạy thật nhận
+lời gọi từ model qua giao thức nội bộ. Quyền sửa chỉ áp dụng
 cho máy tính một file và dự án tính tiền tạm tối đa ba file được sửa theo mẫu.
 Không cấp shell hay đường dẫn repo thật. Nhật ký dự án mẫu trong
 `runtime/recovery/` hỗ trợ hoàn tác khi tiến trình cha bị ngắt. Chưa kiểm
-chứng mất điện thật hay cài lại máy. Chưa biết model
-có chọn đúng tool, Hermes có tái tạo lịch sử đúng hay bộ nhớ có đủ không.
+chứng mất điện thật hay cài lại máy. Kết quả 12/12 kiểm tra giao thức chỉ xác nhận
+những tình huống đã thử. Chưa xác minh tích hợp Hermes hoặc ghi vào dự án cá nhân.
 Không báo M1 hoàn thành trước khi có Agent độc lập thực thi và xác minh task thật.
 
 **Bước kế tiếp** — [NEXT_STEPS.md](NEXT_STEPS.md).

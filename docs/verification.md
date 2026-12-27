@@ -1,4 +1,69 @@
-# Verification record — 2026-12-27
+# Verification record — 2026-12-28
+
+## Phase 1.22 · Local inference and paired routing
+
+The CPU investigations have two separately frozen designs. The
+[original routing comparison](route-results.md) covers 3,456 planning
+measurements and 4,096 transfers. The [composition follow-up](route-composition-results.md)
+adds 1,536 development and 6,144 confirmation measurements. No live
+backend is required. Neither study changes the planner or storage default.
+
+The [live results](live-results.md) concern a specific separate model
+installation. The bridge requires ownership and an authenticated
+response. It verifies counts, trim and release before admitting a session
+for scoring. Incomplete runs are still reported as operational failures.
+The [public pilot](public-pilots.md) uses a pinned BFCL evaluator and an
+adapted CPython WASI comparison. Host tests use no generated programs.
+The model, guest artifacts, raw predictions and telemetry remain outside
+the source package.
+
+Two sequential local runs on Windows with CPython 3.13 passed the same
+930 tests after the action checklist and native telemetry audit were
+added. The first ran in a 200 MiB Windows job, with 70.07 MiB peak parent
+working set, 145.04 MiB peak job commit and zero remaining processes.
+The second used the direct runner. Both promoted resource warnings to
+errors and disabled site packages and bytecode writes.
+
+```powershell
+py -3.13 -I -B -S -W error::ResourceWarning scripts/measure.py test
+py -3.13 -I -B -S -W error::ResourceWarning run.py test
+```
+
+These unit and integration tests exercise the controller with synthetic
+backends. Live correctness is evaluated separately. The public asset check
+verified all seven input bundles and passed 6 simple, 12 selection and
+8 dotted-name grader controls. The live audit joins released requests
+to the original native sensor files and does not run the model.
+
+### CPU cross-check on WSL2
+
+Ubuntu 24.04 with its existing CPython 3.12.3 ran `run.py demo`,
+`run.py agent` and the two Dev routing commands from the same checkout.
+The protocol round trip and JSON/SSE agreement passed. The scripted
+investigation finished in five steps, with no model loaded. Compared to
+native Windows CPython 3.13, all returned fields agreed across the 1,728
+planning and 2,048 memory probes after removing only `ns`, `store_ns`
+and `write_ns`. These are aggregates over common inputs. They provide a
+portability check, not extra independent test cases or a speed comparison.
+
+In Ubuntu, 43 focused tests passed from the following modules.
+
+```bash
+python3 -I -B -S -W error::ResourceWarning -c '
+import sys, unittest
+sys.path.insert(0, "src")
+modules = ("live_study", "route_binding", "feedback", "public_pilot",
+           "public_pair", "live_audit", "live_cli")
+suite = unittest.TestSuite(
+    unittest.defaultTestLoader.discover("tests", pattern="test_" + k + ".py")
+    for k in modules
+)
+sys.exit(not unittest.TextTestRunner().run(suite).wasSuccessful())
+'
+```
+
+Windows jobs, the complete CPU suite, recovery and native GPU supervision
+were outside this Linux check. WSL and Boost ran at different times.
 
 ## Phase 1.21 · Independent R01 transfer
 

@@ -78,6 +78,8 @@ docs/independent-validation.md
 docs/lifecycle-benchmark.md
 docs/lifecycle-results.md
 docs/live-method.md
+docs/live-results-vi.md
+docs/live-results.md
 docs/local-guide-vi.md
 docs/memory-architecture.md
 docs/memory-consolidation.md

@@ -1,4 +1,22 @@
-# Security boundary of the CPU harness
+# Astra execution boundaries
+
+### Optional live research
+
+Only a trusted local installation should supply `private/boost.json`. Its
+interpreter is executable code. Public CI cannot validate an owner's private
+installation. The live bridge pins the integration sources, invokes the
+existing verification chain, uses a single loopback owner and submits one
+request at a time. The launcher controls the GPU lock and temporary credential.
+The controller never accepts an endpoint URL from a model. The ask command
+accepts text only. Treat all generated text as untrusted.
+
+The public runner downloads pinned inputs only on explicit fetch. Model and
+reference Python solutions run in separate WASI stores. Only the disposable
+guest standard library is mounted read-only. Results remain local until review.
+These controls do not replace a host-wide network policy. See the
+[live method](docs/live-method.md) and [pilot limits](docs/public-pilots.md).
+
+## CPU harness
 
 ### Local experience
 

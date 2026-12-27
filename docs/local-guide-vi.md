@@ -19,6 +19,23 @@ Các lệnh này dùng dữ liệu mẫu và thuật toán cục bộ. Chúng kh
 trả lời bằng model. Đọc [thiết kế](route-study.md) và [bảng kết quả](route-results.md)
 để hiểu số liệu. Lệnh `run.py doctor` cũ vẫn chỉ chẩn đoán một phần.
 
+### Dùng phần CPU trong Ubuntu trên WSL2
+
+Vào thư mục chứa `run.py` từ Ubuntu. Các lệnh sau đã được kiểm tra trên
+Ubuntu 24.04 với Python 3.12.3 có sẵn, không cần cài thêm gói.
+
+```bash
+python3 -I -B -S run.py demo
+python3 -I -B -S run.py agent
+python3 -I -B -S run.py routes planning
+python3 -I -B -S run.py routes memory
+```
+
+[Kết quả đối chiếu](verification.md) khớp với các bộ đếm trên Windows
+khi bỏ số đo thời gian. Các lệnh trên dùng dữ liệu mẫu. Kiểm thử đầy đủ,
+khôi phục và giám sát Boost vẫn dùng Windows. Hãy để WSL và các phiên
+khác tự kết thúc trước khi nạp model trên GPU.
+
 ## 2. Kiểm tra cài đặt riêng
 
 Bản GPU chỉ hỗ trợ bộ Boost đã được phê duyệt cho máy thử nghiệm. Máy cần

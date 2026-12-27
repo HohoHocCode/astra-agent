@@ -4,9 +4,9 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
 ## Khi còn thiếu RAM
 
-1. Đã có [runtime CPU](../runtime.md) và 430 bài smoke. Trước khi nối engine
-   thật, cần chốt riêng đường dẫn ghi, GPU lock, quyền sở hữu, giám sát liên tục
-   và cách xác minh giải phóng tài nguyên thật. Giữ guard gốc.
+1. Đã có [runtime CPU](../runtime.md) và 430 bài smoke. Làm theo
+   [hướng dẫn Windows](../START_VI.md) khi máy thiếu tài nguyên. Kiểm tra
+   [đường chạy thật](../local-guide-vi.md) riêng. Giữ guard gốc.
 2. Đã có [truy xuất chỉ đọc](../repository-intelligence.md) và
    [lập kế hoạch](../planning-engine.md) cùng [bộ nhớ](../experience-memory.md).
    [Gói 1.15](../storage-results.md) cho thấy RAM giảm chi phí so với
@@ -22,9 +22,11 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
    ở mức bốn lượt. [Gói 1.21](../recovery-transfer-results.md) cho kết quả
    `LIMITED_GENERALIZATION`. R01 chỉ đổi ba quyết định trên Mixed Check
    và giữ nguyên cả 14 cặp Stress đủ điều kiện. Ở 12 lượt, cả chín ca Check
-   chưa đạt đều dừng vì giới hạn số lần thử. Hướng đề xuất là dùng dữ liệu
-   mới để phân biệt tác động của việc chọn điểm quay lui, nhận ra đường
-   gián tiếp và tiêu hao lượt thử. Giữ nguyên giới hạn của Planner gốc.
+   chưa đạt đều dừng vì giới hạn số lần thử. [Gói 1.22](../route-results.md)
+   đã tách tác động của các lựa chọn này trên cây Python mới. Tiếp theo,
+   cần kiểm tra phạm vi áp dụng ngoài ngữ pháp cây định tuyến, kể cả khi
+   đồ thị có chu trình hoặc nhiều đường đến cùng một module. Giữ nguyên
+   giới hạn của Planner gốc.
    Giữ các nhóm Check A, X, Y, Z và G ngoài quá trình tinh chỉnh.
    Trình kế hoạch riêng và chờ duyệt.
    Chưa cho phép áp dụng thay đổi tự động hay đọc repo cá nhân.
@@ -32,25 +34,24 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
    Giữ nguyên [khôi phục mã nguồn](../recovery-guide-vi.md) và giới hạn
    ba file nguồn cho luồng sửa theo mẫu.
 3. Xem [đối chiếu benchmark](../benchmark-selection.md) và [quy tắc chấm](../evaluation.md).
-   Chỉ xem xét thử BFCL sau khi xác minh tool calling với backend thật.
+   Giữ [mẫu công khai](../public-pilots.md) tách khỏi bộ smoke. Không dùng
+   bài đã xem làm dữ liệu xác nhận độc lập cho một cải tiến mới.
 4. Các lần công bố tiếp theo cần đúng phạm vi duyệt. Giữ riêng tư tệp nghiên cứu,
    cấu hình máy, bản cài và log chưa lọc.
 
 ## Khi được duyệt và đủ tài nguyên
 
-- **1B** — Kiểm tra nguồn điện, tài nguyên, integrity và hai preflight. Một engine
-  tại một thời điểm. Xác minh start/health/auth/model/stop và cleanup lặp lại.
-- **1C** — So sánh JSON và SSE trực tiếp. Buộc có call ID, arguments hợp lệ,
-  kết quả ngẫu nhiên và đáp án cuối chính xác. Tách trường hợp tự chọn tool
-  với trường hợp buộc gọi. Nếu lỗi, cô lập tầng gây lỗi trước khi thêm adapter.
-- **2** — Kiểm chứng vòng lặp với model thật ở chế độ chỉ đọc, sau đó mới
-  xem xét cho model chọn công cụ sửa fixture và chạy test có giới hạn.
-- **3** — Tích hợp Hermes riêng nếu baseline đã ổn. Kiểm tra RAM, auxiliary
-  provider, fallback, gateway và lưu lượng mạng.
-- **4–5** — Khôi phục offline và đánh giá có đối chứng. Không dùng dữ liệu đánh giá
-  riêng của dự án inference cũ.
-- **6–8** — Chỉ tối ưu sau khi có baseline. Tự sửa lỗi trên bản sao, giữ test
-  độc lập và để người dùng quyết định mọi lần áp dụng.
+- Giữ [hai lần kiểm tra khởi động](../live-method.md), một engine duy nhất
+  và cơ chế nhường phiên khác. Khi đổi model hoặc backend, đo lại JSON, SSE,
+  liên kết kết quả công cụ và khả năng xử lý lỗi.
+- Kiểm tra việc chuyển từ dự án mẫu sang dự án mã nguồn mở có giấy phép rõ
+  ràng trong bản sao dùng một lần. Cần kế hoạch riêng cho quyền truy cập,
+  cô lập, giới hạn mạng, chi phí và hoàn tác.
+- Hermes là phương án tùy chọn. Chỉ đánh giá riêng khi xác minh được đường
+  chạy độc lập, bộ nhớ và cách vô hiệu hóa mọi dịch vụ ngoài ý muốn.
+- Diễn tập khôi phục trên máy sạch nếu có điều kiện. Không dùng bộ đánh giá
+  riêng của dự án inference cũ. Giữ test độc lập và để người dùng quyết
+  định việc áp dụng mọi thay đổi mặc định.
 
 Dừng phần liên quan nếu cần sửa file đã ghim, nới guard, chi phí ngoài dự kiến
 hoặc mở thêm quyền. Chưa có lịch tự chạy GPU hay cơ chế chạy nền.

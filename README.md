@@ -2,13 +2,68 @@
 
 [![CPU checks](https://github.com/HohoHocCode/astra-agent/actions/workflows/cpu.yml/badge.svg)](https://github.com/HohoHocCode/astra-agent/actions/workflows/cpu.yml)
 
-**A CPU-only agent harness for testing local coding workflows.** The target is
-a laptop with 16 GB of RAM and 6 GB of VRAM. The long-term goal is to keep
-working on the codebase when hosted model quotas run out.
+**A local coding agent harness for a 16 GB laptop with 6 GB of VRAM.**
+The standard-library CPU runner is reproducible without model weights.
+An opt-in Windows bridge connects the same agent loop to a separately
+installed Qwen4-35B-A3B via Basalt-Ada Boost. Inference uses an owned
+loopback service and needs no commercial model quota.
 
-[Hướng dẫn tiếng Việt](docs/START_VI.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Smoke cases](docs/evaluation.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
+[Hướng dẫn tiếng Việt](docs/START_VI.md) · [Báo cáo thử nghiệm](docs/live-results-vi.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Smoke cases](docs/evaluation.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
+
+Try the CPU path on Windows with Python 3.13 and Git. No package installation
+is required for these commands.
+
+```powershell
+py -3.13 -I -B -S run.py agent
+py -3.13 -I -B -S run.py routes planning
+py -3.13 -I -B -S scripts/route_combo.py dev
+```
+
+The first command runs a five-turn scripted investigation. The other two
+compare search strategies with independent evidence checks. The
+[live study](docs/live-results.md) uses the separately provisioned model.
 
 ## What works today
+
+### Can a local model use tools and support its answer?
+
+The [live protocol study](docs/live-method.md) passed **12/12 probes across
+21 inference requests**, including forced calls, reversed tool results,
+fresh random values and recovery after a tool failure. The read-only agent
+answered all five baseline questions correctly. Only **four of five** had
+all required source evidence. Adding bounded lookups for imported definitions
+supplied the missing evidence on a repeat. That cost five additional
+source accesses across the five tasks.
+
+### Does it pass tests beyond the examples?
+
+| First ten tasks in release order | Result | What the grader actually checked |
+| --- | ---: | --- |
+| BFCL V4 simple Python | 10/10 | Native function names and arguments, upstream AST checker |
+| HumanEval+ | 10/10 | Base and additional inputs in isolated CPython WASI guests |
+| MBPP+ | 9/10 | All base cases passed, extra inputs exposed a word-boundary bug |
+
+Each row is a small [pilot](docs/public-pilots.md) with one greedy sample
+per task. These are not official leaderboard runs. One MBPP solution passed
+all three base examples and failed all 36 additional strings with punctuation.
+The missing distinction was word boundaries versus whitespace.
+
+### Can the harness solve more tasks without more inference?
+
+The [CPU routing study](docs/route-results.md) adds a complementary result.
+With six source reads per task, preserving a budget for the original path
+raised the verified Check count from 37 to 57 of 64 synthetic tasks.
+It preserved every original success. Memory based on file paths still lost
+six earlier successes when the active provider changed. Defaults stay unchanged.
+
+On [eight new tree shapes](docs/route-composition-results.md), a prior
+six-read session helped a later four-read search solve 81/128 repeated tasks
+versus 63/128. Changed snapshots got no benefit. A dedicated learning pass
+would need 14 repeat sweeps to pay for itself in saved reads.
+
+Start with the [local guide in Vietnamese](docs/local-guide-vi.md),
+[public pilot protocol](docs/public-pilots.md) or [CPU study](docs/route-study.md).
+The private model installation, data and raw predictions are excluded from Git.
 
 ### Does a better retry rule transfer to new code?
 
@@ -425,7 +480,7 @@ supporting calls fails verification.
 chooses tools by script, and token counts are synthetic. Autonomous model
 behavior, Qwen4, Hermes and external benchmark scores remain unverified.
 
-## Run it
+## Run the CPU harness
 
 Use Windows, CPython 3.13 and Git on PATH. Run from the repository root in PowerShell.
 
@@ -554,15 +609,18 @@ and history. The default ceiling is 65,536 **bytes**. The runner compacts tool
 JSON and reuses successful identical reads within a frozen fixture. It keeps
 the output token limit separate. The mock cannot measure real model token savings.
 
-On the development machine, [834 tests passed](docs/verification.md)
-within a 200 MiB Windows job limit. These observations
-cover the CPU harness. See the [evaluation plan](docs/evaluation.md) for the
-separate model and coding benchmarks.
+The [verification record](docs/verification.md) separates tests under a
+200 MiB Windows CPU job from the real model measurements. See the
+[evaluation plan](docs/evaluation.md) for the scripted smoke cases.
 
 ## Code map
 
 | Component | Responsibility |
 | --- | --- |
+| [Live backend](src/astra/live.py) · [Bridge](scripts/boost_worker.py) | Guarded launch, session ownership, dual telemetry and verified teardown |
+| [Tool probes](src/astra/live_probes.py) · [Agent tasks](src/astra/live_agent.py) | Fresh values, read evidence, template edits and independent tests |
+| [Route search](src/astra/route_search.py) · [Memory](src/astra/route_memory.py) | Compare budget reservations and current-source verification after drift |
+| [Public pilots](src/astra/public_pilot.py) · [WASI](scripts/wasm_worker.py) | Fixed input selection and grading in separate execution windows |
 | [G runner](src/astra/recovery_transfer_runner.py) · [Oracle audit](src/astra/recovery_transfer_grader.py) | Verify paths, frozen inputs and probes for two separate cohorts |
 | [Coverage](src/astra/recovery_transfer_coverage.py) · [Failure attribution](src/astra/recovery_transfer_failures.py) | Distinguish observed route properties from demonstrated recoveries |
 | [Transfer gates](src/astra/recovery_transfer_decision.py) | Compare paired wins against both simpler rules and enforce preservation |

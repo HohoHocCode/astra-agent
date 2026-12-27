@@ -1,5 +1,9 @@
 # Choosing public benchmarks for a local coding agent
 
+**Follow-up on 2026-12-28.** Phase 1.22 uses [pinned pilot inputs and
+graders](public-pilots.md) following the [live checks](live-method.md).
+The text below preserves the initial selection and its original scope.
+
 **Review date 2026-12-26.** This is a documentation review. No dataset, image,
 model or evaluation environment was installed or run. The [CPU suite](evaluation.md)
 covers contracts. Its 180 cases, the [18 internal retrieval tasks](retrieval-evaluation.md),

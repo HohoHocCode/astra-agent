@@ -304,10 +304,10 @@ from stress cases designed around specific limits of the rule. The
 support transfer. The [results](recovery-transfer-results.md) inform human
 review. The study cannot change the default planner or write private memory.
 
-## Target live architecture
+## Opt-in live architecture
 
 ```text
-Astra minimal agent   OR   Hermes (optional)
+Astra agent or text-only CLI
                   |
            chat completions
                   |
@@ -316,15 +316,18 @@ Astra minimal agent   OR   Hermes (optional)
          Basalt-Ada Boost + Qwen4
 ```
 
-Use one session and one engine. Keep the existing interactive terminal usable as
-a fallback. Avoid importing the research launcher's process-wide audit and
-environment hooks into an agent that needs a different workspace.
+The [controller](../src/astra/live.py) starts only the bundled
+[bridge](../scripts/boost_worker.py) with an explicitly trusted local Python
+installation. Separate pipes keep process-wide launch hooks, the transient
+HTTP key and engine telemetry out of the agent. The model has no tool for
+choosing a backend, shell or workspace. The original terminal remains usable
+after teardown. Hermes remains a separate, optional future integration.
 
-Before live execution, review all writes needed for lock, temporary key,
-telemetry and session records. An independent supervisor must verify listener
-ownership throughout the session, monitor the job, reject unavailable telemetry
-and confirm process, key, socket and GPU release. A mock does not validate these
-properties for a real engine.
+The live workflow retains the original workspace lock, two native preflights,
+temporary key, driver initialization, Job Object, health and ownership checks,
+telemetry and teardown. It adds strict tool decoding, local result counters
+and resource yielding for other work. See [measurement details](live-method.md).
+The simulated process backend remains restricted to its own scripted worker.
 
 ## Static input snapshot
 
