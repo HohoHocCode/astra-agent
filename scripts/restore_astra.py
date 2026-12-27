@@ -119,6 +119,7 @@ docs/retention-policy.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/root-cause-analysis.md
+docs/route-composition-results.md
 docs/route-composition.md
 docs/route-results.md
 docs/route-study.md
