@@ -131,6 +131,27 @@ and independent execution after release. Grade each variant starting with
 the same original prediction. Keep first-pass scores and second-pass scores
 separate. Include the full cost of verification in any adoption decision.
 
+After the first five predictions have been graded, use their original
+basenames (in order) in `$sourceLedgers`. Build the test summary once after
+GPU release. It is tied to the exact source submissions, run names and pinned
+exercise revision. Known test method names are checked against the registered
+suite. Test counts, names and outputs stay out of the public repository.
+
+```powershell
+py -3.13 -I -B -S scripts/public_pilot.py notes $sourceLedgers
+py -3.13 -I -B -S scripts/live.py revise notice $sourceLedgers
+py -3.13 -I -B -S scripts/public_pilot.py revision $noticeLedger
+py -3.13 -I -B -S scripts/live.py revise feedback $sourceLedgers
+py -3.13 -I -B -S scripts/public_pilot.py revision $feedbackLedger
+```
+
+Use `--case NAME` repeatedly to divide a generation into shorter sessions.
+Supply the complete collection of released retry ledgers for that arm to
+`revision`. Missing tasks, duplicate IDs, mixed modes and attempts to retry
+an originally passing task are rejected. A feedback hint can reveal part
+of a project requirement, so report each retry independently from the
+first-attempt score.
+
 ## Reproduce
 
 From a trusted checkout on the approved Windows installation, first obtain

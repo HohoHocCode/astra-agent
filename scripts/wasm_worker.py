@@ -45,8 +45,13 @@ with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.St
     suite = unittest.defaultTestLoader.loadTestsFromModule(tests)
     result = unittest.TestResult()
     suite.run(result)
-print(json.dumps([[result.testsRun, len(result.failures), len(result.errors),
-                   len(result.skipped), len(result.expectedFailures), len(result.unexpectedSuccesses)]]))
+counts = [result.testsRun, len(result.failures), len(result.errors),
+          len(result.skipped), len(result.expectedFailures), len(result.unexpectedSuccesses)]
+if data.get("names"):
+    failed = [getattr(t, "_testMethodName", "") for t, _ in result.failures + result.errors]
+    print(json.dumps([[counts, failed]]))
+else:
+    print(json.dumps([counts]))
 """
 
 
@@ -94,12 +99,13 @@ class Guest:
         self.linker = w.Linker(self.engine)
         self.linker.define_wasi()
 
-    def call(self, row, code, inputs, *, fuel=4_000_000_000):
+    def call(self, row, code, inputs, *, fuel=4_000_000_000, names=False):
         w = self.w
         wasi = w.WasiConfig()
         payload = dict(key=row["key"], code=code, entry=row["entry"], inputs=inputs)
         if "tests" in row:
             payload["tests"] = row["tests"]
+            payload["names"] = names
         driver = PROJECT_DRIVER if "tests" in row else DRIVER
         wasi.argv = ["python.wasm", "-B", "-s", "-S", "-P", "-X", "utf8", "-c", driver,
                      json.dumps(payload, allow_nan=False)]
@@ -158,16 +164,25 @@ class Guest:
             target = [row["expected"], 0, 0, 0, 0, 0]
             if self.call(row, row["reference"], [[]]) != [target]:
                 raise ValueError("invalid project oracle")
+            names = row.get("feedback") is True
+            failed = []
             try:
-                counts = self.call(row, row["candidate"], [[]])[0]
+                output = self.call(row, row["candidate"], [[]], names=names)[0]
+                if names:
+                    counts, failed = output
+                    if (not isinstance(failed, list) or len(failed) > row["expected"]
+                            or not all(isinstance(n, str) and len(n) <= 200 for n in failed)):
+                        raise ValueError("invalid names")
+                else:
+                    counts = output
                 if (not isinstance(counts, list) or len(counts) != 6 or
                         not all(type(i) is int and 0 <= i <= 1000 for i in counts)):
                     raise ValueError("invalid test counts")
             except (ValueError, TypeError, OverflowError, RecursionError,
                     self.w.Trap, self.w.WasmtimeError):
-                counts = None
+                counts, failed = None, []
             return dict(key=row["key"], ok=counts == target, counts=counts,
-                        expected=target[0])
+                        expected=target[0], **({"failed": failed} if names else {}))
         for part in ("base", "plus"):
             inputs = row[part]
             expected = self.evaluate_split(row, row["reference"], inputs)

@@ -72,7 +72,7 @@ def prompts():
     return tasks
 
 
-def grade(predictions=None):
+def grade(predictions=None, *, feedback=False):
     items = load()
     rows = []
     for name in (CASES if predictions is None else predictions):
@@ -83,7 +83,8 @@ def grade(predictions=None):
         require(isinstance(candidate, str) and len(candidate.encode()) <= 65536,
                 "prediction_size")
         rows.append(dict(key=name, candidate=candidate, reference=pkg[".meta/example.py"],
-                         entry=module, tests=pkg[module + "_test.py"], expected=CASES[name]))
+                         entry=module, tests=pkg[module + "_test.py"], expected=CASES[name],
+                         feedback=feedback))
     result = run_guest(rows)["results"]
     require([r["key"] for r in result] == [r["key"] for r in rows], "grade_order")
     if predictions is None:

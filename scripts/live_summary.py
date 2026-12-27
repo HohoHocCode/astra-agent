@@ -33,7 +33,7 @@ def summary(files, control=None, variants=(), reuse_minimal=False):
         require(operation == "study", "not_study")
         return paired(cases, control, variants, reuse_minimal=reuse_minimal)
     report = metrics(cases)
-    if operation in ("public", "ask", "cycle"):
+    if operation in ("public", "revise", "ask", "cycle"):
         report["completed"] = report.pop("success")
         report.pop("seconds_per_success")
     return dict(operation=operation, sessions=len(files), startup_s=dist(startup_times),

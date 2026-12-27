@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from astra.diagnostics import snapshot
 from astra.ledgers import read_run
 from astra import polyglot
+from astra import feedback
 from astra.protocol import AstraError, require
 from astra.public_inputs import PINS, acquire, checked
 from astra.public_pilot import (
@@ -55,6 +56,13 @@ def execute(args):
     if args.action == "controls":
         capacity()
         return run_guest([], controls=True)
+    if args.action == "notes":
+        capacity()
+        _, failed = feedback.notes(args.files, create=True)
+        return dict(failed={name: len(data["failed"]) for name, data in failed.items()})
+    if args.action == "revision":
+        capacity()
+        return feedback.score(args.files)
     if args.action == "reference":
         capacity()
         name = args.dataset
@@ -100,6 +108,8 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     for cmd in ("fetch", "verify", "controls"):
         sub.add_parser(cmd)
+    for cmd in ("notes", "revision"):
+        sub.add_parser(cmd).add_argument("files", nargs="+", help="Released ledger basenames")
     reference = sub.add_parser("reference")
     reference.add_argument("dataset", choices=("human", "mbpp", *EXTENDED, "exercises"))
     reference.add_argument("--full", action="store_true", help="Diagnose all reference inputs")

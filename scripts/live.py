@@ -75,6 +75,13 @@ def run_batch(backend, args, record):
                               "mode": "review" if args.review else "greedy",
                               "dataset": args.dataset,
                               "prediction": prediction(args.dataset, reply)})
+    elif args.action == "revise":
+        from astra.public_pilot import prediction
+
+        for item in args.items:
+            reply = backend.stream(item.request, lambda _: None)
+            record(item.key, dict(ok=True, reason="ungraded", mode=args.mode, originals=args.files,
+                                  prediction=prediction("exercises", reply)))
     elif args.action == "study":
         for index in args.index:
             for arm in args.arm:
@@ -126,6 +133,10 @@ def parser():
     public.add_argument("--review", action="store_true", help="Boundary prompt on EvalPlus follow-ups only")
     public.add_argument("--range", nargs=2, type=int, metavar=("START", "STOP"),
                         help="Zero-based [start, stop) slice for chunk")
+    revise = modes.add_parser("revise", help="One independent retry on failed public modules")
+    revise.add_argument("mode", choices=("notice", "feedback"))
+    revise.add_argument("files", nargs="+", help="Released first-attempt basenames")
+    revise.add_argument("--case", action="append", help="Only a previously failed module")
     experiment = modes.add_parser("study", help="Paired trials on a registered synthetic tree")
     experiment.add_argument("--split", choices=("dev", "check"), default="dev")
     experiment.add_argument("--index", type=int, choices=range(64), action="append", required=True)
@@ -174,6 +185,9 @@ def execute(args):
         else:
             require(args.range is None, "chunk_range")
             args.items = {"first": batch[:1], "rest": batch[1:], "all": batch}[args.part]
+    if args.action == "revise":
+        from astra.feedback import examples
+        args.items = examples(args.files, args.mode, args.case)
     backend = LiveBackend()
     started = time.monotonic()
     backend.preflight()

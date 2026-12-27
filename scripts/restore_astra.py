@@ -181,6 +181,7 @@ src/astra/experience_retention.py
 src/astra/experience_selector.py
 src/astra/experience_workload.py
 src/astra/experiment_registry.py
+src/astra/feedback.py
 src/astra/fixture.py
 src/astra/generalization_arms.py
 src/astra/generalization_audit.py
@@ -332,6 +333,7 @@ tests/test_experience_quality.py
 tests/test_experience_retention.py
 tests/test_experience_selector.py
 tests/test_experiment_registry.py
+tests/test_feedback.py
 tests/test_generalization_decision.py
 tests/test_generalization_fixture.py
 tests/test_generalization_history.py
