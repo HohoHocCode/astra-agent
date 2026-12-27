@@ -119,6 +119,7 @@ docs/retention-policy.md
 docs/retrieval-evaluation.md
 docs/retrieval-results.md
 docs/root-cause-analysis.md
+docs/route-composition.md
 docs/route-results.md
 docs/route-study.md
 docs/runtime.md
@@ -145,6 +146,7 @@ scripts/live_summary.py
 scripts/measure.py
 scripts/public_pilot.py
 scripts/restore_astra.py
+scripts/route_combo.py
 scripts/wasm_worker.py
 src/astra/__init__.py
 src/astra/_calc_suite.py
@@ -285,6 +287,7 @@ src/astra/retrieval_eval.py
 src/astra/retrieval_fixture.py
 src/astra/retrieval_labels.py
 src/astra/route_cases.py
+src/astra/route_combo.py
 src/astra/route_lab.py
 src/astra/route_memory.py
 src/astra/route_search.py
@@ -367,6 +370,7 @@ tests/test_regression_detection.py
 tests/test_repository_index.py
 tests/test_responses.py
 tests/test_retrieval.py
+tests/test_route_combo.py
 tests/test_route_lab.py
 tests/test_runtime.py
 tests/test_sandbox_runner.py
