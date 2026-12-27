@@ -197,6 +197,8 @@ src/astra/lifecycle_fixture.py
 src/astra/lifecycle_labels.py
 src/astra/lifecycle_trial.py
 src/astra/live.py
+src/astra/live_agent.py
+src/astra/live_edits.py
 src/astra/live_metrics.py
 src/astra/live_probes.py
 src/astra/live_wire.py
@@ -328,6 +330,7 @@ tests/test_history.py
 tests/test_improvement_proposal.py
 tests/test_lifecycle.py
 tests/test_live.py
+tests/test_live_tasks.py
 tests/test_memory_planner.py
 tests/test_memory_profiler.py
 tests/test_memory_session.py
