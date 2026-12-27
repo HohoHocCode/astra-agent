@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from astra.live import LiveBackend
 from astra.live_agent import EDIT_MODES, READ, REPAIR, investigate, trial
-from astra.live_edits import REVIEW_CASES, check_preview, review_only
+from astra.live_edits import REVIEW_CASES, check_preview, paired_review, review_only
 from astra.live_inference import LEVELS, SCHEMAS, length, schema
 from astra.live_probes import PROBES, try_probe
 from astra.live_study import ARMS, study
@@ -50,8 +50,13 @@ def run_batch(backend, args, record):
         args.answer = display(reply.message.content or "")
         record("local_answer", dict(ok=reply.finish == "stop", reason=reply.finish))
     elif args.action == "review":
-        for name in (args.case or REVIEW_CASES):
-            record(name, review_only(backend, name, choice=args.choice, checks=args.checks.get(name)))
+        for position, name in enumerate(args.case or REVIEW_CASES):
+            if args.paired:
+                for key, row in paired_review(backend, name, args.checks[name],
+                                              tested_first=bool(position % 2)):
+                    record(key, row)
+            else:
+                record(name, review_only(backend, name, choice=args.choice, checks=args.checks.get(name)))
     elif args.action in ("readonly", "repair"):
         for name in (args.case or (READ if args.action == "readonly" else REPAIR)):
             result = (investigate(backend, name, verify=args.verify, guided=args.guided,
@@ -103,6 +108,7 @@ def parser():
     review.add_argument("--case", choices=REVIEW_CASES, action="append")
     review.add_argument("--choice", action="store_true", help="Require an apply or decline decision")
     review.add_argument("--tests", action="store_true", help="Show precomputed fixture test counts")
+    review.add_argument("--paired", action="store_true", help="Same inert ID with and without test counts")
     for name, cases in (("readonly", READ), ("repair", REPAIR)):
         cmd = modes.add_parser(name)
         cmd.add_argument("--case", choices=cases, action="append")
@@ -152,8 +158,11 @@ def execute(args):
     if args.action == "repair" and args.mode == "typed":
         require(args.case == ["checkout"], "typed_checkout_only")
     if args.action == "review":
+        require(not args.paired or not (args.choice or args.tests), "paired_review_flags")
+        if args.case:
+            require(len(args.case) == len(set(args.case)), "duplicate_review")
         args.checks = ({case: check_preview(case) for case in (args.case or REVIEW_CASES)}
-                       if args.tests else {})
+                       if args.tests or args.paired else {})
     if args.action == "public":
         from astra import polyglot, public_pilot
         require(not args.review or args.dataset in public_pilot.EXTENDED, "review_scope")

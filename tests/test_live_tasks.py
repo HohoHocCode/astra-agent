@@ -5,7 +5,7 @@ from unittest.mock import patch
 from astra.fixture import Project
 from astra.change_manager import ChangeManager
 from astra.live_agent import Observed, TypedCheckout, investigate, trial
-from astra.live_edits import REVIEW_CASES, check_preview, review_only
+from astra.live_edits import REVIEW_CASES, check_preview, paired_review, review_only
 from astra.multi_fixture import CheckoutRegistry
 from astra.protocol import AstraError, Completion, Message, ToolCall, Usage, encode, parse_object
 
@@ -222,3 +222,23 @@ class LiveTaskTests(unittest.TestCase):
             self.assertEqual(outcome["test_counts"], counts)
             self.assertFalse(outcome["ok"])
             self.assertEqual(outcome["writes"], 0)
+
+    def test_review_pair_changes_only_evidence_in_the_request(self):
+        class Inspect(Script):
+            def stream(self, request, on_text):
+                self.requests.append(request)
+                return super().stream(request, on_text)
+
+        model = Inspect("unsure", "unsure")
+        model.requests = []
+        status = {"combine": {"passed": 1, "total": 4}}
+        output = list(paired_review(model, "product", status, tested_first=True))
+        self.assertEqual([k for k, _ in output], ["product-tested", "product-plain"])
+        self.assertTrue(all(data["writes"] == 0 for _, data in output))
+        a, b = model.requests
+        self.assertEqual(a.messages[0], b.messages[0])
+        self.assertEqual(a.tools, b.tools)
+        self.assertEqual(a.tool_choice, "required")
+        first = parse_object(a.messages[1].content)["data"]
+        self.assertEqual(first.pop("tests_on_proposed_files"), status)
+        self.assertEqual(first, parse_object(b.messages[1].content)["data"])

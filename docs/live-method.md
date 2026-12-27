@@ -119,6 +119,13 @@ model. These four cases were deliberately chosen to have discriminating
 checks. They cannot demonstrate that passing tests prove arbitrary edits
 correct.
 
+The first reversed-order control changed decisions even with greedy decoding.
+Each dry diff had a different synthetic ID. Use `review --paired` to give
+both conditions the same ID and diff within each pair. Alternate the order
+of presenting counts. Reverse the four cases on a second pass with new
+IDs. Compare decisions within pairs. This never reuses an actual credential
+or patch ID, and none of the generated calls can be dispatched.
+
 | Group | Variants and limits |
 | --- | --- |
 | Prompt | Minimal, structured goal, tool-first, silent planning, verification, one example, adaptive retry advice and shorter schema. |
