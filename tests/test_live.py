@@ -102,6 +102,10 @@ class WireTests(unittest.TestCase):
             worker = runpy.run_path(str(ROOT / "scripts" / "boost_worker.py"))
         other = worker["external_busy"](83, {7: 31}, {7: 39, 8: 99}, 1, 16)
         self.assertEqual(other, 33)
+        next_count = worker["competing_load"]
+        self.assertEqual(next_count(34.9, 22.87, 3), 0)
+        self.assertEqual(next_count(40, 30, 3), 4)
+        self.assertEqual(next_count(60, 15, 3), 4)
 
     def test_timeouts_and_worker_eof(self):
         backend = LiveBackend()
@@ -110,6 +114,17 @@ class WireTests(unittest.TestCase):
         backend._pending.put(None)
         with self.assertRaisesRegex(AstraError, "worker_closed"):
             backend._read("test", 1)
+
+    def test_cpu_resample_stops_on_conflict(self):
+        backend = LiveBackend()
+        backend._state = "verified"
+        backend.screen = {"wait_cpu": True}
+        backend._pending.put(dict(type="sample", screen={"candidate": False, "wait_cpu": False}))
+        with patch.object(backend, "_send") as sender:
+            self.assertEqual(backend.wait_for_cpu(), 1)
+            sender.assert_called_once_with("resample")
+            with self.assertRaisesRegex(AstraError, "host_busy"):
+                backend.start()
 
     def test_telemetry_must_match(self):
         timing = dict(cache_n=0, prompt_n=20, predicted_n=10, predicted_ms=500,

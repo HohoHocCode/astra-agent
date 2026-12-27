@@ -122,6 +122,16 @@ class LiveBackend:
             self.cancel()
             raise
 
+    def wait_for_cpu(self, samples=18):
+        require(self._state == "verified" and type(samples) is int and 1 <= samples <= 32,
+                "live_state")
+        taken = 0
+        while self.screen.get("wait_cpu") and taken < samples:
+            self._send("resample")
+            self.screen = self._read("sample", 30)["screen"]
+            taken += 1
+        return taken
+
     def start(self) -> None:
         require(self._state == "verified", "live_state")
         require(self.screen.get("candidate") is True, "host_busy")

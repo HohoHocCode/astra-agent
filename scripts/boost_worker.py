@@ -79,15 +79,21 @@ def external_busy(total, previous, current, seconds, cpus):
     return max(0, total - 100 * ours / (seconds * cpus))
 
 
+def competing_load(other, apps, streak):
+    # Kernel, interrupts and disk faults during a model load cannot be attributed
+    # to a competing application. Count application time and system saturation separately.
+    return streak + 1 if apps >= 30 or other >= 60 else 0
+
+
 @contextlib.contextmanager
-def courtesy(b, pipe, boss):
+def courtesy(b, pipe, boss, directory):
     """Additional admission/yield checks. These do not replace any launcher gate."""
     stop = threading.Event()
     ps = b.psutil
 
     def watch():
         try:
-            cpu, stamp, busy = {}, time.monotonic(), 0
+            cpu, stamp, busy, prior = {}, time.monotonic(), 0, {}
             ps.cpu_percent()
             while not stop.wait(1.5):
                 apps = b.cg.query_gpu_compute_apps()
@@ -109,8 +115,26 @@ def courtesy(b, pipe, boss):
                 for p in children:
                     t = p.cpu_times()
                     counters[p.pid] = t.user + t.system
-                other = external_busy(ps.cpu_percent(), cpu, counters, now - stamp, ps.cpu_count())
-                busy = busy + 1 if other >= 30 else 0
+                total = ps.cpu_percent()
+                scale = 100 / (ps.cpu_count() * (now - stamp))
+                other = external_busy(total, cpu, counters, now - stamp, ps.cpu_count())
+                external = {}
+                for q in ps.process_iter(["pid", "name", "create_time", "cpu_times"]):
+                    info = q.info
+                    if (info["name"] or "").lower() in ("vmmem", "vmmemwsl"):
+                        pipe.abort("yield_wsl")
+                        return
+                    v = info["cpu_times"]
+                    if q.pid in owned or q.pid in (0, 4, os.getpid()) or v is None:
+                        continue
+                    external[q.pid, info["create_time"]] = v.user + v.system
+                delta = [max(0, v - prior.get(pid, v)) * scale for pid, v in external.items()]
+                b.append(directory / "courtesy.jsonl",
+                         dict(total=round(total, 2), owned=round(total - other, 2),
+                              other=round(other, 2), applications=round(sum(delta), 2),
+                              busiest=round(max(delta, default=0), 2), streak=busy))
+                prior = external
+                busy = competing_load(other, sum(delta), busy)
                 if busy >= 4:
                     pipe.abort("yield_cpu")
                     return
@@ -244,7 +268,7 @@ def launch(b, pipe, doc):
                     monitor.raise_if_aborted("driver initialization")
                     session = b.Interactive(d, boss, monitor, doc)
                     with (d / "server.log").open("xb") as fp:
-                        with courtesy(b, pipe, boss):
+                        with courtesy(b, pipe, boss, d):
                             pipe.progress("startup")
                             require(not pipe.lost.is_set(), "parent_closed")
                             session.ready(fp, env)
@@ -257,7 +281,9 @@ def launch(b, pipe, doc):
                         limits = b.final_checks(d, monitor, boss, [*session.phases, "teardown"])
             finally:
                 if boss.life._job:
-                    boss.finish()
+                    ended = boss.finish()
+                    b.save(d / "interrupted_job.json", dict(active=ended["active"],
+                           session_files=len(list(d.glob("local_*"))), listeners=len(b.sockets())))
                 pipe.box = None
             require(not b.sockets() and not list(d.glob("local_*"))
                     and b.load(d / "job.json")["active"] == 0, "release_unverified")
@@ -279,6 +305,7 @@ def launch(b, pipe, doc):
 def screen(b):
     """Cheap, non-admitting snapshot. Leave both native preflights in charge."""
     ps = b.psutil
+    cpu = ps.cpu_percent(5)
     free = ps.virtual_memory().available / 2**30
     rows = b.cg.query_gpu_compute_apps()
     ac = b.on_ac()
@@ -292,11 +319,11 @@ def screen(b):
          "--format=csv,noheader,nounits"], creationflags=b.subprocess.CREATE_NO_WINDOW,
         timeout=5, text=True)
     used, util, temp = map(int, raw.strip().split(","))
-    cpu = ps.cpu_percent(3)
+    available = bool(idle and ac and not rows and used <= 160 and util == 0
+                     and 0 < temp < 74 and free >= 5.85)
     return dict(available_gib=round(free, 3), ac=ac, idle=idle, compute=len(rows),
                 used_mib=used, utilization=util, gpu_c=temp, cpu=cpu,
-                candidate=bool(idle and ac and not rows and used <= 160 and util == 0
-                               and 0 < temp < 74 and cpu < 18 and free >= 5.85))
+                wait_cpu=available and cpu >= 18, candidate=available and cpu < 18)
 
 
 def main(pipe):
@@ -313,6 +340,9 @@ def main(pipe):
             and b.MODEL.stat().st_size == 37_052_305_672, "profile_identity")
     pipe.send("verified", model=MODEL, context=CONTEXT, screen=screen(b))
     cmd = pipe.recv()
+    while cmd == {"op": "resample"}:
+        pipe.send("sample", screen=screen(b))
+        cmd = pipe.recv()
     if cmd == {"op": "stop"}:
         pipe.send("released", clean=True, turns=0)
         return
