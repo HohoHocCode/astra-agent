@@ -321,6 +321,45 @@ ranking method further if it adds a success without a loss or saves at
 least 10% of source reads at equal quality relative to the fixed traversal.
 Always report the separate model cost.
 
+## First live confirmation on Check
+
+Freeze the following rules after the first Dev screens, before any live
+Check inference. There is one scenario from each generator shape, at
+indices **0, 17, 2, 27, 4, 21, 30 and 7**. This is a small engineering
+check on an existing synthetic population. It cannot establish transfer
+to other repositories or estimate a population effect.
+
+* Compare ReAct, P06 and hybrid at six reads against the no-inference
+  reservation control. Use P06 as a stronger alternative in every comparison.
+  Add `bind` or `format` only if that variant improves the five fresh Dev
+  cases over P01 with no lost successes, or saves 10% in tokens at equal
+  nonzero quality without losses. If both qualify, retain binding and the
+  better of the two example prompts. P06 always stays in the table. A
+  redundant format-only prompt needs a gain over P06 or a 10% token saving
+  with no loss against P06.
+* Include `value_det_llm` if it improves the original deterministic-search
+  plus model-answer workflow on matched Dev inputs without a loss. Exclude
+  the full-snapshot reference from this restricted-budget comparison.
+  The native planner has already lost on read cost against fixed traversal
+  at equal quality.
+* For a separate representation comparison, keep C01 and the smallest
+  qualifying alternative from clarified C04 and C06 on Dev 40–47. Require
+  positive baseline quality, no lost success and at least a 10% token
+  reduction. Use the same six-read history procedure as on Dev. Report
+  any missing proof even when the text is correct.
+* At four reads run `value_off` and `value_exact` on both unchanged and
+  changed-route revisions. Reuse the same paid learning opportunity for
+  both and account for it separately. The original structural candidate
+  lost a solved case on Dev. Renames always miss exact identity in this
+  design. Do not spend additional inference on either contrast.
+
+Rotate or reverse order between cases or groups. Keep the first
+fully released measurement of each arm for each registered scenario.
+Restart only an unverified session. An interruption invalidates its entire
+batch. A scored failure stays in the table. Compare paired gains and losses
+and report token and request costs including failures. No tuning on Check
+and no default changes.
+
 ## Measurement conventions
 
 Report correct tasks and regressions first. Count all requests, tokens, cached
