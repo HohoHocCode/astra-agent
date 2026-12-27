@@ -118,6 +118,19 @@ also use a different one-shot generation and execution protocol from the
 [Aider leaderboard](https://aider.chat/docs/leaderboards/). No patch-format
 or second-attempt score is claimed.
 
+### Separate feedback experiment on small project tasks
+
+Freeze the following rule before generating starter replacements. If every
+first attempt passes, there is no second task. Otherwise retain every failed
+exercise for a paired second attempt. The control sees the initial task,
+its first submitted answer and a failure notice. The feedback arm sees the
+same information plus counts and the names of failing upstream unit tests
+when available. No test bodies, reference, expected values or traceback text
+are supplied. Use one new generation for each arm, identical decoding limits,
+and independent execution after release. Grade each variant starting with
+the same original prediction. Keep first-pass scores and second-pass scores
+separate. Include the full cost of verification in any adoption decision.
+
 ## Reproduce
 
 From a trusted checkout on the approved Windows installation, first obtain
