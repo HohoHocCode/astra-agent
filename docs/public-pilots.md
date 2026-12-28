@@ -232,6 +232,31 @@ The example assumes all five original modules failed. Omit any originally
 correct ones from explicit selections. The contrast command regrades three
 complete programs per failed task in separate runs of the WASI worker.
 
+### Does the first answer keep the model stuck?
+
+The two partial-test attempts improved test counts without solving a
+single module. List-ops returned the exact first answer on all four
+retries, including both partial-test conditions. Compare the two existing
+partial-test prompts to `fresh_a` and `fresh_b`. Change **only** the
+assistant's previous file to a fixed one-line comment saying it has
+been omitted. Retain the starter file, system message, user follow-up,
+selected tests, generation limits and the independent full test suite.
+This changes the available history and token cost together. It does
+not isolate the effects of speculative decoding.
+
+Run fresh B first in exercise order and fresh A second in reverse order.
+Grade every original failure. Compare exposed and unshown test gains
+and regressions relative to each matching partial-test retry. Report
+whole modules first and never count the same module twice as an independent
+task. Require a whole-module gain with no whole-module losses and a
+positive change on unshown tests to warrant confirmation elsewhere.
+
+```powershell
+py -3.13 -I -B -S scripts/live.py revise fresh_b $sourceLedgers
+py -3.13 -I -B -S scripts/live.py revise fresh_a $sourceLedgers --case transpose --case simple-linked-list --case phone-number --case list-ops --case grade-school
+py -3.13 -I -B -S scripts/public_pilot.py redraft --tests-a $splitA --tests-b $splitB --fresh-a $freshA --fresh-b $freshB
+```
+
 ## Reproduce
 
 From a trusted checkout on the approved Windows installation, first obtain

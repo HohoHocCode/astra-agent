@@ -71,6 +71,9 @@ def execute(args):
     if args.action == "contrast":
         capacity()
         return feedback.contrast(args.notice, args.tests_a, args.tests_b)
+    if args.action == "redraft":
+        capacity()
+        return feedback.redraft(args.tests_a, args.tests_b, args.fresh_a, args.fresh_b)
     if args.action == "reference":
         capacity()
         name = args.dataset
@@ -127,6 +130,9 @@ def main():
     contrast = sub.add_parser("contrast", help="Grade both project test splits and their control")
     for arm in ("notice", "tests-a", "tests-b"):
         contrast.add_argument("--" + arm, nargs="+", required=True, help="Released retry basenames")
+    redraft = sub.add_parser("redraft", help="Grade paired retries with and without prior code")
+    for arm in ("tests-a", "tests-b", "fresh-a", "fresh-b"):
+        redraft.add_argument("--" + arm, nargs="+", required=True, help="Released retry basenames")
     reference = sub.add_parser("reference")
     reference.add_argument("dataset", choices=("human", "mbpp", *EXTENDED, "exercises"))
     reference.add_argument("--full", action="store_true", help="Diagnose all reference inputs")

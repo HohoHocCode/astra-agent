@@ -100,6 +100,18 @@ class Contract(unittest.TestCase):
             with self.assertRaisesRegex(AstraError, "exercise_methods"):
                 feedback.methods("x", self.source.replace("test_b", "test_a"))
 
+    def test_redraft_only_removes_the_previous_implementation(self):
+        item = Prompt("x", Request((Message("system", "code"), Message("user", "task"))))
+        with (patch.object(feedback, "source_tests", return_value={"x": self.source}),
+              patch("astra.polyglot.CASES", {"x": 3})):
+            for left, right in zip(feedback.SPLITS, feedback.FRESH, strict=True):
+                a, b = (feedback.second(item, "original", {}, mode).request.wire(True)
+                        for mode in (left, right))
+                old, new = (row["messages"].pop(-2) for row in (a, b))
+                self.assertEqual(a, b)
+                self.assertEqual(old, dict(role="assistant", content="original"))
+                self.assertEqual(new, dict(role="assistant", content="# Prior submission omitted."))
+
     def test_contrast_reports_exposed_and_unexposed_regressions(self):
         def batch(mode):
             return (["original"], mode, {"x": ""}, {"x": {}}, {"x": mode})
@@ -121,3 +133,25 @@ class Contract(unittest.TestCase):
         self.assertEqual(result["tests_a"][0]["unshown"]["losses"], 1)
         self.assertEqual(result["tests_b"][0]["unshown"]["gains"], 2)
         self.assertTrue(result["tests_b"][0]["revised"])
+
+    def test_redraft_compares_only_matching_exposures(self):
+        def batch(mode):
+            return (["original"], mode, {"x": ""}, {"x": {}}, {"x": mode})
+
+        def report(failed):
+            return dict(results=[dict(key="x", ok=not failed, failed=failed,
+                                      counts=[3, len(failed), 0, 0, 0, 0])])
+
+        with (patch("astra.polyglot.CASES", {"x": 3}),
+              patch.object(feedback, "source_tests", return_value={"x": self.source}),
+              patch.object(feedback, "revisions", side_effect=batch),
+              patch("astra.polyglot.grade", side_effect=[
+                  report(["test_b"]), report([]), report([]), report(["test_a"])]) as guest):
+            with self.assertRaisesRegex(AstraError, "revision_pair"):
+                feedback.redraft("tests_a", "tests_b", "fresh_b", "fresh_a")
+            guest.assert_not_called()
+            out = feedback.redraft("tests_a", "tests_b", "fresh_a", "fresh_b")["results"]
+        self.assertEqual(out["fresh_a"][0]["unshown"]["gains"], 1)
+        self.assertEqual(out["fresh_b"][0]["unshown"]["losses"], 1)
+        self.assertTrue(out["fresh_b"][0]["prior"])
+        self.assertFalse(out["fresh_b"][0]["revised"])

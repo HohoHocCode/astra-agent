@@ -12,7 +12,8 @@ from .public_inputs import CACHE
 from .public_pilot import Prompt
 
 SPLITS = ("tests_a", "tests_b")
-MODES = ("notice", "feedback", *SPLITS)
+FRESH = ("fresh_a", "fresh_b")
+MODES = ("notice", "feedback", *SPLITS, *FRESH)
 
 
 def base(files):
@@ -89,6 +90,9 @@ def source_tests():
 
 def second(item, code, diagnostic, mode):
     require(mode in MODES, "revision_mode")
+    if mode in FRESH:
+        code = "# Prior submission omitted."
+        mode = SPLITS[FRESH.index(mode)]
     instruction = ("That submission did not pass the project tests. Check the specification, "
                    "edge cases and public API. Return only the complete corrected Python file.")
     if mode == "feedback":
@@ -161,18 +165,28 @@ def missed(key, report, names):
     return failed
 
 
-def split_metrics(names, baseline, candidate):
+def split_metrics(names, baseline, candidate, label="notice"):
     if baseline is None or candidate is None:
         return None
-    return dict(total=len(names), notice=len(names - baseline), revised=len(names - candidate),
+    return dict(total=len(names), **{label: len(names - baseline)}, revised=len(names - candidate),
                 gains=len((baseline - candidate) & names), losses=len((candidate - baseline) & names))
 
 
 def contrast(notice, tests_a, tests_b):
     """Compare two disjoint test exposures to the same notice-only retry."""
-    arms = {mode: revisions(files) for mode, files in zip(
-        ("notice", *SPLITS), (notice, tests_a, tests_b), strict=True)}
-    origin = arms["notice"][0]
+    return compare_splits(dict(notice=notice, tests_a=tests_a, tests_b=tests_b),
+                          ("notice", "notice"), SPLITS, "notice")
+
+
+def redraft(tests_a, tests_b, fresh_a, fresh_b):
+    """Compare the same test exposure with the earlier assistant content omitted."""
+    return compare_splits(dict(tests_a=tests_a, tests_b=tests_b, fresh_a=fresh_a, fresh_b=fresh_b),
+                          SPLITS, FRESH, "prior")
+
+
+def compare_splits(files, controls, variants, label):
+    arms = {mode: revisions(items) for mode, items in files.items()}
+    origin = arms[controls[0]][0]
     require(all(data[0] == origin and mode == data[1] for mode, data in arms.items()),
             "revision_pair")
     tests = source_tests()
@@ -182,16 +196,16 @@ def contrast(notice, tests_a, tests_b):
         misses[mode] = validate(rows, tests)
         require(set(misses[mode]) <= set(failures), "original_grade_changed")
     output = {}
-    for i, mode in enumerate(SPLITS):
+    for i, mode in enumerate(variants):
         result = []
         for key in arms[mode][3]:
             ordered = list(methods(key, tests[key]))
             names = set(ordered)
             shown = set(ordered[i::2])
-            before = missed(key, misses["notice"], names)
+            before = missed(key, misses[controls[i]], names)
             after = missed(key, misses[mode], names)
-            result.append(dict(key=key, visible=split_metrics(shown, before, after),
-                               unshown=split_metrics(names-shown, before, after),
-                               notice=before == set(), revised=after == set()))
+            result.append(dict(key=key, visible=split_metrics(shown, before, after, label),
+                               unshown=split_metrics(names - shown, before, after, label),
+                               **{label: before == set()}, revised=after == set()))
         output[mode] = result
-    return dict(pilot=True, retries=len(arms["notice"][3]), results=output)
+    return dict(pilot=True, retries=len(arms[controls[0]][3]), results=output)
