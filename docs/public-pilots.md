@@ -119,6 +119,49 @@ py -3.13 -I -B -S scripts/live.py public parallel rest --checklist
 py -3.13 -I -B -S scripts/public_pilot.py grade parallel $firstLedger $remainingLedger --checklist
 ```
 
+## Confirming redrafting on ten different Python exercises
+
+The two exploratory splits independently recovered the same two modules
+after omitting earlier code. Select these additional folders from the same
+pinned Aider Python release before generating any answer or looking at
+their grades. They represent state, ordering, parsing, collections and
+structured data in a single source module. This is a convenience sample.
+
+| Order | Module | Visible test positions | Retry generated first |
+| ---: | --- | --- | --- |
+| 1 | bowling | Even | With prior code |
+| 2 | dominoes | Odd | Redraft |
+| 3 | hangman | Even | Redraft |
+| 4 | pig-latin | Odd | With prior code |
+| 5 | poker | Even | With prior code |
+| 6 | tree-building | Odd | Redraft |
+| 7 | two-bucket | Even | Redraft |
+| 8 | variable-length-quantity | Odd | With prior code |
+| 9 | wordy | Even | With prior code |
+| 10 | zipper | Odd | Redraft |
+
+Generate a single initial answer using exactly the previous module
+instructions and limits. Freeze the failed set with the original tests.
+Each failed module gets two independent retries. Use the same visible
+half for both according to the table, with positions counted from zero
+after sorting method names. No retry sees the other half, test counts,
+failure names, the other retry, or reference code. The sole difference
+between the two requests is the previous assistant file versus the
+omission comment. Preserve all initial successes without a second attempt.
+The two waves follow the table and its opposite, respectively. A smaller
+batch may split a wave but cannot resample an accepted response.
+
+**Primary comparison.** Count complete modules, gains and losses when
+replacing the with-code retry by a redraft. Report total attempts, token
+cost and changes on undisclosed tests including regressions. Confirmation
+requires a net whole-module gain, no whole-module loss and a positive net
+change on unshown tests. Keep initial pass rates separate from policies
+that used a retry. A failure without a complete inventory of test outcomes
+cannot support a passing test or a split conclusion. An exercise whose
+pinned reference cannot run in the same guest remains unavailable, with
+no replacement. No changes to the original five exercises, defaults,
+engine profile or guest limits.
+
 ## Fidelity and limitations
 
 The BFCL adapter uses the actual upstream checker bodies from the verified

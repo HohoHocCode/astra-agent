@@ -337,3 +337,35 @@ a complete submission. Knowing the failing test names was insufficient in
 this sample. The restricted runner uses a single Python file per exercise
 and its original test module. It is a local experiment with upstream
 material, separate from the official Aider workflow.
+
+### Seeing tests and omitting a failed answer
+
+Two further independent retries supplied alternating halves of the sorted
+upstream test methods. Each kept the same initial answer in the conversation.
+Then we repeated each condition with a fixed omission comment in place of
+that answer. No other message changed within a pair. The model saw the
+project instructions, starter file and selected tests. The remaining
+tests were not shown in that conversation. The complete suite still ran
+in the WASI guest after release.
+
+| Retry on the same five modules | Solved | Visible | Unshown | Total | Prompt / output | Guarded s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A with previous code | 0/5 | 38/49 | 35/48 | 73/97 | 8,617 / 1,436 | 98.18 |
+| A redraft | **2/5** | 46/49 | 44/48 | 90/97 | 7,250 / 1,281 | 81.09 |
+| B with previous code | 0/5 | 36/48 | 39/49 | 75/97 | 8,941 / 1,412 | 95.28 |
+| B redraft | **2/5** | 39/48 | 40/49 | 79/97 | 7,574 / 1,248 | 85.91 |
+
+Relative to the notice, adding test sources with prior code made seven
+unshown tests pass and lost one in A, with six gains and two losses in B.
+Relative to those test-aware attempts, omitting code gained nine unshown
+tests with zero losses in A, and gained three while losing two in B.
+Both losses were in phone-number. Both redrafts completed list-ops and
+simple-linked-list. List-ops had previously returned the same code after
+stripping outer whitespace on all four attempts to fix the first answer.
+
+The two redrafts saved 15.1% and 14.8% of total tokens versus their
+respective with-code retries. These costs exclude the common initial
+generation (4,335 prompt, 1,422 output tokens and 77.09 s). This is
+evidence for a separate confirmation, with only **two** recovered
+modules across both splits. Even an undisclosed test may occur in
+training data. The experiment cannot establish why an answer was copied.
