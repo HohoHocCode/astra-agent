@@ -38,6 +38,8 @@ def parser():
             cmd.add_argument("path", help="One Python file inside the selected snapshot")
         if name == "symbol":
             cmd.add_argument("name", help="Exact Astra symbol, e.g. Class.method")
+        if name == "context":
+            cmd.add_argument("--symbol", help="Ask about one validated symbol in this file")
     return top
 
 
@@ -91,7 +93,7 @@ def execute(args):
         if action == "refresh":
             return provider.transport.refresh()
         if action == "context":
-            return provider.context(args.path)
+            return provider.context(args.path, args.symbol)
         if action == "symbol":
             return provider.symbol(args.path, args.name)
         return provider.inspect(action, args.path)

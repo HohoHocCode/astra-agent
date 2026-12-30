@@ -25,7 +25,8 @@ class SmokeTests(unittest.TestCase):
             report = run_bench()
         measured.assert_called_once_with(DEV)
         study.assert_called_once_with(transfer_dev)
-        self.assertEqual((report["passed"], report["attempted"]), (430, 430))
+        failures = [(t["id"], t.get("error")) for t in report["tasks"] if not t["passed"]]
+        self.assertEqual((report["passed"], report["attempted"]), (430, 430), failures)
         self.assertIsNone(report["model_score"])
         self.assertFalse(report["model_loaded"])
         self.assertEqual([t["id"] for t in report["tasks"]], list(TASKS))

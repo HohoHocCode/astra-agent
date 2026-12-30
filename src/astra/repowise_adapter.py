@@ -12,6 +12,7 @@ from .task_analyzer import analyze
 FULL = ("--no-workspace", "--full")
 MAX_RESPONSE = 512 * 1024
 WORDS = re.compile(r"[A-Za-z_]\w*", re.ASCII)
+PRIVATE_OMISSIONS = "private files (.env, keys, secrets)"
 
 
 def _dict(value):
@@ -36,13 +37,23 @@ def _check(data, revision):
                 "provider_stale")
         require(not section.get("ambiguous") and not section.get("ignored_arguments"),
                 "provider_ambiguous")
-        require(section.get("complete", True) is True and not any(section.get(k) for k in
+        # v0.66 emits a boolean on the response, but uses a human-readable
+        # completion note on _meta. The fixed projection contains no private files.
+        complete = section.get("complete", True)
+        descriptive = (section is meta and type(complete) is str and
+                       complete.startswith("Complete: "))
+        skipped = section.get("not_searched")
+        require((complete is True or descriptive) and
+                (not skipped or skipped == PRIVATE_OMISSIONS) and not any(section.get(k) for k in
                 ("omitted", "truncated", "dropped_targets", "dropped_symbols", "dropped_blocks",
-                 "continuation", "continuation_token", "omission_marker", "not_searched",
+                 "continuation", "continuation_token", "omission_marker",
                  "lines_omitted")), "provider_partial")
         for k in ("indexed_commit", "live_head"):
             if section.get(k):
-                require(section[k] == revision, "provider_stale")
+                # Only the metadata display field is abbreviated. status and
+                # the Git pointer independently require the full 40 characters.
+                require(section[k] == revision or (section is meta and
+                        len(revision) == 40 and section[k] == revision[:12]), "provider_stale")
     return data
 
 
@@ -158,11 +169,14 @@ class Adapter:
         else:
             self.transport.verify(self.index)
 
-    def context(self, path):
+    def context(self, path, name=None):
         source_path(self.index, path)
+        if name is not None:
+            identifier(self.index, path, name)
+        target = path if name is None else path + "::" + name
         self._ensure()
-        data = self._read("context", path, "--include", "callers", "--include", "callees", *FULL)
-        return related(self.index, path, data)
+        data = self._read("context", target, "--include", "callers", "--include", "callees", *FULL)
+        return related(self.index, target, data)
 
     def search(self, query):
         mode, term = search_terms(query)
@@ -201,14 +215,15 @@ class Adapter:
                         measured=measured, executed=False)
         report = dict(path=path, kind=action, projection_only=True, upstream_history=False)
         if action == "risk":
-            data = self._read(action, "--target", path, "--full")
+            data = self._read(action, "--target", path, "--changed-file", path, "--full")
             targets = _dict(data.get("targets"))
             require(set(targets) == {path}, "provider_target")
             card = _dict(targets[path])
             require(not card.get("error") and card.get("resolved") is not False and
                     not card.get("omission_marker") and not card.get("truncated"),
                     "provider_target")
-            return dict(**report, direct_dependents=_count(card.get("dependents_count")),
+            return dict(**report, hypothetical_change=path,
+                        direct_dependents=_count(card.get("dependents_count")),
                         projection_commits=_count(card.get("commit_count_total")),
                         cochange_hints=len(_rows(card.get("co_change_partners", []))))
         data = self._read(action, path, *FULL)
@@ -225,7 +240,10 @@ class Adapter:
         try:
             hits = self.search(query)
             if hits and relational(query):
-                edges = self.context(hits[0])
+                mode, term = search_terms(query)
+                matches = [s.name for s in self.index.symbols[hits[0]]
+                           if mode == "symbol" and s.name.split(".")[-1] == term]
+                edges = self.context(hits[0], matches[0] if len(matches) == 1 else None)
                 hits = tuple(dict.fromkeys((hits[0], *edges["callers"], *edges["callees"],
                                             *hits[1:])))[:20]
             self.transport.verify(self.index)

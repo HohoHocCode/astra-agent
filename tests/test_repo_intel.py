@@ -206,6 +206,28 @@ class RepoContracts(unittest.TestCase):
         self.assertEqual(result.used, "graph")
         self.assertEqual(result.reason, "no_exact_symbol")
 
+    def test_abbreviated_display_metadata_and_literal_private_file_notice(self):
+        self.stub.answers["search"].update(
+            complete=True, not_searched="private files (.env, keys, secrets)",
+            _meta={"indexed_commit": HEAD[:12], "live_head": HEAD[:12],
+                   "complete": "Complete: 1 symbol body served whole from live source."})
+        self.assertEqual(self.tool.search(QUERY), (RULE,))
+        self.stub.answers["search"]["not_searched"] = "src/orchard/intake.py"
+        with self.assertRaisesRegex(AstraError, "provider_partial"):
+            self.tool.search(QUERY)
+
+    def test_abbreviation_is_never_enough_for_status(self):
+        bad = dict(HEALTHY, state={"last_sync_commit": HEAD[:12]})
+        with self.assertRaisesRegex(AstraError, "provider_stale"):
+            validate_status(bad, HEAD)
+        for partial in (HEAD[:11], HEAD[:13], "0" * 12):
+            with self.assertRaisesRegex(AstraError, "provider_stale"):
+                decode(encode({"_meta": {"live_head": partial}}), HEAD)
+        with self.assertRaisesRegex(AstraError, "provider_stale"):
+            decode(encode({"indexed_commit": HEAD[:12]}), HEAD)
+        with self.assertRaisesRegex(AstraError, "provider_partial"):
+            decode(encode({"_meta": {"complete": "Partial: truncated"}}), HEAD)
+
     def test_no_unregistered_path(self):
         for path in ("../x.py", "unknown.py", "/home/a.py", "src/orchard/RULES.py", None):
             with self.assertRaisesRegex(AstraError, "path_not_available"):
@@ -246,9 +268,17 @@ class RepoContracts(unittest.TestCase):
         self.assertFalse(info["executed"])
 
     def test_relationship_expansion(self):
+        target = RULE + "::validate_pear"
+        self.stub.answers["context"] = {"targets": {target: {"callers": [{"file": INTAKE}]}}}
         observed = self.tool.observe("Find caller of validate_pear")
         self.assertEqual(observed.paths, (RULE, INTAKE))
         self.assertEqual(observed.calls, 3)
+        self.assertEqual(self.stub.commands[-1][1], target)
+
+    def test_context_does_not_invent_a_symbol_in_another_file(self):
+        with self.assertRaisesRegex(AstraError, "ambiguous_symbol"):
+            self.tool.context(INTAKE, "validate_pear")
+        self.assertFalse(self.stub.commands)
 
     def test_only_one_observation_per_question(self):
         for method in ARMS:
