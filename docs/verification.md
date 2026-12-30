@@ -2,6 +2,14 @@
 
 ## Phase 1.22B and 1.23 · Local grading and function proposals
 
+At `b641438`, both Windows commands in the next section passed **959 tests**
+with resource warnings promoted to errors. The 200 MiB job took 322.30 s
+in the test runner, peaked at 147.16 MiB of committed memory with a 71.12 MiB
+parent working set, and left zero child processes. The direct run took
+306.39 s in the runner. These counts overlap the focused checks. The
+[native record review](live-results.md#resource-cost-of-the-released-runs)
+independently matched 74 released sessions and excluded 37 interruptions.
+
 The ten additional Aider Python modules have 197 registered test methods.
 All upstream examples passed the expected counts in CPython WASI. All ten
 starters missed at least one check. The six older revision groups remained
@@ -649,7 +657,7 @@ inference engine. It is a single observation, not a performance guarantee.
 
 ## Reproduce
 
-Run the commands in the [quickstart](../README.md#run-it).
+Run the commands in the [quickstart](../README.md#run-the-cpu-harness).
 The tests do not require an inference installation or personal files.
 
 ## Untested

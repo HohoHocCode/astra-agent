@@ -19,6 +19,22 @@ Mình đã chạy thử chính ví dụ PowerShell trong hướng dẫn. Qwen gi
 luận kèm kiểm tra mất 13,31 giây. Toàn bộ phiên mất 71,83 giây do còn
 nạp model, kiểm tra trước khi chạy và nhả tài nguyên trước khi in đáp án.
 
+## Chi phí chạy trên máy thật
+
+Ngày 30/12, mình đã [đối chiếu hồ sơ 74 phiên](live-results.md#resource-cost-of-the-released-runs)
+với bản ghi của engine. Có 575 yêu cầu, kể cả câu trả lời sai và phép
+thử lặp. Thời gian khởi động trung vị gồm kiểm tra là 31,56 giây.
+Với 569 lượt trả về dạng luồng, người dùng thấy nội dung đầu tiên sau
+3,53 giây ở trung vị và 6,35 giây ở phân vị 95. Các số này chưa gồm
+thời gian nạp model. Tốc độ sinh trung bình theo tổng thời gian giải mã
+là 28,54 token/giây.
+
+VRAM cao nhất đạt 5.104,6 MiB, cách ngưỡng dừng khoảng 75 MiB. RAM trống
+ít nhất còn 1,723 GiB, chỉ dư khoảng 126 MiB so với ngưỡng. Đó là lý do
+cần kiểm tra lại tài nguyên trước mỗi đợt. Có 37 phiên bị loại, gồm 16
+lần nhường WSL, 5 lần nhường CPU, 15 lần dừng khi kiểm tra, khởi động
+hoặc thu hồi tài nguyên và một lần chưa nhận đủ lời gọi công cụ.
+
 ## Làm được đến đâu?
 
 | Việc cần làm | Bằng chứng trên máy thử | Cách sử dụng |

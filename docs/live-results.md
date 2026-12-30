@@ -1,6 +1,6 @@
 # Running a local coding model with Astra
 
-**28 December 2026 · Windows · Phase 1.22.** This experiment asks how much
+**30 December 2026 · Windows · Phases 1.22 and 1.22B.** This experiment asks how much
 of a coding workflow a single laptop can support without a hosted inference
 account. It separates generating a plausible response, gathering evidence
 and actually passing a test. The [method](live-method.md) and
@@ -38,6 +38,46 @@ Vietnamese why the two distinct integers remain after removing duplicates.
 This one question took 13.31 s of guarded inference, 32.19 s to start
 including checks and 71.83 s overall. The answer was displayed only after
 the one-turn session was released. That cost matters for occasional use.
+
+## Resource cost of the released runs
+
+On 30 December the [native audit](live-method.md#admission-and-measurement)
+matched **74 sessions and 575 requests** against the engine's completion
+and sensor records. The measurements come from earlier local runs. They
+include controls, failed answers and repeated prompts. They are a resource
+profile for this workload, separate from correctness on any benchmark.
+
+| Measurement | Median | p95 | Observations |
+| --- | ---: | ---: | ---: |
+| Startup including checks | 31.56 s | 32.40 s | 74 sessions |
+| Engine first token | 2.90 s | 4.80 s | 575 requests |
+| First visible response at the client | 3.53 s | 6.35 s | 569 streaming requests |
+| HTTP wall time | 4.53 s | 11.08 s | 575 requests |
+| GPU utilization during generation trials | 33% | 97% | 10,663 device samples |
+
+The server processed 383,158 prompt tokens, including 213,707 cached
+tokens (55.8%), and generated 29,214 tokens. Dividing newly processed
+prompt tokens by prefill time gave 102.16 tokens/s. Generated tokens
+divided by decode time gave 28.54 tokens/s. The engine accepted 79.4% of
+offered draft tokens. A single fixed profile cannot establish the speedup
+from speculative decoding. All 575 requests had at least one active GPU
+sample. Long requests contribute more samples. The device mean was 41.9%.
+
+Peak VRAM reached 5,104.6 MiB and peak temperature reached 73 °C. The
+minimum available memory was 1.723 GiB. That left only **75.4 MiB of
+VRAM and about 126 MiB of system RAM** before their respective guard
+thresholds. Loading the engine on an already busy laptop could consume
+that margin. The minimum commit margin was 11.17 GiB. Startup time
+also makes a separate load for every short question expensive.
+
+Of the 111 ledgers inspected, 37 were excluded. Sixteen yielded to WSL
+and five to competing CPU use. Eleven failed a native preflight, two
+stopped during startup, two during teardown, and one contained incomplete
+tool calls. These remain operational exclusions. Host deferrals before
+a ledger is created are outside the count. Of the released sessions,
+71 also underwent the longer-duration sensor replay. The three short
+sessions still needed verified ownership, matching requests, trim and
+release. No excluded measurement was substituted for a scored failure.
 
 ## Protocol and read-only agent
 
