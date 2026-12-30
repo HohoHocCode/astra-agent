@@ -117,6 +117,7 @@ docs/recovery-transfer-reliability.md
 docs/recovery-transfer-results.md
 docs/regression-detection.md
 docs/repository-intelligence.md
+docs/repowise-design.md
 docs/reproducibility.md
 docs/retention-policy.md
 docs/retrieval-evaluation.md
