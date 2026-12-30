@@ -19,12 +19,24 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(len(PINS), 6)
         for url, pin in PINS.values():
             self.assertEqual(len(bytes.fromhex(pin)), 32)
-        with self.assertRaises(AstraError):
+        with self.assertRaisesRegex(AstraError, "unregistered_asset"):
             checked("other")
-        with tempfile.TemporaryDirectory() as td, patch("astra.public_inputs.CACHE", Path(td)):
-            name = next(iter(PINS))
-            (Path(td) / name).write_bytes(b"mismatch")
-            with self.assertRaisesRegex(AstraError, "asset_mismatch"):
+        # Windows may supply an 8.3 alias for TEMP. Match the production cache root.
+        cache = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        name = next(iter(PINS))
+        with patch("astra.public_inputs.CACHE", cache):
+            with self.assertRaisesRegex(AstraError, "missing_asset"):
+                checked(name)
+            for content in (b"", b"mismatch"):
+                with self.subTest(content=content):
+                    (cache / name).write_bytes(content)
+                    with self.assertRaisesRegex(AstraError, "asset_mismatch"):
+                        checked(name)
+        (cache / "child").mkdir()
+        alias = cache / "child" / ".."
+        self.assertTrue((alias / name).samefile(cache / name))
+        with patch("astra.public_inputs.CACHE", alias):
+            with self.assertRaisesRegex(AstraError, "missing_asset"):
                 checked(name)
 
     def test_scope_and_one_question(self):

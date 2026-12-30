@@ -10,6 +10,19 @@ parent working set, and left zero child processes. The direct run took
 [native record review](live-results.md#resource-cost-of-the-released-runs)
 independently matched 74 released sessions and excluded 37 interruptions.
 
+At `dfce74a` the local workflow completed all 19 steps. A separate
+restore with Git absent from PATH recovered 383 files byte for byte and
+ran the demos, project investigation, replanning and function inventory.
+The doctor reported the expected `DEGRADED` status for the missing Git
+workflow. The restore probes reported zero external requests.
+
+The [first hosted Windows run](https://github.com/HohoHocCode/astra-agent/actions/runs/52665395684)
+failed one test. A local reproduction with an 8.3 alias for TEMP produced
+the same premature `missing_asset` result. The fixture now resolves the
+temporary root like the actual cache. Both long and short TEMP names
+passed the focused check. A separate negative case still rejects an
+unresolved path to the very same file. Production checks are unchanged.
+
 The ten additional Aider Python modules have 197 registered test methods.
 All upstream examples passed the expected counts in CPython WASI. All ten
 starters missed at least one check. The six older revision groups remained
