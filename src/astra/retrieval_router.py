@@ -19,7 +19,8 @@ RELATIONAL = frozenset("call caller callee depend dependency import impact use t
 def relational(query):
     # Some relation verbs are stop words in Astra's existing lexical ranker.
     return bool(analyze(query) & RELATIONAL or re.search(
-        r"\b(?:trace|through|change|changing|uses|using|calls?|called|used|imports?)\b",
+        r"\b(?:trace|through|change|changing|uses|using|calls?|called|used|imports?|"
+        r"gọi|ảnh hưởng|phụ thuộc|thay đổi|kiểm thử|sử dụng|liên quan)\b",
         query, re.IGNORECASE))
 
 

@@ -22,14 +22,15 @@ def parser():
     options = top.add_subparsers(dest="action", required=True)
     options.add_parser("fetch", help="Explicit download of a pinned MIT archive").add_argument(
         "project", choices=tuple(PINS))
-    for name in ("inventory", "index", "refresh", "change-drill", "status", "brief", "context", "symbol",
-                 "why", "risk", "impacted-tests"):
+    for name in ("inventory", "index", "refresh", "change-drill", "status", "brief",
+                 "search", "context", "symbol", "why", "risk", "impacted-tests"):
         cmd = options.add_parser(name)
         cmd.add_argument("project", choices=("fixture",) if name == "change-drill" else PROJECTS)
         if name != "inventory":
             cmd.add_argument("--mode", choices=MODES, default="fast")
-        if name == "brief":
+        if name in ("search", "brief"):
             cmd.add_argument("query")
+        if name == "brief":
             cmd.add_argument("--arm", choices=ARMS, default="graph")
             cmd.add_argument("--profile", choices=tuple(BUDGETS), default="micro")
             cmd.add_argument("--format", choices=("json", "markdown", "prompt"), default="json")
@@ -85,6 +86,8 @@ def execute(args):
             raise AstraError(reason)
         if action == "status":
             return provider.status()
+        if action == "search":
+            return dict(paths=provider.search(args.query), source=project.identity())
         if action == "refresh":
             return provider.transport.refresh()
         if action == "context":

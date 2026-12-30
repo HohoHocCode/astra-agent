@@ -164,6 +164,14 @@ class Adapter:
         data = self._read("context", path, "--include", "callers", "--include", "callees", *FULL)
         return related(self.index, path, data)
 
+    def search(self, query):
+        mode, term = search_terms(query)
+        self._ensure()
+        data = self._read("search", term, "--mode", mode, "--limit", "10", *FULL)
+        if mode == "symbol":
+            require(data.get("exact_match", True) is True, "no_exact_symbol")
+        return candidates(self.index, data)
+
     def symbol(self, path, name):
         definition = identifier(self.index, path, name)
         self._ensure()
@@ -215,12 +223,7 @@ class Adapter:
         started, calls = time.monotonic(), self.calls
         paths, reason = (), ""
         try:
-            mode, term = search_terms(query)
-            self._ensure()
-            data = self._read("search", term, "--mode", mode, "--limit", "10", *FULL)
-            if mode == "symbol":
-                require(data.get("exact_match", True) is True, "no_exact_symbol")
-            hits = candidates(self.index, data)
+            hits = self.search(query)
             if hits and relational(query):
                 edges = self.context(hits[0])
                 hits = tuple(dict.fromkeys((hits[0], *edges["callers"], *edges["callees"],

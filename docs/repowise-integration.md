@@ -88,6 +88,7 @@ and 2 MiB overall. A path unsupported by Astra remains visible in `excluded`.
 ```powershell
 py -3.13 -I -B -S scripts/repo_intel.py index fixture
 py -3.13 -I -B -S scripts/repo_intel.py status fixture
+py -3.13 -I -B -S scripts/repo_intel.py search fixture validate_pear
 py -3.13 -I -B -S scripts/repo_intel.py context fixture src/orchard/rules.py
 py -3.13 -I -B -S scripts/repo_intel.py symbol fixture src/orchard/rules.py validate_pear
 py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Who calls validate_pear?" --arm fusion --format markdown

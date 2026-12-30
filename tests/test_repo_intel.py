@@ -276,9 +276,14 @@ class RepoContracts(unittest.TestCase):
         self.assertEqual([h.path for h in merged], sorted(h.path for h in hits))
 
     def test_relations_do_not_bypass_provider_on_native_stop_words(self):
-        for text in ("Trace validate_pear through intake", "What uses validate_pear?"):
+        for text in ("Trace validate_pear through intake", "What uses validate_pear?",
+                     "Hàm nào gọi validate_pear?", "Thay đổi validate_pear ảnh hưởng chỗ nào?"):
             result = Router(self.index, text).select("routed")
             self.assertEqual(result.reason, "not_configured")
+
+    def test_search_exports_paths_without_provider_prose(self):
+        self.assertEqual(self.tool.search("Tìm validate_pear"), (RULE,))
+        self.assertEqual(self.stub.commands[-1][1], "validate_pear")
 
     def test_packet_has_verifiable_definition_locations(self):
         result = packet(self.project, self.router, "graph")

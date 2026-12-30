@@ -29,7 +29,7 @@ nhận là thiếu bằng chứng.
    Qwen, Codex hoặc Claude. Astra không gửi nội dung cho dịch vụ nào.
 
 ```powershell
-py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Locate validate_pear" --arm routed --format prompt
+py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Hàm nào gọi validate_pear?" --arm routed --format prompt
 py -3.13 -I -B -S scripts/benchmark_repowise.py fixture --split dev
 ```
 
