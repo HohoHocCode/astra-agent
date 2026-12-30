@@ -1,6 +1,9 @@
 """Fixture-only boundary checks. No Git checkout, installation, network or provider."""
+import hashlib
+import io
 import json
 import unittest
+from zipfile import ZipFile, ZipInfo
 from dataclasses import replace
 from unittest.mock import patch
 
@@ -9,7 +12,7 @@ from astra.protocol import AstraError, encode
 from astra.repo_evidence import packet, render, verify
 from astra.repo_provider import Observation, project_from_files, question
 from astra.repo_samples import fixture, sample_files
-from astra.repo_sources import read_public
+from astra.repo_sources import INVENTORY, PINS, plain_member, read_public
 from astra.repo_tasks import tasks, validate_anchors
 from astra.repowise_adapter import (Adapter, MAX_RESPONSE, candidates, decode, related,
                                     search_terms, validate_completion, validate_status)
@@ -99,6 +102,38 @@ class RepoContracts(unittest.TestCase):
     def test_archive_is_checked_before_use(self):
         with self.assertRaisesRegex(AstraError, "invalid_archive"):
             read_public("hooks", b"not an archive")
+
+    def test_vanilla_git_zip_and_explicit_regular_modes(self):
+        member = ZipInfo(RULE)
+        for mode in (0, 0o100644, 0o100755):
+            member.external_attr = mode << 16
+            self.assertTrue(plain_member(member))
+        for flags in (0o120777 << 16, 0o040755 << 16, 0x400, 0x10):
+            member.external_attr = flags
+            self.assertFalse(plain_member(member))
+
+    def test_archive_must_have_exact_source_and_license_blobs(self):
+        def archive(source, license_text):
+            raw = io.BytesIO()
+            with ZipFile(raw, "w") as out:
+                for path, content in ((RULE, source), ("LICENSE", license_text)):
+                    entry = ZipInfo("example-test/" + path)
+                    entry.external_attr = 0x20  # Regular DOS entry, no Unix mode
+                    out.writestr(entry, content)
+            return raw.getvalue()
+
+        def blob(data):
+            return hashlib.sha1(f"blob {len(data)}\0".encode() + data,
+                                usedforsecurity=False).hexdigest()
+        inventory = {RULE: blob(b"pass"), "LICENSE": blob(b"MIT")}
+        digest = hashlib.sha256(json.dumps(inventory, sort_keys=True,
+                                          separators=(",", ":")).encode()).hexdigest()
+        with patch.dict(PINS, {"sample": ("owner/example", "test", 1, 4)}), patch.dict(
+                INVENTORY, {"sample": ("LICENSE", digest)}):
+            self.assertEqual(read_public("sample", archive("pass", "MIT")), {RULE: "pass"})
+            for source, license_text in (("edit", "MIT"), ("pass", "other")):
+                with self.assertRaisesRegex(AstraError, "source_mismatch"):
+                    read_public("sample", archive(source, license_text))
 
     def test_disallowed_file_not_admitted(self):
         project = project_from_files("fixture", {RULE: "pass\n", "tests/a-b/x.py": "x=1"})

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from astra.context_builder import BUDGETS
 from astra.protocol import AstraError
 from astra.repo_evidence import packet, render
-from astra.repo_process import exclusive
+from astra.repo_process import exclusive, lease_only
 from astra.repo_provider import Observation, PINS, PROJECTS, question
 from astra.repo_sources import load_project, provision
 from astra.repo_workspace import MODES, change_drill, optional_adapter, prepare
@@ -67,7 +67,8 @@ def brief(project, args):
 def execute(args):
     action = args.action
     if action == "fetch":
-        with exclusive():
+        # A capped, verified archive read only. No indexing, model or provider startup.
+        with lease_only():
             return provision(args.project)
     project = load_project(args.project)
     if action == "inventory":

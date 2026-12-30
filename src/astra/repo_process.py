@@ -69,13 +69,20 @@ def admission():
 
 
 @contextmanager
-def exclusive():
-    admit = admission()
+def lease_only():
+    """Serialize local setup, public archive acquisition and provider work."""
     lease = winjob.acquire_lease()
     try:
-        yield admit
+        yield
     finally:
         winjob.close(lease)
+
+
+@contextmanager
+def exclusive():
+    admit = admission()
+    with lease_only():
+        yield admit
 
 
 def isolated_env(home):

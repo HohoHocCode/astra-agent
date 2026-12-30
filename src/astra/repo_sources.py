@@ -28,6 +28,14 @@ def _archive(name):
     return path
 
 
+def plain_member(entry):
+    # Git's ZIP writer can omit the mode of ordinary files. No entry is extracted.
+    # Only the exact pre-registered content can pass the inventory check below.
+    mode = entry.external_attr >> 16
+    return (not entry.is_dir() and not entry.external_attr & 0x410 and
+            (mode == 0 or mode & 0o170000 == 0o100000))
+
+
 def read_public(name, raw):
     require(name in PINS and type(raw) is bytes and 0 < len(raw) <= CAP, "invalid_archive")
     license_file, expected = INVENTORY[name]
@@ -45,7 +53,7 @@ def read_public(name, raw):
                     continue
                 require((key == license_file or PUBLIC_FILES.fullmatch(key)) and key not in blobs
                         and len(blobs) <= count and entry.file_size <= 65536
-                        and (entry.external_attr >> 16) & 0o170000 == 0o100000,
+                        and plain_member(entry),
                         "source_inventory")
                 data = source.read(entry)
                 git_header = f"blob {len(data)}\0".encode()
@@ -72,16 +80,22 @@ def provision(name):
     if not path.exists():
         owner, revision, _, _ = PINS[name]
         url = f"https://codeload.github.com/{owner}/zip/{revision}"
-        with urlopen(url, timeout=40) as response:
-            target = urlsplit(response.url)
-            require(target.scheme == "https" and target.hostname == "codeload.github.com"
-                    and response.status == 200, "source_transport")
-            raw = response.read(CAP + 1)
+        try:
+            with urlopen(url, timeout=40) as response:
+                target = urlsplit(response.url)
+                require(target.scheme == "https" and target.hostname == "codeload.github.com"
+                        and response.status == 200, "source_transport")
+                raw = response.read(CAP + 1)
+        except OSError:
+            raise AstraError("source_transport") from None
         read_public(name, raw)
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as out:
             out.write(raw)
-    return load_project(name).identity()
+    files = public_files(name)
+    return dict(project=name, revision=PINS[name][1], python_files=len(files),
+                raw_bytes=sum(len(body.encode()) for body in files.values()),
+                inventory_verified=True, indexed=False)
 
 
 def load_project(name):
