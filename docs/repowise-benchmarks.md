@@ -30,6 +30,9 @@ The two MIT license files were checked separately. During acquisition, the
 GitHub ZIP endpoint timed out. The local pilot used the exact pinned GitHub
 blobs and licenses assembled as private input archives. Their path-to-blob
 digests and all line anchors passed the same checks as the archive loader.
+A later clean run of `repo_intel.py fetch` downloaded both pinned ZIPs
+directly from GitHub. Their complete registered inventories, included file
+counts, exclusions and Astra source digests matched the pilot inputs.
 No upstream code or tests were executed.
 
 Astra does not admit the two sample paths `tests/samples/path-pollution/setup.py`

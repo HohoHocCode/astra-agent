@@ -20,6 +20,13 @@ dòng cần thiết lần lượt là Graph 1, BM25 3, Repowise 1, kết hợp 1
 ở mỗi phương án dùng Repowise. Không tự động bật Repowise hoặc Distill.
 Đây là kết quả thu thập bằng chứng bằng CPU, chưa đo hiệu quả sửa mã.
 
+Tại `6a4753e`, cả hai cách chạy đều qua 1.050/1.050 test. Đỉnh bộ nhớ của
+job kiểm thử là 148,24 MiB. Đã kiểm tra bộ cài riêng trên thư mục trống
+với và không có bước tải. Hai bản tải trực tiếp từ GitHub khớp dữ liệu đã
+đo. Bộ phục hồi CPU đã được thử cả khi không có Git hay Repowise. Xem
+[chi tiết kiểm tra](../verification.md#phase-124--repository-evidence)
+trước khi chuẩn bị thí nghiệm dùng model.
+
 ## Mốc trước · Gói 1.22B và phần thử nghiệm 1.23 trên `main`
 
 [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).

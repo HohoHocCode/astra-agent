@@ -75,6 +75,29 @@ bounded packets for both public sources without rebuilding either index.
 The temporary installation was removed. The wheel manifest SHA-256 was
 `432e178eaed072fca02fed9171e02fa860c79362afd531761f2d5eec53d157b7`.
 
+### Clean installation and recovery at `6d83ff6`
+
+* A second setup started with an empty private directory and used
+  `--download`. All 105 newly downloaded wheels reproduced the offline
+  manifest. Setup passed `pip check`, took 55.78 s and peaked at
+  103.92 MiB. Both temporary environments were discarded.
+* In another empty directory, `fetch blinker` and `fetch hooks` both
+  succeeded. Astra verified 6 and 22 Python files plus the licenses and
+  reproduced the study snapshots with 6 and 20 eligible Python files.
+* The CPU kit passed build, verification, the independent reproduction
+  drill with Git and interrupted journal recovery. A separate restore
+  without Git on the executable path or Repowise installed matched all
+  413 files byte for byte before and after the probes. The three local
+  import probes recorded no external requests. The offline doctor
+  reported `DEGRADED` for missing Git as expected. Demo and R05 worked.
+  Both native briefs worked. Fusion and routed returned Graph evidence
+  with the reason `not_installed`. The original `6e754dd` kit matched its
+  saved archive, checksum list and restore-script hashes.
+* Sizes and modification times at the seven checked configuration
+  locations were unchanged. No new Git hook or surviving provider
+  process was found. These are local observations with a Python-level
+  network guard. They provide no OS-wide network trace.
+
 ## Phase 1.22B and 1.23 · Local grading and function proposals
 
 At `b641438`, both Windows commands in the next section passed **959 tests**
