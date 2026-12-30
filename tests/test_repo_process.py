@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from astra.protocol import AstraError
-from astra.repo_install import manifest
+from astra.repo_install import PRIMARY, manifest, registered_manifest
 from astra.repo_process import _bounded, cli, exclusive, installed, internal_pair, offline_guard
 from astra.repo_samples import fixture
 from astra.repo_workspace import change_drill, open_workspace, _directory
@@ -26,6 +26,15 @@ class ProvisionTest(unittest.TestCase):
     def test_wrong_primary_rejected(self):
         with self.assertRaisesRegex(AstraError, "wheel_mismatch"):
             manifest(self.root)
+
+    def test_fixed_binary_register(self):
+        data = registered_manifest()
+        self.assertEqual(len(data.splitlines()), 105)
+        self.assertIn(self.wheel.name.encode() + b" --hash=sha256:" + PRIMARY.encode(), data)
+        self.assertNotIn(b"://", data)
+        with patch("astra.repo_install.REGISTER", self.wheel):
+            with self.assertRaisesRegex(AstraError, "wheel_mismatch"):
+                registered_manifest()
 
     def test_interrupted_environment_never_reports_ready(self):
         lock, marker = self.root / "lock", self.root / "ready"

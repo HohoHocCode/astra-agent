@@ -158,6 +158,7 @@ scripts/live_summary.py
 scripts/measure.py
 scripts/public_pilot.py
 scripts/repo_intel.py
+scripts/repowise-win-py313.txt
 scripts/restore_astra.py
 scripts/route_combo.py
 scripts/self_study.py

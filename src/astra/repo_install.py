@@ -19,6 +19,8 @@ WHEELS = ROOT / "packages"
 CACHE = ROOT / "pip-cache"
 VENV = PYTHON.parents[1]
 PRIMARY = "344093d1fba1b36713f651bbf5faddc34e42f0ca2f2ee8cc67bf9c70f793ed50"
+REGISTER = Path(__file__).resolve().parents[2] / "scripts" / "repowise-win-py313.txt"
+REGISTER_SHA = "655b8e34ae097d9d1632cd05f7ed62d9149d3258f86f79c506e30e42f71e39d6"
 WHEEL = re.compile(r"[A-Za-z0-9_+.]+-[0-9A-Za-z_+.!]+-(?:[A-Za-z0-9_.]+-){2,3}[\w.]+\.whl",
                    re.ASCII)
 
@@ -39,6 +41,23 @@ def manifest(folder):
     return "".join(rows).encode("ascii")
 
 
+def registered_manifest():
+    require(REGISTER.resolve() == REGISTER and REGISTER.is_file() and
+            REGISTER.stat().st_size < 65536, "wheel_inventory")
+    raw = REGISTER.read_bytes().replace(b"\r\n", b"\n")
+    require(hashlib.sha256(raw).hexdigest() == REGISTER_SHA, "wheel_mismatch")
+    rows = []
+    for line in raw.decode("ascii").splitlines():
+        url, digest = line.split()
+        require(re.fullmatch(r"https://files\.pythonhosted\.org/packages/"
+                             r"[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{60}/[a-zA-Z0-9_.!+-]+\.whl",
+                             url) and re.fullmatch(r"--hash=sha256:[0-9a-f]{64}", digest),
+                "wheel_inventory")
+        rows.append(url.rsplit("/", 1)[1] + " " + digest + "\n")
+    require(len(rows) == len(set(rows)) == 105 and sorted(rows) == rows, "wheel_inventory")
+    return "".join(rows).encode("ascii")
+
+
 def check_base():
     require(sys.platform == "win32" and sys.version_info[:2] == (3, 13),
             "python_313_windows_required")
@@ -51,6 +70,7 @@ def check_base():
 def install(*, download=False):
     """The only permitted acquisition is a binary-only, explicit PyPI download."""
     check_base()
+    expected = registered_manifest()
     if not download:
         require(WHEELS.is_dir() and LOCK.is_file(), "offline_wheels_missing")
     ROOT.mkdir(parents=True, exist_ok=True)
@@ -90,14 +110,14 @@ def install(*, download=False):
         if download and not LOCK.exists():
             WHEELS.mkdir(exist_ok=True)
             # Retain HTTP responses across memory-pressure stops, inside the private root.
-            run("download", [*pip, "--cache-dir", str(CACHE), "download",
-                             "--only-binary=:all:", "--progress-bar", "off",
-                             "--index-url", "https://pypi.org/simple", "--dest", str(WHEELS),
-                             "repowise==" + VERSION])
+            run("download", [*pip, "--cache-dir", str(CACHE), "download", "--no-index",
+                             "--only-binary=:all:", "--progress-bar", "off", "--no-deps",
+                             "--require-hashes", "--dest", str(WHEELS), "-r", str(REGISTER)])
             data = manifest(WHEELS)
+            require(data == expected, "wheel_mismatch")
             with LOCK.open("xb") as stream:
                 stream.write(data)
-        require(LOCK.stat().st_size < 131072 and LOCK.read_bytes() == manifest(WHEELS),
+        require(LOCK.stat().st_size < 131072 and LOCK.read_bytes() == expected == manifest(WHEELS),
                 "wheel_mismatch")
         # A memory stop may leave a dist-info directory without all package files.
         # Reapply every locked wheel only inside this dedicated, unfinished environment.

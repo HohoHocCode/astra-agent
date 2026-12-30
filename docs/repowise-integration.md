@@ -70,10 +70,11 @@ py -3.13 -I -B -S scripts/repo_intel.py fetch hooks
 
 The first command requests binary wheels from PyPI and pins
 [Repowise 0.66.0](https://pypi.org/project/repowise/0.66.0/). It checks the
-registered primary SHA-256, records the exact transitive wheel selection and
-hashes, installs offline from that set, and runs `pip check`. The transitive
-hashes are recorded at first acquisition. They are local reproducibility
-evidence, not independent provenance. Never relax a failed hash check. A
+registered primary SHA-256 and the [105 locked Windows x64 wheels](../scripts/repowise-win-py313.txt),
+installs offline from that set, and runs `pip check`. The public register
+contains exact PyPI file URLs and hashes for CPython 3.13. It was derived from
+the verified pilot acquisition. The local manifest contains the same names
+and hashes without URLs. Never relax a failed hash check. A
 missing compatible wheel is a reason to stop and keep the native route.
 
 `fetch` reads only a fixed, size-capped GitHub archive. It checks the
@@ -151,7 +152,9 @@ counter, private inputs and external provider are unnecessary in standard CI.
   activity again before starting another batch.
 * The child receives a private profile, no inherited API keys, file-only Git
   transport, no editor setup, no hooks, offline settings and a guard on
-  Python socket calls. Its working tree has no remote. These controls are
+  Python socket calls. The only socket bind/connect exception is CPython's
+  own transient Windows `asyncio` self-pair using its matching local port.
+  Its working tree has no remote. These controls are
   not an OS network sandbox. Use trusted packages. Never load arbitrary
   repositories, configs or binaries through this controller.
 * Keep `packages/`, `repowise-wheels.txt` and `sources/` together in a
