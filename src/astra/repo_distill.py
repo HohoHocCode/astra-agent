@@ -52,6 +52,13 @@ def normalized(data):
     return data.replace(b"\r\n", b"\n")
 
 
+def unframe(wire):
+    """v0.66.0 distill and expand each call click.echo(text) with one trailing LF."""
+    value = normalized(wire)
+    require(value.endswith(b"\n"), "distill_framing")
+    return value[:-1]
+
+
 def score(raw, code, markers, observed, output, recovered):
     """Compare complete channel contents after Windows console newline normalization."""
     raw, output = normalized(raw), normalized(output)
@@ -109,15 +116,18 @@ def probe(name, samples=None):
             (repo / "emit.cmd").write_bytes(b"@type sample.log\r\n@exit /b " +
                                             str(code).encode() + b"\r\n")
             args = ("emit.cmd",)
-        observed, output, peak = cli(("distill", "--", *args), repo, env, allow_one=True)
+        observed, wire, peak = cli(("distill", "--", *args), repo, env, allow_one=True)
+        output = unframe(wire)
         refs = REF.findall(output)
         recovered = None
         if len(refs) == 1:
-            _, recovered, recovery_peak = cli(("expand", refs[0].decode("ascii")), repo, env)
+            _, recovery_wire, recovery_peak = cli(("expand", refs[0].decode("ascii")), repo, env)
+            recovered = unframe(recovery_wire)
             peak = max(peak, recovery_peak)
         data = score(raw, code, markers, observed, output, recovered)
         if samples is not None:
             samples[name + ".before"] = normalized(raw).decode("utf-8")
             samples[name + ".after"] = normalized(output).decode("utf-8")
         return dict(case=name, source="git" if name.startswith("git-") else "synthetic",
-                    peak_mib=peak, **data)
+                    wire_bytes=len(normalized(wire)), cli_added_lf=1,
+                    expanded=recovered is not None, peak_mib=peak, **data)

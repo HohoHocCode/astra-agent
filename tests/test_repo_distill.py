@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from astra.protocol import AstraError
-from astra.repo_distill import PROBES, probe, score, transcript
+from astra.repo_distill import PROBES, probe, score, transcript, unframe
 
 
 class DistillTest(unittest.TestCase):
@@ -44,6 +44,14 @@ class DistillTest(unittest.TestCase):
         for recovered in (None, self.raw[:-1], b"", self.raw + b"\n"):
             self.assertFalse(self.check(self.short, 1, recovered)["eligible"])
 
+    def test_remove_only_the_cli_delimiter(self):
+        self.assertEqual(unframe(b"end\r\n\r\n\r\n"), b"end\n\n")
+        self.assertEqual(unframe(b"end\n"), b"end")
+        self.assertEqual(unframe(b"\n"), b"")
+        with self.assertRaisesRegex(AstraError, "distill_framing"):
+            unframe(b"end")
+        self.assertFalse(self.check(self.short, 1, unframe(self.raw))["eligible"])
+
     def test_reference_is_bound_to_one_exact_key(self):
         for text in (self.short * 2, self.short.replace(b"012345", b"../xyz")):
             self.assertFalse(self.check(text, 1, self.raw)["eligible"])
@@ -59,7 +67,7 @@ class DistillTest(unittest.TestCase):
                 "astra.repo_distill.ROOT", Path(temp).resolve()), patch(
                 "astra.repo_distill.isolated_env", return_value={}), patch(
                 "astra.repo_distill.cli", side_effect=[
-                    (1, self.short, 5), (0, self.raw, 7)]) as run:
+                    (1, self.short + b"\n", 5), (0, self.raw + b"\n", 7)]) as run:
             result = probe("pytest")
             self.assertEqual(run.call_args_list[0].args[0], ("distill", "--", "emit.cmd"))
             self.assertEqual(run.call_args_list[1].args[0], ("expand", "0123456789ab"))
