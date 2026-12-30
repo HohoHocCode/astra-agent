@@ -1,6 +1,7 @@
 """Provider process tests never launch a provider, access the network or use global configs."""
 from hashlib import sha256
 import io
+import socket
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -9,7 +10,7 @@ from unittest.mock import Mock, patch
 
 from astra.protocol import AstraError
 from astra.repo_install import manifest
-from astra.repo_process import _bounded, cli, exclusive, installed
+from astra.repo_process import _bounded, cli, exclusive, installed, internal_pair, offline_guard
 from astra.repo_samples import fixture
 from astra.repo_workspace import change_drill, open_workspace, _directory
 
@@ -130,3 +131,24 @@ class ChildTest(unittest.TestCase):
             with self.assertRaisesRegex(AstraError, "unknown_operation"):
                 cli(("ask", "question"), None, {})
         self.job.assign.assert_not_called()
+
+    def test_only_cpython_self_pair_can_connect_to_its_own_port(self):
+        listener, client = Mock(), Mock()
+        listener.getsockname.return_value = ("127.0.0.1", 54123)
+        frame = SimpleNamespace(f_code=getattr(socket.socketpair, "__code__", None),
+                                f_globals=vars(socket), f_locals={"lsock": listener,
+                                                              "csock": client})
+        self.assertTrue(internal_pair(frame, "socket.bind", (listener, ("127.0.0.1", 0))))
+        self.assertTrue(internal_pair(frame, "socket.connect", (client, ("127.0.0.1", 54123))))
+        self.assertFalse(internal_pair(frame, "socket.connect", (client, ("127.0.0.1", 54000))))
+        self.assertFalse(internal_pair(frame, "socket.bind", (listener, ("0.0.0.0", 0))))
+        self.assertFalse(internal_pair(frame, "socket.bind", (client, ("127.0.0.1", 0))))
+        frame.f_globals = {}
+        self.assertFalse(internal_pair(frame, "socket.connect", (client, ("127.0.0.1", 54123))))
+
+    def test_unrelated_loopback_and_dns_attempts_stay_blocked(self):
+        with patch("astra.repo_process.Path.write_text") as marker:
+            for key in ("socket.bind", "socket.connect", "socket.getaddrinfo", "socket.sendto"):
+                with self.assertRaises(PermissionError):
+                    offline_guard(key, (None, ("127.0.0.1", 123)))
+            self.assertEqual(marker.call_count, 4)

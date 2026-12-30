@@ -7,6 +7,7 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -33,18 +34,42 @@ raise SystemExit(subprocess.call(sys.argv[1:], stdin=subprocess.DEVNULL, shell=F
 
 # This audit hook covers Python socket operations in the CLI, not arbitrary native code.
 # Also isolate the profile, use no provider, and give the projection no remote.
-_CLI = """import sys, pathlib
-def local(event, arguments):
-    if event in ('socket.connect', 'socket.getaddrinfo', 'socket.bind', 'socket.sendto'):
-        pathlib.Path('../blocked-network').touch()
-        raise PermissionError('offline')
-sys.addaudithook(local)
+_CLI = """import sys
+sys.path.insert(0, sys.argv[1])
+from astra.repo_process import offline_guard
+sys.path.pop(0)
+sys.addaudithook(offline_guard)
 import importlib.metadata
-if importlib.metadata.version('repowise') != sys.argv[1]: raise SystemExit(124)
-sys.argv = ['repowise', *sys.argv[2:]]
+if importlib.metadata.version('repowise') != sys.argv[2]: raise SystemExit(124)
+sys.argv = ['repowise', *sys.argv[3:]]
 from repowise.cli.main import cli
 cli(prog_name='repowise')
 """
+
+
+def internal_pair(frame, event, arguments):
+    """On Windows asyncio wakes itself with CPython's private, transient socket pair."""
+    if (event not in ("socket.bind", "socket.connect") or
+            frame.f_code is not getattr(socket.socketpair, "__code__", None) or
+            frame.f_globals is not vars(socket)):
+        return False
+    endpoint, address = arguments
+    listener = frame.f_locals.get("lsock")
+    if not listener or address[0] not in ("127.0.0.1", "::1"):
+        return False
+    if event == "socket.bind":
+        return endpoint is listener and address[1] == 0
+    return endpoint is frame.f_locals.get("csock") and address == listener.getsockname()[:2]
+
+
+def offline_guard(event, arguments):
+    if event in ("socket.connect", "socket.getaddrinfo", "socket.bind", "socket.sendto"):
+        caller = sys._getframe(1)
+        if internal_pair(caller, event, arguments):
+            return
+        # No addresses, credentials, queries or paths in the marker.
+        Path("../blocked-network").write_text(event, encoding="ascii")
+        raise PermissionError("offline")
 
 
 def idle_sample():
@@ -193,7 +218,8 @@ def cli(args, cwd, env, seconds=45, *, allow_one=False):
                                   "why", "risk", "impacted-tests", "distill", "expand"},
             "unknown_operation")
     require(installed(), "not_installed")
-    argv = [str(PYTHON), "-I", "-B", "-X", "utf8", "-c", _CLI, VERSION, *args]
+    argv = [str(PYTHON), "-I", "-B", "-X", "utf8", "-c", _CLI,
+            str(Path(__file__).resolve().parents[1]), VERSION, *args]
     code, raw, errors, peak = _bounded(argv, cwd, env, seconds)
     require(not (cwd.parent / "blocked-network").exists(), "provider_network")
     require(code != 124, "provider_version")

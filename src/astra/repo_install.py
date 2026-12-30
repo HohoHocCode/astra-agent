@@ -99,8 +99,11 @@ def install(*, download=False):
                 stream.write(data)
         require(LOCK.stat().st_size < 131072 and LOCK.read_bytes() == manifest(WHEELS),
                 "wheel_mismatch")
+        # A memory stop may leave a dist-info directory without all package files.
+        # Reapply every locked wheel only inside this dedicated, unfinished environment.
+        recovery = [] if READY.exists() else ["--ignore-installed"]
         run("install", [*pip, "--no-cache-dir", "install", "--only-binary=:all:",
-                        "--no-index", "--no-compile",
+                        "--no-index", "--no-compile", *recovery,
                         "--require-hashes", "--no-deps", "-r", str(LOCK)], WHEELS)
         run("check", [*pip, "--no-cache-dir", "check"])
     digest = hashlib.sha256(LOCK.read_bytes()).hexdigest()
