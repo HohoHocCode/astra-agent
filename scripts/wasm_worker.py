@@ -158,8 +158,35 @@ class Guest:
             results.extend(self.call(row, code, batch))
         return results
 
+    def function_checks(self, row):
+        """Send only inputs to the new guest. Match canonical output outside its store."""
+        inputs, expected = row["inputs"], row["expected"]
+        if not (row["entry"] == "_probe" and 0 < len(inputs) == len(expected) <= 32
+                and all(type(x) is str for x in expected)):
+            raise ValueError("invalid function checks")
+        cut = row["visible"]
+        if not 0 < cut <= len(inputs):
+            raise ValueError("split")
+        passed, reason = [], "correct"
+        for lo, hi in ((0, cut), (cut, len(inputs))):
+            if lo == hi:
+                continue
+            try:
+                actual = self.call(row, row["candidate"], inputs[lo:hi])
+                passed.extend(type(a) is str and a == e
+                              for a, e in zip(actual, expected[lo:hi], strict=True))
+                if not all(passed) and reason == "correct":
+                    reason = "mismatch"
+            except (ValueError, TypeError, OverflowError, RecursionError,
+                    self.w.Trap, self.w.WasmtimeError) as exc:
+                passed.extend([False] * (hi - lo))
+                reason = type(exc).__name__
+        return dict(key=row["key"], outcomes=passed, reason=reason)
+
     def grade(self, row):
         out = dict(key=row["key"])
+        if row.get("operation") == "function_checks":
+            return self.function_checks(row)
         if "tests" in row:
             target = [row["expected"], 0, 0, 0, 0, 0]
             if self.call(row, row["reference"], [[]]) != [target]:

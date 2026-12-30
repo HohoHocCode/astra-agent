@@ -151,6 +151,7 @@ scripts/measure.py
 scripts/public_pilot.py
 scripts/restore_astra.py
 scripts/route_combo.py
+scripts/self_study.py
 scripts/wasm_worker.py
 src/astra/__init__.py
 src/astra/_calc_suite.py
@@ -313,6 +314,10 @@ src/astra/sandbox_workspace.py
 src/astra/scenario.py
 src/astra/search_frontier.py
 src/astra/self_analysis.py
+src/astra/self_grade.py
+src/astra/self_guest.py
+src/astra/self_study.py
+src/astra/self_tasks.py
 src/astra/sessions.py
 src/astra/storage_cases.py
 src/astra/storage_policy.py
@@ -390,6 +395,7 @@ tests/test_runtime.py
 tests/test_sandbox_runner.py
 tests/test_sandbox_workspace.py
 tests/test_self_analysis.py
+tests/test_self_study.py
 tests/test_session.py
 tests/test_storage_workload.py
 tests/test_supervisor.py

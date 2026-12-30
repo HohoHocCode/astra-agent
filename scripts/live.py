@@ -65,6 +65,9 @@ def run_batch(backend, args, record):
             record(name, result)
             if args.action == "repair" and not result["ok"]:
                 break
+    elif args.action == "improve":
+        from astra.self_study import generate
+        generate(backend, args.items, args.retry, record)
     elif args.action == "public":
         from astra.public_pilot import prediction
 
@@ -129,6 +132,9 @@ def parser():
             group.add_argument("--linked", action="store_true", help="Budget two import lookups within six reads")
         else:
             cmd.add_argument("--mode", choices=EDIT_MODES, default="baseline")
+    improve = modes.add_parser("improve", help="Propose one function in isolation, never apply changes")
+    improve.add_argument("--retry", nargs="+", default=[], help="Released initial ledger basenames")
+    improve.add_argument("--case", action="append", help="Registered function ID in study order")
     public = modes.add_parser("public", help="Generate only, grade with public_pilot.py")
     from astra.public_pilot import IDS
     public.add_argument("dataset", choices=(*IDS, "exercises", "projects"))
@@ -180,6 +186,9 @@ def execute(args):
             require(len(args.case) == len(set(args.case)), "duplicate_review")
         args.checks = ({case: check_preview(case) for case in (args.case or REVIEW_CASES)}
                        if args.tests or args.paired else {})
+    if args.action == "improve":
+        from astra.self_study import prompts
+        args.items = prompts(args.retry, args.case)
     if args.action == "public":
         from astra import polyglot, public_pilot
         require(not args.review or args.dataset in public_pilot.EXTENDED, "review_scope")
