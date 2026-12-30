@@ -107,4 +107,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Windows redirected stdout can default to a legacy code page. Keep the
+    # wire bytes identical to the UTF-8 prompt size checked by the controller.
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     raise SystemExit(main())

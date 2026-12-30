@@ -290,6 +290,13 @@ class RepoContracts(unittest.TestCase):
         for path, target in result["imports"]:
             self.assertIn(target, self.router.graph.forward[path])
 
+    def test_vietnamese_prompt_round_trip(self):
+        text = "Hàm nào gọi validate_pear?"
+        report = packet(self.project, Router(self.index, text), "graph")
+        wire = (render(report, "prompt") + "\n").encode("utf-8")
+        self.assertEqual(json.loads(wire)["question"], text)
+        self.assertLessEqual(len(wire), 12 * 1024)
+
     def test_no_work_on_native_route(self):
         for method in ("graph", "bm25"):
             self.assertEqual(list(self.router.rank(QUERY, method)),
