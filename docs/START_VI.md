@@ -1,5 +1,10 @@
 # Chạy Astra trên Windows
 
+Gói 1.24 có [hướng dẫn đọc mã và chuyển bằng chứng](repowise-guide-vi.md)
+và [kết quả đo](repowise-benchmarks.md). Dùng thử ngay trên bộ mẫu bằng
+`py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Hàm nào gọi validate_pear?" --format markdown`.
+Lệnh này không cần Repowise, model hay API key.
+
 Gói 1.22 có [hướng dẫn dùng Qwen cục bộ](local-guide-vi.md) và
 [báo cáo trên laptop 6 GB VRAM](live-results-vi.md).
 Gói 1.23 có [bài thử sửa sáu hàm của Astra](function-repair.md).

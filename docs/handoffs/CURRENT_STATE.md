@@ -1,6 +1,20 @@
-# Trạng thái Astra · 30/12/2026
+# Trạng thái Astra · 31/12/2026
 
-**Mốc hiện tại** — Gói 1.22B và phần thử nghiệm 1.23, nhánh `main`.
+## Gói 1.24 · Bàn giao bằng chứng mã nguồn
+
+Nhánh `feature/repowise-integration` xuất phát từ `6e754dd`. Astra tạo
+được bản bàn giao bằng Graph hoặc BM25 ngay cả khi không cài công cụ
+ngoài. Repowise là tùy chọn trên bản sao riêng. Mặc định của `run.py`,
+các bộ thử nghiệm cũ và cấu hình Boost được giữ nguyên.
+
+Đọc [hướng dẫn tiếng Việt](../repowise-guide-vi.md),
+[thiết kế đăng ký trước](../repowise-design.md),
+[số đo](../repowise-benchmarks.md) và [hồ sơ xác minh](../verification.md).
+Tách dữ liệu đo CPU, kết quả do Graph cung cấp khi dự phòng và hiệu quả
+model thật. Chưa có phép so sánh bằng GPU cho gói này.
+
+## Mốc trước · Gói 1.22B và phần thử nghiệm 1.23 trên `main`
+
 [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
 
 - `7c71505` bổ sung phép so sánh hai cách sửa lời giải sai trên

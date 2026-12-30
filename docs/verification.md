@@ -1,4 +1,20 @@
-# Verification record — 2026-12-30
+# Verification record — 2026-12-31
+
+## Phase 1.24 · Repository evidence
+
+The [registered comparison](repowise-design.md) starts at `6e754dd`.
+At `1e2d145`, `scripts/measure.py retrieval` verified 216 comparisons,
+selected Graph, met the targets and left no child processes. Peak job
+commit was 19.61 MiB against 200 MiB. The read-only `project investigate`
+probe for R05 used four calls, at most 5,798 request bytes and no writes.
+These are the existing retrieval controls. See the
+[separate pilot](repowise-benchmarks.md) for the new questions.
+
+At `f138dd8` the focused, dependency-free suite passed 82 tests. A separate
+PowerShell pipe check recovered the original Vietnamese question from
+JSON, Markdown and the bounded prompt while the provider was unavailable.
+The prompt took 3,008 UTF-8 bytes including LF. The fallback was labeled
+`not_installed`. The structured controls use no external inference.
 
 ## Phase 1.22B and 1.23 · Local grading and function proposals
 

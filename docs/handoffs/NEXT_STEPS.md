@@ -2,7 +2,19 @@
 
 Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
-## Tiếp tục 1.22B và 1.23
+## Ưu tiên 1.24
+
+1. Bắt đầu bằng [ví dụ chỉ đọc](../repowise-guide-vi.md) và kiểm tra
+   [trạng thái xác minh](../verification.md). Giữ các phiên bản nguồn,
+   câu hỏi, tập Dev và Check theo [đăng ký](../repowise-design.md).
+2. Dùng [các bước tùy chọn](../repowise-integration.md) khi máy đủ RAM
+   và CPU. Không chạy song song với tác vụ nặng khác. Nếu phiên ngoài
+   dừng, không tính lần dở dang vào điểm và không tăng hạn mức.
+3. Chờ chủ máy báo có thể dùng GPU trước khi so sánh Qwen trên sáu
+   câu ghép cặp. Đo cả chi phí lập chỉ mục, tìm lại, token và xác minh.
+   Không tự gửi bản bàn giao, thay đổi dự án ngoài hay mở pull request.
+
+## 1.22B và 1.23 đang tạm dừng
 
 1. Xem [kết quả đã đo](../live-results-vi.md) và [hồ sơ xác minh](../verification.md).
    Kiểm tra đúng phiên bản, hạn mức, nguồn điện và tài nguyên trước mỗi đợt.
