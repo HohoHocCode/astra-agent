@@ -13,6 +13,13 @@ các bộ thử nghiệm cũ và cấu hình Boost được giữ nguyên.
 Tách dữ liệu đo CPU, kết quả do Graph cung cấp khi dự phòng và hiệu quả
 model thật. Chưa có phép so sánh bằng GPU cho gói này.
 
+Đã đo 24 câu giả lập và 20 câu của hai dự án công khai. Một câu cần file
+ngoài phạm vi. Ở 11 câu Check chấm được trên hai dự án, số bản đủ mọi
+dòng cần thiết lần lượt là Graph 1, BM25 3, Repowise 1, kết hợp 1 và
+định tuyến 1. BM25 đưa đủ file vào cả 11 bản. Sáu câu phải quay về Graph
+ở mỗi phương án dùng Repowise. Không tự động bật Repowise hoặc Distill.
+Đây là kết quả thu thập bằng chứng bằng CPU, chưa đo hiệu quả sửa mã.
+
 ## Mốc trước · Gói 1.22B và phần thử nghiệm 1.23 trên `main`
 
 [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).

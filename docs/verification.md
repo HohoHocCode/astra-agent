@@ -16,6 +16,65 @@ JSON, Markdown and the bounded prompt while the provider was unavailable.
 The prompt took 3,008 UTF-8 bytes including LF. The fallback was labeled
 `not_installed`. The structured controls use no external inference.
 
+### Local CPU acceptance
+
+At `6a4753e` the 91 focused tests passed. The measured suite passed
+**1,050/1,050** in 339.301 s. Peak job commit was 148.24 MiB against
+200 MiB. The parent working set peaked at 72.41 MiB and the job retained
+zero children. The direct runner passed the same 1,050 tests in 314.707 s.
+Both runs treated `ResourceWarning` as an error.
+
+```powershell
+py -3.13 -I -B -S -W error::ResourceWarning scripts/measure.py test
+py -3.13 -I -B -S -W error::ResourceWarning run.py test
+```
+
+An earlier measured run at `8050a4d` passed 1,040/1,041 tests. Its smoke
+assertion reported 395/430 but did not retain the failed IDs. The cause
+remains unknown. The assertion now includes the failed IDs and errors,
+with the same acceptance criterion. A separate measured smoke run at
+`87eddce` passed 430/430 including all 20 retrieval cases S56–S75. Peak
+job commit was 130.68 MiB with no remaining children. Both later full
+test runs above included the same smoke assertion.
+
+Local checks from the Windows workflow also covered the protocol, agent,
+cross-process resume, guarded worker, checkout, rollback and recovery
+(`8050a4d`), planning, experience, storage, analysis and the sandbox
+(`699104a`), generalization, recovery transfer and routing Dev (`6a4753e`).
+These were staged sequentially. The GitHub workflow is a separate check
+on the published revision.
+
+### Optional provider checks outside CI
+
+The real Repowise 0.66.0 CLI ran on private projections. Verified operations
+were `status`, `search`, `context`, `symbol`, `why`, `risk` and
+`impacted-tests`. Early probes exposed schema mismatches and a blocked
+Windows event-loop self-pair. The adapter now checks the supported fields
+and the offline guard recognizes CPython's private socket pair. Test
+suggestions and history describe only the projection. No upstream tests
+were executed. The private change drill rejected stale evidence, verified a
+fresh revision and cleaned up. No external agent received a brief.
+
+The user-facing Vietnamese question `Hàm nào gọi validate_pear?` produced
+a 2,897-byte bounded prompt with `routed`, `used=fusion` and no fallback.
+The verified packet included the call inside `accept_pear` and the
+definition of `validate_pear`. A direct lookup skipped the CLI. The native
+Markdown output also identified the caller. No model was loaded.
+
+When shared resource checks failed, acquisition or setup stopped. One
+synthetic Check attempt stopped before it produced an attributable score.
+The recorded result comes from the complete rerun. The later change at
+`699104a` preserves a fixed operational stop reason without changing
+ranking, scoring or the definition of a completed batch.
+
+A fresh offline setup copied just the wheel directory, lock and verified
+source archives into a separate clean source tree. It built a new virtual
+environment, checked 105 wheel hashes and passed `pip check` in 48.48 s.
+The highest setup job peak was 103.25 MiB. Native BM25 then produced
+bounded packets for both public sources without rebuilding either index.
+The temporary installation was removed. The wheel manifest SHA-256 was
+`432e178eaed072fca02fed9171e02fa860c79362afd531761f2d5eec53d157b7`.
+
 ## Phase 1.22B and 1.23 · Local grading and function proposals
 
 At `b641438`, both Windows commands in the next section passed **959 tests**

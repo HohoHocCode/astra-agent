@@ -14,7 +14,10 @@ loopback service and needs no commercial model quota.
 prepares a question, source citations, import links and test suggestions for
 manual review. Try `py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Who calls validate_pear?" --format markdown`.
 Repowise is optional. The [paired study](docs/repowise-benchmarks.md) scores
-the exact code excerpts that reach the reviewer.
+the exact code excerpts that reach the reviewer. On 11 scorable Check
+questions from two public Python projects, BM25 found all required files
+in 11 cases but included every required line in three. Graph and fusion
+each did so once. Graph remains the default.
 [Hướng dẫn đọc mã](docs/repowise-guide-vi.md)
 
 Try the CPU path on Windows with Python 3.13 and Git. No package installation

@@ -7,12 +7,21 @@ Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 1. Bắt đầu bằng [ví dụ chỉ đọc](../repowise-guide-vi.md) và kiểm tra
    [trạng thái xác minh](../verification.md). Giữ các phiên bản nguồn,
    câu hỏi, tập Dev và Check theo [đăng ký](../repowise-design.md).
-2. Dùng [các bước tùy chọn](../repowise-integration.md) khi máy đủ RAM
+2. [Kết quả CPU](../repowise-benchmarks.md) cho thấy BM25 đã lấy đủ file
+   nhưng còn thiếu dòng cần thiết. Đề xuất thử cách chọn đoạn trích trên
+   câu Dev mới, giữ nguyên thứ hạng và giới hạn 12 KiB cho cả đầu vào.
+   Đăng ký tập xác nhận mới trước khi kết luận. Giữ Graph mặc định.
+3. Dùng [các bước tùy chọn](../repowise-integration.md) khi máy đủ RAM
    và CPU. Không chạy song song với tác vụ nặng khác. Nếu phiên ngoài
    dừng, không tính lần dở dang vào điểm và không tăng hạn mức.
-3. Chờ chủ máy báo có thể dùng GPU trước khi so sánh Qwen trên sáu
-   câu ghép cặp. Đo cả chi phí lập chỉ mục, tìm lại, token và xác minh.
-   Không tự gửi bản bàn giao, thay đổi dự án ngoài hay mở pull request.
+4. Chờ chủ máy báo có thể dùng GPU trước khi so sánh Qwen trên sáu
+   câu ghép cặp. Chuẩn bị trước đầu vào L0 Graph, L1 Repowise, L2 kết hợp
+   và L3 ứng viên CPU (BM25 cho tìm file OSS). Chỉ dùng Distill với đầu ra
+   đã kiểm tra khả năng khôi phục và rút gọn. Dừng tiến trình phân tích
+   trước khi tải model. Giữ nguyên Boost, giới hạn và bộ chấm độc lập.
+   Đo cả chi phí lập chỉ mục, tìm lại, token và xác minh. Chỉ mở rộng
+   khi kết quả có thể làm thay đổi lựa chọn. Không tự gửi bản bàn giao,
+   thay đổi dự án ngoài hay mở pull request.
 
 ## 1.22B và 1.23 đang tạm dừng
 

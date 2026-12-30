@@ -77,12 +77,31 @@ the verified pilot acquisition. The local manifest contains the same names
 and hashes without URLs. Never relax a failed hash check. A
 missing compatible wheel is a reason to stop and keep the native route.
 
+The [upstream project](https://github.com/repowise-dev/repowise) is
+separate. Its 0.66.0 wheel declares `AGPL-3.0-or-later`. The Astra source
+kit includes its own controller and the list of package URLs and hashes.
+It contains no third-party wheels, virtual environment or upstream project
+archives.
+
 `fetch` reads only a fixed, size-capped GitHub archive. It checks the
 registered path-to-blob inventory, including the MIT license, limits source
 files to the selected Python tree and normalizes CRLF. No extraction into a
 working checkout, package import or execution of public tests is needed.
 Each registered source has a ceiling of 128 Python files, 64 KiB per file
 and 2 MiB overall. A path unsupported by Astra remains visible in `excluded`.
+
+After fetching or restoring the two public archives, these examples work
+without the external CLI or an index.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_intel.py brief blinker "Where is make_ref defined?" --arm bm25 --format prompt
+py -3.13 -I -B -S scripts/repo_intel.py brief hooks "Where is BuildBackendHookCaller defined?" --format prompt
+```
+
+Check the actual spans. The first packet contains the definition at
+`src/blinker/_utilities.py:60` even though BM25 ranks `base.py` first.
+The second contains the class at `src/pyproject_hooks/_impl.py:126`.
+These are illustrative lookups outside the paired score.
 
 ## Build, inspect and compare
 
@@ -131,6 +150,21 @@ the Distill pilot. This explicitly keeps a local copy of the text under
 you do not need the samples. The saved text does not include grading labels.
 Check `prompt_fits` separately. A serialized packet over the input cap is
 not deliverable, even if its evidence fits the selected context profile.
+
+To compare the three evidence budgets on the **same rankings**, use a
+saved `micro` comparison. In the example replace the two placeholders with
+the ID and SHA-256 printed under `text` by the first command.
+
+```powershell
+py -3.13 -I -B -S scripts/benchmark_repowise.py fixture --split dev --detail --save-text
+py -3.13 -I -B -S scripts/replay_repo_budgets.py fixture SAMPLE_ID --split dev --sha256 SAMPLE_SHA256
+```
+
+The example uses only CPU controls. Add `--external` to the first command
+after setup and indexing for all five arms. Replay makes no provider calls.
+It requires a matching split, snapshot and digest, a recorded reason for
+each ranked path and exact reconstruction of every original micro packet.
+Read `complete_within_limit` and `oversized` alongside `credited`.
 
 For CPU-only token accounting, place the exact registered `vocab.json`,
 `merges.txt` and `tokenizer.json` under `private/repowise/tokenizer/`.

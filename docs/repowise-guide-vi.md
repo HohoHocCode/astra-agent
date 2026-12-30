@@ -43,8 +43,19 @@ với câu hỏi thuần tiếng Việt.
 Khi có tài nguyên, xem [quy trình cài và phục hồi](repowise-integration.md).
 Chỉ `setup_repowise.py --download` và `repo_intel.py fetch` cần Internet.
 Tách gói cài và hai bản nguồn công khai khỏi bộ phục hồi Astra. Kiểm tra
-mã băm trước khi cài lại. Khi đã có dữ liệu cục bộ, có thể tạo chỉ mục
-và truy vấn riêng cho từng bộ nguồn.
+mã băm trước khi cài lại. Khi đã có hai bản nguồn, có thể dùng ngay
+Graph và BM25 mà không cần cài Repowise hay tạo chỉ mục ngoài.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_intel.py brief blinker "Where is make_ref defined?" --arm bm25 --format prompt
+py -3.13 -I -B -S scripts/repo_intel.py brief hooks "Where is BuildBackendHookCaller defined?" --format prompt
+```
+
+Ví dụ đầu trả về `base.py` ở vị trí đầu tiên. Tuy nhiên, định nghĩa cần
+tìm nằm ở [dòng 60 trong _utilities.py](https://github.com/pallets-eco/blinker/blob/669f3a027828d19786e708b511277fabcd6b9532/src/blinker/_utilities.py#L60).
+Ví dụ sau có định nghĩa lớp ở [dòng 126 trong _impl.py](https://github.com/pypa/pyproject-hooks/blob/4b7c6d113fb89b755d762a88712c8a6873cddd47/src/pyproject_hooks/_impl.py#L126).
+Cả hai vị trí đều có trong đoạn trích. Khi muốn xem thêm quan hệ từ
+Repowise, tạo chỉ mục riêng cho dự án cần đọc.
 
 ```powershell
 py -3.13 -I -B -S scripts/repo_intel.py inventory blinker
@@ -69,6 +80,12 @@ mở WSL, bật GPU hoặc cấp API key.
 
 ## Diễn giải kết quả
 
+Với hai dự án công khai đã thử, BM25 tìm đủ file ở 11/11 câu Check
+chấm được nhưng chỉ 3 bản có đủ dòng cần đọc. Graph và cách kết hợp
+mỗi cách có 1 bản đủ. Hãy đối chiếu trực tiếp dòng gọi hàm và định nghĩa
+trước khi giao cho người khác. Nếu một đoạn còn thiếu, hãy thu hẹp câu
+hỏi hoặc đọc đúng vị trí đó trong phiên bản nguồn đã ghi.
+
 Đọc [báo cáo song ngữ](repowise-benchmarks.md) cùng
 [giao thức đo](repowise-design.md). Có ba câu hỏi cần tách riêng.
 
@@ -80,6 +97,10 @@ mở WSL, bật GPU hoặc cấp API key.
 - **Có tiết kiệm quota hay chưa?** Số byte và ước tính token chỉ cho
   thấy lượng dữ liệu. Cần đo token thật, lượt tìm lại và chất lượng
   trong cùng điều kiện. Không quy đổi số byte thành phần trăm quota.
+
+Xem [cách đo lại với cùng thứ hạng file](repowise-integration.md#optional-text-measurement)
+nếu cần so sánh ba mức 8, 16 và 32 KiB. Chỉ lưu văn bản khi cần kiểm tra
+tại máy. Không đưa các bản lưu này lên GitHub.
 
 Muốn quay lại luồng mặc định, bỏ `--external` khi đo hoặc chọn
 `--arm graph` khi tạo bản bàn giao. Các lệnh cũ trong `run.py` vẫn độc lập.
