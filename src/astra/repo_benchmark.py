@@ -5,7 +5,7 @@ from collections import Counter
 import json
 from time import perf_counter
 
-from .protocol import require
+from .protocol import AstraError, require
 from .repo_evidence import packet, verify
 from .repo_tasks import tasks
 from .retrieval_router import ARMS, Router
@@ -110,9 +110,10 @@ def evaluate(project, split, *, provider=None, profile="micro", detail=False, sa
         observation = provider.observe(task.query) if provider is not None else None
         if observation:
             observation.validate(index, task.query)
-            require(observation.reason not in ("memory_pressure", "provider_network",
+            if observation.reason in ("memory_pressure", "provider_network",
                     "projection_changed", "provider_cleanup", "provider_timeout", "cpu_busy",
-                    "memory_busy", "storage_low", "provider_version"), "batch_interrupted")
+                    "memory_busy", "storage_low", "provider_version"):
+                raise AstraError("batch_interrupted_" + observation.reason)
         texts = {} if samples is not None else None
         measurements = [measure(index, task.query, a, profile, observation,
                                 project=project, text_sink=texts) for a in arms]

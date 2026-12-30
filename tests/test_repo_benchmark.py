@@ -59,7 +59,7 @@ class PilotTests(unittest.TestCase):
         fake = Fake(self.project)
         original = fake.observe
         fake.observe = lambda q: replace(original(q), reason="memory_pressure")
-        with self.assertRaisesRegex(AstraError, "batch_interrupted"):
+        with self.assertRaisesRegex(AstraError, "batch_interrupted_memory_pressure"):
             evaluate(self.project, "dev", provider=fake)
         self.assertEqual(len(fake.prompts), 1)
 
