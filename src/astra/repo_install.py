@@ -16,6 +16,7 @@ from .repo_sources import ROOT
 from .repo_workspace import size_bytes
 
 WHEELS = ROOT / "packages"
+CACHE = ROOT / "pip-cache"
 VENV = PYTHON.parents[1]
 LOCK = ROOT / "repowise-wheels.txt"
 PRIMARY = "344093d1fba1b36713f651bbf5faddc34e42f0ca2f2ee8cc67bf9c70f793ed50"
@@ -42,7 +43,7 @@ def manifest(folder):
 def check_base():
     require(sys.platform == "win32" and sys.version_info[:2] == (3, 13),
             "python_313_windows_required")
-    require(all(p.resolve() == p for p in (ROOT, WHEELS, VENV, LOCK, PYTHON)),
+    require(all(p.resolve() == p for p in (ROOT, WHEELS, VENV, LOCK, PYTHON, CACHE)),
             "invalid_cache")
     require((Path(sys.executable).resolve() != PYTHON), "use_base_python")
     require(not ROOT.exists() or size_bytes(ROOT) < 1900 * 1024**2, "storage_budget")
@@ -70,7 +71,7 @@ def install(*, download=False):
         env["PIP_CONFIG_FILE"] = os.devnull
 
         def run(step, argv, cwd=home):
-            code, _, errors, peak = _bounded(argv, cwd, env, 420)
+            code, _, errors, peak = _bounded(argv, cwd, env, 1500 if step == "download" else 420)
             peaks[step] = peak
             if code != 0:
                 # Omit command lines, paths and URLs from diagnostics.
@@ -86,10 +87,12 @@ def install(*, download=False):
             run("venv", [sys.executable, "-I", "-B", "-m", "venv", str(VENV)])
         require(PYTHON.is_file() and PYTHON.resolve() == PYTHON, "invalid_cache")
         pip = [str(PYTHON), "-I", "-B", "-m", "pip", "--isolated", "--no-input",
-               "--disable-pip-version-check", "--no-cache-dir", "--retries", "2"]
+               "--disable-pip-version-check", "--retries", "2"]
         if download and not LOCK.exists():
             WHEELS.mkdir(exist_ok=True)
-            run("download", [*pip, "download", "--only-binary=:all:", "--progress-bar", "off",
+            # Retain HTTP responses across memory-pressure stops, inside the private root.
+            run("download", [*pip, "--cache-dir", str(CACHE), "download",
+                             "--only-binary=:all:", "--progress-bar", "off",
                              "--index-url", "https://pypi.org/simple", "--dest", str(WHEELS),
                              "repowise==" + VERSION])
             data = manifest(WHEELS)
@@ -97,9 +100,10 @@ def install(*, download=False):
                 stream.write(data)
         require(LOCK.stat().st_size < 131072 and LOCK.read_bytes() == manifest(WHEELS),
                 "wheel_mismatch")
-        run("install", [*pip, "install", "--only-binary=:all:", "--no-index", "--no-compile",
+        run("install", [*pip, "--no-cache-dir", "install", "--only-binary=:all:",
+                        "--no-index", "--no-compile",
                         "--require-hashes", "--no-deps", "-r", str(LOCK)], WHEELS)
-        run("check", [*pip, "check"])
+        run("check", [*pip, "--no-cache-dir", "check"])
     return dict(version=VERSION, wheel_count=len(LOCK.read_bytes().splitlines()),
                 manifest_sha256=hashlib.sha256(LOCK.read_bytes()).hexdigest(),
                 peaks_mib=peaks, dependency_check=True, bytes=size_bytes(ROOT),
