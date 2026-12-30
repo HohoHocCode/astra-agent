@@ -193,9 +193,18 @@ class RepoContracts(unittest.TestCase):
     def test_partial_payloads(self):
         for key in ("degraded", "history_degraded", "stale_warning", "index_behind",
                     "omitted", "dropped_targets", "working_tree_dirty", "ignored_arguments",
-                    "truncated", "ambiguous", "error", "live_head"):
+                    "truncated", "ambiguous", "error", "live_head", "dropped_symbols",
+                    "dropped_blocks", "not_searched", "lines_omitted", "continuation"):
             with self.subTest(key=key), self.assertRaises(AstraError):
                 decode(encode({"_meta": {key: "value"}}), HEAD)
+        with self.assertRaisesRegex(AstraError, "provider_partial"):
+            decode(encode({"complete": False, "results": [{"path": RULE}]}), HEAD)
+
+    def test_fuzzy_neighbor_is_not_an_exact_symbol(self):
+        self.stub.answers["search"]["exact_match"] = False
+        result = self.router.select("fusion")
+        self.assertEqual(result.used, "graph")
+        self.assertEqual(result.reason, "no_exact_symbol")
 
     def test_no_unregistered_path(self):
         for path in ("../x.py", "unknown.py", "/home/a.py", "src/orchard/RULES.py", None):

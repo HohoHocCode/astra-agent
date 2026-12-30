@@ -36,9 +36,10 @@ def _check(data, revision):
                 "provider_stale")
         require(not section.get("ambiguous") and not section.get("ignored_arguments"),
                 "provider_ambiguous")
-        require(not any(section.get(k) for k in ("omitted", "truncated", "dropped_targets", "continuation",
-                                                 "continuation_token", "omission_marker")),
-                "provider_partial")
+        require(section.get("complete", True) is True and not any(section.get(k) for k in
+                ("omitted", "truncated", "dropped_targets", "dropped_symbols", "dropped_blocks",
+                 "continuation", "continuation_token", "omission_marker", "not_searched",
+                 "lines_omitted")), "provider_partial")
         for k in ("indexed_commit", "live_head"):
             if section.get(k):
                 require(section[k] == revision, "provider_stale")
@@ -86,6 +87,9 @@ def related(index, target, data):
     require(not any(card.get(k) for k in ("error", "resolved_to", "did_you_mean",
                                           "ambiguous", "omission_marker", "truncated")),
             "provider_target")
+    require(not any(card.get(k) for k in ("dropped_symbols", "dropped_blocks",
+                                         "callers_truncated", "callees_truncated")),
+            "provider_partial")
     freshness = _dict(card.get("freshness", {}))
     require(not freshness.get("is_stale") and freshness.get("working_tree") != "modified",
             "provider_stale")
@@ -214,6 +218,8 @@ class Adapter:
             mode, term = search_terms(query)
             self._ensure()
             data = self._read("search", term, "--mode", mode, "--limit", "10", *FULL)
+            if mode == "symbol":
+                require(data.get("exact_match", True) is True, "no_exact_symbol")
             hits = candidates(self.index, data)
             if hits and relational(query):
                 edges = self.context(hits[0])
