@@ -421,9 +421,20 @@ Both losses were in phone-number. Both redrafts completed list-ops and
 simple-linked-list. List-ops had previously returned the same code after
 stripping outer whitespace on all four attempts to fix the first answer.
 
-The two redrafts saved 15.1% and 14.8% of total tokens versus their
-respective with-code retries. These costs exclude the common initial
-generation (4,335 prompt, 1,422 output tokens and 77.09 s). This is
-evidence for a separate confirmation, with only **two** recovered
-modules across both splits. Even an undisclosed test may occur in
-training data. The experiment cannot establish why an answer was copied.
+The redrafts used 15.1% and 14.8% fewer tokens on the **retry alone**.
+The same first pass cost 4,335 prompt tokens, 1,422 output tokens and
+77.09 guarded seconds. The table below counts that first pass once per
+policy, including all failed attempts. Time excludes startup and grading.
+
+| Split | Prior code, total tokens | Redraft, total tokens | Token saving | Guarded s, prior → redraft | Redraft tokens per solved module |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A | 15,810 | 14,288 | 9.6% | 175.27 → 158.18 | 7,144 |
+| B | 16,110 | 14,579 | 9.5% | 172.37 → 163.00 | 7,289.5 |
+
+The prior-code policies solved zero modules, so their cost per success
+is undefined. Comparing each retry to its first answer after stripping
+outer whitespace, the prior-code policies repeated 1/5 answers in A and
+2/5 in B. Neither redraft repeated an answer. Both splits recovered the
+same **two** modules. Even undisclosed tests may occur in training data.
+These observations justify a separate confirmation. They cannot establish
+why an answer was copied.

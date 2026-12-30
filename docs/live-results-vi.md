@@ -148,6 +148,13 @@ bị mất ở lần B cùng thuộc `phone-number`. Vì vậy cần xác nhận
 10 module khác. Ở bước kiểm tra bộ chấm, lời giải tham chiếu đã qua
 197/197 test và chưa mã khởi đầu nào qua đủ test của module tương ứng.
 
+Nếu chỉ tính lượt sửa, viết lại từ đầu tiết kiệm 15,1% token ở cách chia
+A và 14,8% ở B. Tính cả lượt sinh mã đầu tiên, mức tiết kiệm còn **9,6%
+và 9,5%**. Cộng chi phí cả năm bài rồi chia cho hai bài giải được, mỗi
+bài hoàn thành tốn khoảng 7.144 hoặc 7.290 token. Khi giữ lời giải sai,
+model lặp nguyên đáp án cũ ở 1/5 bài trong A và 2/5 trong B sau khi bỏ
+khoảng trắng hai đầu. Khi viết lại, không có lần lặp nào trong hai nhóm.
+
 Ở ba nhóm BFCL tiếp theo, Qwen chọn đúng hàm và tham số ở 9/10 bài
 `multiple`, 7/10 bài `parallel` và 10/10 bài `parallel_multiple`. Trong
 nhóm `parallel` có hai lần trả về sai số lượng lời gọi. Bài đầu tiên
