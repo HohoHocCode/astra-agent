@@ -291,12 +291,19 @@ src/astra/recovery_worker.py
 src/astra/regression_detection.py
 src/astra/relevance.py
 src/astra/replanner.py
+src/astra/repo_evidence.py
+src/astra/repo_provider.py
+src/astra/repo_samples.py
+src/astra/repo_sources.py
+src/astra/repo_tasks.py
 src/astra/repository_index.py
+src/astra/repowise_adapter.py
 src/astra/responses.py
 src/astra/retrieval_cases.py
 src/astra/retrieval_eval.py
 src/astra/retrieval_fixture.py
 src/astra/retrieval_labels.py
+src/astra/retrieval_router.py
 src/astra/route_binding.py
 src/astra/route_cases.py
 src/astra/route_combo.py
@@ -387,6 +394,7 @@ tests/test_recovery_transfer_fixture.py
 tests/test_recovery_transfer_reliability.py
 tests/test_recovery_transfer_runner.py
 tests/test_regression_detection.py
+tests/test_repo_intel.py
 tests/test_repository_index.py
 tests/test_responses.py
 tests/test_retrieval.py
