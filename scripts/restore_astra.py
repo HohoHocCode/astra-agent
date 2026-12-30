@@ -157,6 +157,7 @@ scripts/live_audit.py
 scripts/live_summary.py
 scripts/measure.py
 scripts/public_pilot.py
+scripts/replay_repo_budgets.py
 scripts/repo_intel.py
 scripts/repowise-win-py313.txt
 scripts/restore_astra.py
@@ -305,6 +306,7 @@ src/astra/repo_distill.py
 src/astra/repo_evidence.py
 src/astra/repo_install.py
 src/astra/repo_process.py
+src/astra/repo_profiles.py
 src/astra/repo_provider.py
 src/astra/repo_samples.py
 src/astra/repo_sources.py
