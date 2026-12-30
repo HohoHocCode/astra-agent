@@ -88,7 +88,7 @@ def _git_sample(name, repo, env):
     return args, result.stdout, 0, markers
 
 
-def probe(name):
+def probe(name, samples=None):
     require(name in PROBES, "unknown_transcript")
     require(ROOT.resolve() == ROOT and ROOT.is_dir(), "invalid_cache")
     with tempfile.TemporaryDirectory(prefix="distill-", dir=ROOT) as tmp:
@@ -116,5 +116,8 @@ def probe(name):
             _, recovered, recovery_peak = cli(("expand", refs[0].decode("ascii")), repo, env)
             peak = max(peak, recovery_peak)
         data = score(raw, code, markers, observed, output, recovered)
+        if samples is not None:
+            samples[name + ".before"] = normalized(raw).decode("utf-8")
+            samples[name + ".after"] = normalized(output).decode("utf-8")
         return dict(case=name, source="git" if name.startswith("git-") else "synthetic",
                     peak_mib=peak, **data)

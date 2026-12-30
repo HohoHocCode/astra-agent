@@ -149,6 +149,7 @@ pyproject.toml
 run.py
 scripts/benchmark_repowise.py
 scripts/boost_worker.py
+scripts/count_repo_tokens.py
 scripts/distill_pilot.py
 scripts/live.py
 scripts/live_audit.py
@@ -306,6 +307,7 @@ src/astra/repo_provider.py
 src/astra/repo_samples.py
 src/astra/repo_sources.py
 src/astra/repo_tasks.py
+src/astra/repo_text.py
 src/astra/repo_workspace.py
 src/astra/repository_index.py
 src/astra/repowise_adapter.py
@@ -409,6 +411,7 @@ tests/test_repo_benchmark.py
 tests/test_repo_distill.py
 tests/test_repo_intel.py
 tests/test_repo_process.py
+tests/test_repo_text.py
 tests/test_repository_index.py
 tests/test_responses.py
 tests/test_retrieval.py

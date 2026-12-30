@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 from collections import Counter
+import json
 from time import perf_counter
 
 from .protocol import require
-from .repo_evidence import verify
+from .repo_evidence import packet, verify
 from .repo_tasks import tasks
 from .retrieval_router import ARMS, Router
 
 
-def measure(index, query, arm, profile, observation):
+def measure(index, query, arm, profile, observation, *, project=None, text_sink=None):
     """Separate instances pay for native ranking. External work is charged on each use."""
     class Replay:
         def observe(self, request):
@@ -26,13 +27,21 @@ def measure(index, query, arm, profile, observation):
     ext = result.external
     # A native fallback is useful for the user but gives no external credit.
     fallback = bool(ext and result.used == "graph")
+    extra = {}
+    if text_sink is not None:
+        # Exclude capture overhead from timed retrieval. Reuse the cached observation.
+        raw = json.dumps(packet(project, router, arm, profile), ensure_ascii=False,
+                         separators=(",", ":"))
+        size = len(raw.encode()) + 1
+        extra = dict(packet_bytes=size, prompt_fits=size <= 12 * 1024)
+        text_sink[arm] = raw + "\n"
     return dict(arm=arm, actual=result.used, fallback=fallback, reason=result.reason,
                 paths=[h.path for h in result.hits[:5]],
                 spans=[(r["path"], s["start"], s["end"]) for r in context["evidence"]
                        for s in r["snippets"]],
                 files=len(context["evidence"]), evidence_bytes=context["bytes"],
                 retrieval_ms=round(elapsed, 4), calls=ext.calls if ext else 0,
-                provider_ms=ext.elapsed_ms if ext else 0, peak_mib=ext.peak_mib if ext else 0)
+                provider_ms=ext.elapsed_ms if ext else 0, peak_mib=ext.peak_mib if ext else 0, **extra)
 
 
 def grade(task, row):
@@ -81,7 +90,7 @@ def compare(rows, arms):
     return output
 
 
-def evaluate(project, split, *, provider=None, profile="micro", detail=False):
+def evaluate(project, split, *, provider=None, profile="micro", detail=False, samples=None):
     require(split in ("dev", "check"), "unknown_split")
     project.check()
     index = project.index
@@ -104,7 +113,11 @@ def evaluate(project, split, *, provider=None, profile="micro", detail=False):
             require(observation.reason not in ("memory_pressure", "provider_network",
                     "projection_changed", "provider_cleanup", "provider_timeout", "cpu_busy",
                     "memory_busy", "storage_low", "provider_version"), "batch_interrupted")
-        measurements = [measure(index, task.query, a, profile, observation) for a in arms]
+        texts = {} if samples is not None else None
+        measurements = [measure(index, task.query, a, profile, observation,
+                                project=project, text_sink=texts) for a in arms]
+        if samples is not None:
+            samples.update({arm + "." + task.key: value for arm, value in texts.items()})
         for row in measurements:
             by_arm[row["arm"]].append(grade(task, row))
     project.check()
