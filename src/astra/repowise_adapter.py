@@ -6,7 +6,7 @@ import time
 
 from .protocol import AstraError, parse_object, require
 from .repo_provider import Observation, identifier, question, source_path
-from .retrieval_router import RELATIONAL
+from .retrieval_router import RELATIONAL, relational
 from .task_analyzer import analyze
 
 FULL = ("--no-workspace", "--full")
@@ -110,8 +110,14 @@ def validate_completion(raw):
     events = [parse_object(line) for line in raw.splitlines() if line.strip()]
     require(events, "provider_incomplete")
     done = events[-1]
-    require((done.get("event") or done.get("type")) == "done" and
-            done.get("ok", True) is True and not done.get("error"), "provider_incomplete")
+    event = done.get("event") or done.get("type")
+    if event == "summary":
+        require(done.get("v") == 1 and done.get("status") == "ready", "provider_incomplete")
+        require(not done.get("files_written") and not done.get("restart_hosts"),
+                "unexpected_wiring")
+    else:
+        require(event == "done" and done.get("ok", True) is True and not done.get("error"),
+                "provider_incomplete")
     require(not any(event.get("degraded") for event in events), "provider_degraded")
     return done
 
@@ -192,7 +198,7 @@ class Adapter:
             self._ensure()
             data = self._read("search", term, "--mode", mode, "--limit", "10", *FULL)
             hits = candidates(self.index, data)
-            if hits and analyze(query) & RELATIONAL:
+            if hits and relational(query):
                 edges = self.context(hits[0])
                 hits = tuple(dict.fromkeys((hits[0], *edges["callers"], *edges["callees"],
                                             *hits[1:])))[:20]

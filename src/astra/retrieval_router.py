@@ -13,7 +13,14 @@ from .task_analyzer import analyze
 
 ARMS = ("graph", "bm25", "repowise", "fusion", "routed")
 RELATIONAL = frozenset("call caller callee depend dependency import impact use test regression "
-                       "change affected downstream upstream implement reference invokes".split())
+                       "change affected downstream upstream implement reference invoke".split())
+
+
+def relational(query):
+    # Some relation verbs are stop words in Astra's existing lexical ranker.
+    return bool(analyze(query) & RELATIONAL or re.search(
+        r"\b(?:trace|through|change|changing|uses|using|calls?|called|used|imports?)\b",
+        query, re.IGNORECASE))
 
 
 def fuse(left, right):
@@ -29,7 +36,7 @@ def fuse(left, right):
 
 
 def direct(index, query, native):
-    if not native or analyze(query) & RELATIONAL:
+    if not native or relational(query):
         return False
     words = set(re.findall(r"[A-Za-z_]\w*", query, re.ASCII))
     matches = [p for p, rows in index.symbols.items() for s in rows

@@ -115,6 +115,13 @@ class RepoContracts(unittest.TestCase):
             with self.assertRaises(AstraError):
                 validate_completion(body)
 
+    def test_indexer_requires_ready_summary_without_wiring(self):
+        ready = dict(event="summary", v=1, status="ready", files_written=[])
+        self.assertEqual(validate_completion(encode(ready)), ready)
+        for changes in (dict(status="degraded"), dict(files_written=["CLAUDE.md"]), dict(v=3)):
+            with self.assertRaises(AstraError):
+                validate_completion(encode({**ready, **changes}))
+
     def test_invalid_json(self):
         for raw in (b"[]", b"x", b"\xff", b'{"a":1,"a":2}', b'{"score":NaN}'):
             with self.assertRaises(AstraError):
@@ -199,6 +206,21 @@ class RepoContracts(unittest.TestCase):
         self.assertEqual(len(hits), 2)
         merged = fuse(hits, hits[::-1])
         self.assertEqual([h.path for h in merged], sorted(h.path for h in hits))
+
+    def test_relations_do_not_bypass_provider_on_native_stop_words(self):
+        for text in ("Trace validate_pear through intake", "What uses validate_pear?"):
+            result = Router(self.index, text).select("routed")
+            self.assertEqual(result.reason, "not_configured")
+
+    def test_packet_has_verifiable_definition_locations(self):
+        result = packet(self.project, self.router, "graph")
+        self.assertGreater(len(result["definitions"]), 0)
+        self.assertIn("root_cause_unconfirmed", result["uncertainties"])
+        for item in result["definitions"]:
+            n = item["line"]
+            self.assertIn(item["name"], self.index.lines(item["path"], n, n))
+        for path, target in result["imports"]:
+            self.assertIn(target, self.router.graph.forward[path])
 
     def test_no_work_on_native_route(self):
         for method in ("graph", "bm25"):

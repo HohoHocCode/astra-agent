@@ -45,8 +45,15 @@ def packet(project, router, arm, profile="micro"):
     adjacent = set()
     for path in paths:
         adjacent.update(router.graph.forward[path] | router.graph.reverse[path])
+    symbols = []
+    for row in context["evidence"]:
+        path = row["path"]
+        for item in index.symbols[path]:
+            if any(s["start"] <= item.start <= s["end"] for s in row["snippets"]):
+                symbols.append(dict(path=path, name=item.name, line=item.start))
+    imports = [(p, other) for p in paths for other in sorted(router.graph.forward[p])]
     tests = sorted(p for p in adjacent.union(paths) if index.kinds[p] == "test")
-    uncertainties = ["unexecuted_tests"]
+    uncertainties = ["unexecuted_tests", "root_cause_unconfirmed"]
     if not tests:
         uncertainties.append("test_coverage_unknown")
     if project.excluded:
@@ -61,7 +68,10 @@ def packet(project, router, arm, profile="micro"):
     return dict(schema="astra.repo-brief.v1", source=project.identity(), question=router.query,
                 requested=ranking.requested, used=ranking.used, reason=ranking.reason,
                 fallback=fallback, ranked=[h.path for h in ranking.hits[:5]], context=context,
+                definitions=symbols[:8], imports=imports[:8],
                 related=sorted(adjacent.difference(paths))[:8], suggested_tests=tests[:5],
+                verification=["Check the cited revision and reproduce the issue independently.",
+                              "Review import links and inspect the suggested tests before running them."],
                 uncertainties=uncertainties, instructions=GUIDANCE, review_required=True)
 
 
@@ -96,8 +106,12 @@ def render(report, fmt="json"):
         for span in row["snippets"]:
             result.extend([f"`{row['path']}:{span['start']}-{span['end']}`", ""])
             quote(span["text"], "python")
-    result.extend(["## Follow-up", "", "Related paths — " + listing("related"),
+    result.extend(["## Definitions and local imports", ""])
+    result.extend(f"- `{r['name']}` at `{r['path']}:{r['line']}`" for r in report["definitions"])
+    result.extend(f"- `{p}` imports `{other}`" for p, other in report["imports"])
+    result.extend(["", "## Follow-up", "", "Related paths — " + listing("related"),
                    "Suggested tests — " + listing("suggested_tests"),
                    "Uncertainties — " + listing("uncertainties"), "",
+                   *report["verification"], "",
                    "No change applied. Human review required."])
     return "\n".join(result)

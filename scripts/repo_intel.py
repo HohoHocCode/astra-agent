@@ -1,0 +1,109 @@
+"""Optional read-only repository review. No implicit downloads, indexing or live model."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from astra.context_builder import BUDGETS
+from astra.protocol import AstraError
+from astra.repo_evidence import packet, render
+from astra.repo_process import exclusive
+from astra.repo_provider import Observation, PINS, PROJECTS, question
+from astra.repo_sources import load_project, provision
+from astra.repo_workspace import MODES, change_drill, optional_adapter, prepare
+from astra.retrieval_router import ARMS, Router, direct
+
+
+def parser():
+    top = argparse.ArgumentParser(description=__doc__)
+    options = top.add_subparsers(dest="action", required=True)
+    options.add_parser("fetch", help="Explicit download of a pinned MIT archive").add_argument(
+        "project", choices=tuple(PINS))
+    for name in ("inventory", "index", "refresh", "change-drill", "status", "brief", "context", "symbol",
+                 "why", "risk", "impacted-tests"):
+        cmd = options.add_parser(name)
+        cmd.add_argument("project", choices=("fixture",) if name == "change-drill" else PROJECTS)
+        if name != "inventory":
+            cmd.add_argument("--mode", choices=MODES, default="fast")
+        if name == "brief":
+            cmd.add_argument("query")
+            cmd.add_argument("--arm", choices=ARMS, default="graph")
+            cmd.add_argument("--profile", choices=tuple(BUDGETS), default="micro")
+            cmd.add_argument("--format", choices=("json", "markdown", "prompt"), default="json")
+        if name in ("context", "symbol", "why", "risk", "impacted-tests"):
+            cmd.add_argument("path", help="One Python file inside the selected snapshot")
+        if name == "symbol":
+            cmd.add_argument("name", help="Exact Astra symbol, e.g. Class.method")
+    return top
+
+
+def brief(project, args):
+    query = question(args.query)
+    native = Router(project.index, query)
+    if args.arm in ("graph", "bm25") or (args.arm == "routed" and
+            direct(project.index, query, native.select("graph").hits)):
+        return packet(project, native, args.arm, args.profile)
+    provider, reason = optional_adapter(project, args.mode)
+    if provider:
+        try:
+            with exclusive():
+                return packet(project, Router(project.index, query, provider), args.arm, args.profile)
+        except AstraError as exc:
+            if exc.code not in ("cpu_busy", "memory_busy", "runtime_busy", "storage_low",
+                                "host_unknown", "windows_required"):
+                raise
+            reason = exc.code
+
+    class Unavailable:
+        def observe(self, prompt):
+            return Observation(project.index.digest, prompt, (), reason)
+
+    return packet(project, Router(project.index, query, Unavailable()), args.arm, args.profile)
+
+
+def execute(args):
+    action = args.action
+    if action == "fetch":
+        with exclusive():
+            return provision(args.project)
+    project = load_project(args.project)
+    if action == "inventory":
+        return project.identity()
+    if action == "brief":
+        return render(brief(project, args), args.format)
+    with exclusive():
+        if action == "index":
+            return prepare(project, args.mode)
+        if action == "change-drill":
+            return change_drill(project, args.mode)
+        provider, reason = optional_adapter(project, args.mode)
+        if not provider:
+            raise AstraError(reason)
+        if action == "status":
+            return provider.status()
+        if action == "refresh":
+            return provider.transport.refresh()
+        if action == "context":
+            return provider.context(args.path)
+        if action == "symbol":
+            return provider.symbol(args.path, args.name)
+        return provider.inspect(action, args.path)
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        output = execute(args)
+        print(output if type(output) is str else json.dumps(output, indent=2))
+        return 0
+    except (AstraError, OSError, UnicodeError) as exc:
+        print(json.dumps({"error": exc.code if isinstance(exc, AstraError) else "local_io"}),
+              file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
