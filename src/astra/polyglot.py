@@ -15,24 +15,39 @@ SHA = ("cf01e5fea6fbc2556191082080232d96"
        "3db60787c145a00d1b26ac8538227c9a")
 CASES = {"grade-school": 20, "list-ops": 24, "phone-number": 21,
          "simple-linked-list": 20, "transpose": 12}
+PROJECTS = {"bowling": 31, "dominoes": 13, "hangman": 7, "pig-latin": 22,
+            "poker": 37, "tree-building": 13, "two-bucket": 9,
+            "variable-length-quantity": 26, "wordy": 25, "zipper": 14}
+PROJECT_PATH = CACHE / "polyglot-confirm.json"
+PROJECT_SHA = ("a6228e88c718f37e3c313125f5d63b69"
+               "0c701f0a56801ec2e8f43d12b36173b6")
 PRIMARY = ".docs/instructions.md"
 APPENDIX = ".docs/instructions.append.md"
+EXTRA_DOCS = ("grade-school", "phone-number", "simple-linked-list", "bowling", "hangman",
+              "tree-building", "two-bucket", "variable-length-quantity", "wordy")
 
 
-def fetch():
-    """Download only 23 named files at a fixed revision. Verify the entire bundle."""
+def bundle(confirm):
+    if confirm:
+        return PROJECTS, PROJECT_PATH, PROJECT_SHA, 97558
+    return CASES, PACKAGE, SHA, 46598
+
+
+def fetch(*, confirm=False):
+    """Download only the registered files at one fixed revision. Verify the entire bundle."""
     from urllib.request import urlopen
 
-    if PACKAGE.exists():
-        load()
+    cases, path, digest, size = bundle(confirm)
+    if path.exists():
+        load(confirm=confirm)
         return
     require(CACHE.resolve() == CACHE, "cache_path")
     CACHE.mkdir(parents=True, exist_ok=True)
     result = {}
-    for key in CASES:
+    for key in cases:
         module = key.replace("-", "_")
         pieces = [PRIMARY, ".meta/example.py", module + ".py", module + "_test.py"]
-        if key in ("grade-school", "phone-number", "simple-linked-list"):
+        if key in EXTRA_DOCS:
             pieces.append(APPENDIX)
         result[key] = {}
         for piece in pieces:
@@ -43,23 +58,24 @@ def fetch():
                 require(res.status == 200 and len(body) <= 32768, "exercise_asset")
             result[key][piece] = body.decode()
     source = json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
-    require(hashlib.sha256(source).hexdigest() == SHA, "exercise_version")
-    with PACKAGE.open("xb") as f:
+    require(len(source) == size and hashlib.sha256(source).hexdigest() == digest, "exercise_version")
+    with path.open("xb") as f:
         f.write(source)
 
 
-def load():
-    require(PACKAGE.resolve() == PACKAGE and PACKAGE.is_file()
-            and PACKAGE.stat().st_size == 46598, "exercise_assets")
-    raw = PACKAGE.read_bytes()
-    require(hashlib.sha256(raw).hexdigest() == SHA, "exercise_version")
+def load(*, confirm=False):
+    _, path, digest, size = bundle(confirm)
+    require(path.resolve() == path and path.is_file()
+            and path.stat().st_size == size, "exercise_assets")
+    raw = path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == digest, "exercise_version")
     return json.loads(raw)
 
 
-def prompts():
-    rows = load()
+def prompts(*, confirm=False):
+    rows = load(confirm=confirm)
     tasks = []
-    for key in CASES:
+    for key in (PROJECTS if confirm else CASES):
         data = rows[key]
         filename = key.replace("-", "_") + ".py"
         goal = data[PRIMARY] + "\n" + data.get(APPENDIX, "")
@@ -72,18 +88,19 @@ def prompts():
     return tasks
 
 
-def grade(predictions=None, *, feedback=False):
-    items = load()
+def grade(predictions=None, *, feedback=False, confirm=False):
+    items = load(confirm=confirm)
+    cases = PROJECTS if confirm else CASES
     rows = []
-    for name in (CASES if predictions is None else predictions):
-        require(name in CASES, "exercise_key")
+    for name in (cases if predictions is None else predictions):
+        require(name in cases, "exercise_key")
         pkg = items[name]
         module = name.replace("-", "_")
         candidate = pkg[module + ".py"] if predictions is None else predictions[name]
         require(isinstance(candidate, str) and len(candidate.encode()) <= 65536,
                 "prediction_size")
         rows.append(dict(key=name, candidate=candidate, reference=pkg[".meta/example.py"],
-                         entry=module, tests=pkg[module + "_test.py"], expected=CASES[name],
+                         entry=module, tests=pkg[module + "_test.py"], expected=cases[name],
                          feedback=feedback))
     result = run_guest(rows)["results"]
     require([r["key"] for r in result] == [r["key"] for r in rows], "grade_order")

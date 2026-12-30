@@ -16,38 +16,46 @@ FRESH = ("fresh_a", "fresh_b")
 MODES = ("notice", "feedback", *SPLITS, *FRESH)
 
 
-def base(files):
-    require(files and len(files) <= len(polyglot.CASES), "exercise_ledgers")
+def base(files, *, confirm=False):
+    cases, _, digest, _ = polyglot.bundle(confirm)
+    dataset = "projects" if confirm else "exercises"
+    require(files and len(files) <= len(cases), "exercise_ledgers")
     previous = {}
     for filename in files:
         require(type(filename) is str and filename.startswith("public-"), "exercise_ledgers")
         for item in read_run(filename)[1]:
             key, result = item["case"], item["result"]
-            require(key in polyglot.CASES and key not in previous and len(item["rows"]) == 1
-                    and result.get("dataset") == "exercises" and result.get("mode") == "greedy",
+            require(key in cases and key not in previous and len(item["rows"]) == 1
+                    and result.get("dataset") == dataset and result.get("mode") == "greedy"
+                    and result.get("ok") is True and result.get("reason") == "ungraded",
                     "exercise_source")
             source = result.get("prediction")
             require(type(source) is str and len(source.encode()) <= 65536, "prediction_size")
             previous[key] = source
-    require(tuple(previous) == tuple(polyglot.CASES), "exercise_coverage")
-    stamp = sha256(encode([polyglot.SHA, list(files), previous])).hexdigest()
+    require(tuple(previous) == tuple(cases), "exercise_coverage")
+    stamp = sha256(encode([digest, list(files), previous])).hexdigest()
     return previous, stamp
 
 
-def validate(rows, tests):
+def validate(rows, tests, *, confirm=False):
     """Accept only actual pinned test method names and numeric summary counts."""
-    require(type(rows) is list and [r["key"] for r in rows] == list(polyglot.CASES),
+    cases = polyglot.PROJECTS if confirm else polyglot.CASES
+    require(type(rows) is list and all(type(r) is dict and
+            {"key", "counts", "ok", "failed"} <= r.keys() for r in rows)
+            and [r["key"] for r in rows] == list(cases),
             "feedback_order")
     result = {}
     for row in rows:
         key, counts, failed = row["key"], row["counts"], row["failed"]
-        expected = polyglot.CASES[key]
+        expected = cases[key]
         possible = set(re.findall(r"(?m)^\s*def (test_[a-zA-Z0-9_]+)\(", tests[key]))
         require(type(failed) is list and len(failed) <= expected
                 and all(type(n) is str and n in possible for n in failed), "test_name")
         require(counts is None or (type(counts) is list and len(counts) == 6
                 and all(type(n) is int and 0 <= n <= expected for n in counts)
-                and len(failed) == counts[1] + counts[2]), "test_counts")
+                and len(failed) == counts[1] + counts[2]
+                and (not confirm or (len(set(failed)) == len(failed)
+                                     and sum(counts[1:]) <= counts[0]))), "test_counts")
         require(counts is not None or not failed, "test_names_missing")
         require(row["ok"] is (counts == [expected, 0, 0, 0, 0, 0]), "test_summary")
         if not row["ok"]:
@@ -55,40 +63,41 @@ def validate(rows, tests):
     return result
 
 
-def notes(files, *, create=False):
-    previous, stamp = base(files)
+def notes(files, *, create=False, confirm=False):
+    previous, stamp = base(files, confirm=confirm)
     path = CACHE / ("feedback-" + stamp + ".json")
     require(path.resolve() == path, "review_path")
-    packages = polyglot.load()
-    tests = {k: packages[k][k.replace("-", "_") + "_test.py"] for k in previous}
+    tests = source_tests(confirm=confirm)
     if create:
-        rows = polyglot.grade(previous, feedback=True)["results"]
-        validate(rows, tests)
+        rows = polyglot.grade(previous, feedback=True, confirm=confirm)["results"]
+        validate(rows, tests, confirm=confirm)
         if path.exists():
             require(parse_object(path.read_bytes()) == {"grades": rows}, "feedback_changed")
         else:
             with path.open("xb") as out:
                 out.write(encode(dict(grades=rows)))
     require(path.is_file() and path.stat().st_size <= 65536, "missing_notes")
-    failures = validate(parse_object(path.read_bytes())["grades"], tests)
+    failures = validate(parse_object(path.read_bytes())["grades"], tests, confirm=confirm)
     return previous, failures
 
 
-def methods(key, source):
+def methods(key, source, *, confirm=False):
     """Select only named test methods from the pinned test file in stable order."""
     entries = [node for suite in ast.parse(source).body if isinstance(suite, ast.ClassDef)
                for node in suite.body if isinstance(node, ast.FunctionDef)
                and node.name.startswith("test_")]
-    require(len(entries) == len({node.name for node in entries}) == polyglot.CASES[key]
+    expected = (polyglot.PROJECTS if confirm else polyglot.CASES)[key]
+    require(len(entries) == len({node.name for node in entries}) == expected
             and len(entries) >= 2, "exercise_methods")
     return {node.name: ast.unparse(node) for node in sorted(entries, key=lambda x: x.name)}
 
 
-def source_tests():
-    return {k: data[k.replace("-", "_") + "_test.py"] for k, data in polyglot.load().items()}
+def source_tests(*, confirm=False):
+    return {k: data[k.replace("-", "_") + "_test.py"]
+            for k, data in polyglot.load(confirm=confirm).items()}
 
 
-def second(item, code, diagnostic, mode):
+def second(item, code, diagnostic, mode, *, confirm=False):
     require(mode in MODES, "revision_mode")
     if mode in FRESH:
         code = "# Prior submission omitted."
@@ -103,7 +112,7 @@ def second(item, code, diagnostic, mode):
             instruction += (f" Tests run: {total}. Failures: {misses}. Errors: {errors}. "
                             "Failing test names: " + ", ".join(diagnostic["failed"]))
     elif mode in SPLITS:
-        suite = methods(item.key, source_tests()[item.key])
+        suite = methods(item.key, source_tests(confirm=confirm)[item.key], confirm=confirm)
         chosen = list(suite.values())[SPLITS.index(mode)::2]
         instruction += ("\nSome project tests are shown below. Implement the full specification.\n"
                         + "\n\n".join(chosen))

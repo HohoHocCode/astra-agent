@@ -8,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from astra.diagnostics import snapshot
 from astra.ledgers import read_run
-from astra import polyglot
-from astra import feedback
+from astra import feedback, polyglot, project_check
 from astra.public_pair import paired
 from astra.protocol import AstraError, require
 from astra.public_inputs import PINS, acquire, checked
@@ -22,7 +21,8 @@ from astra.wasm_grade import coverage, prepared, run_guest
 def collect(name, files, *, review=False, checklist=False):
     require(not review or name in EXTENDED, "review_scope")
     require(not checklist or name in SELECTION, "checklist_scope")
-    keys = tuple(polyglot.CASES) if name == "exercises" else IDS[name]
+    keys = (tuple(polyglot.PROJECTS) if name == "projects" else
+            tuple(polyglot.CASES) if name == "exercises" else IDS[name])
     results = {}
     for filename in files:
         require(filename.startswith("public-"), "pilot_ledger")
@@ -30,6 +30,8 @@ def collect(name, files, *, review=False, checklist=False):
         for item in cases:
             key, info = item["case"], item["result"]
             require(key in keys and key not in results and len(item["rows"]) == 1
+                    and info.get("ok") is True and info.get("reason") == "ungraded"
+                    and "prediction" in info
                     and info.get("dataset") == name
                     and info.get("mode") == ("review" if review else "checklist" if checklist else "greedy"),
                     "pilot_record")
@@ -45,6 +47,10 @@ def capacity():
 
 
 def execute(args):
+    if args.action == "fetch-projects":
+        polyglot.fetch(confirm=True)
+        suites = feedback.source_tests(confirm=True)
+        return {k: len(feedback.methods(k, suites[k], confirm=True)) for k in polyglot.PROJECTS}
     if args.action == "fetch":
         for name in PINS:
             acquire(name)
@@ -58,10 +64,16 @@ def execute(args):
     if args.action == "controls":
         capacity()
         return run_guest([], controls=True)
-    if args.action == "notes":
+    if args.action in ("notes", "project-notes"):
         capacity()
-        _, failed = feedback.notes(args.files, create=True)
+        original, failed = feedback.notes(args.files, create=True, confirm=args.action == "project-notes")
+        if args.action == "project-notes":
+            return dict(initial_solved=len(original) - len(failed), failed=list(failed),
+                        retries_per_policy=len(failed))
         return dict(failed={name: len(data["failed"]) for name, data in failed.items()})
+    if args.action == "confirm":
+        capacity()
+        return project_check.compare(args.first, args.second)
     if args.action == "revision":
         capacity()
         return feedback.score(args.files)
@@ -77,8 +89,8 @@ def execute(args):
     if args.action == "reference":
         capacity()
         name = args.dataset
-        if name == "exercises":
-            return polyglot.grade()
+        if name in ("exercises", "projects"):
+            return polyglot.grade(confirm=name == "projects")
         rows = prepared(name, {key: "" for key in IDS[name]}, full_reference=args.full)
         results = run_guest(rows, reference=True)["results"]
         require([r["key"] for r in results] == list(IDS[name]), "grade_order")
@@ -91,9 +103,9 @@ def execute(args):
                 **{k: sum(r[k]["passed"] for r in results) for k in ("base", "plus")}}
     name = args.dataset
     predictions = collect(name, args.files, review=args.review, checklist=args.checklist)
-    if name == "exercises":
+    if name in ("exercises", "projects"):
         capacity()
-        return polyglot.grade(predictions)
+        return polyglot.grade(predictions, confirm=name == "projects")
     if name in FUNCTIONS:
         bfcl_controls()
         name_controls()
@@ -119,10 +131,13 @@ def execute(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for cmd in ("fetch", "verify", "controls"):
+    for cmd in ("fetch", "fetch-projects", "verify", "controls"):
         sub.add_parser(cmd)
-    for cmd in ("notes", "revision"):
+    for cmd in ("notes", "project-notes", "revision"):
         sub.add_parser(cmd).add_argument("files", nargs="+", help="Released ledger basenames")
+    confirm = sub.add_parser("confirm", help="Compare both retry waves on new projects")
+    for arm in ("first", "second"):
+        confirm.add_argument("--" + arm, nargs="+", required=True, help="Ordered retry basenames")
     pair = sub.add_parser("pair", help="Grade both complete extension runs and pair by ID")
     pair.add_argument("dataset", choices=tuple(EXTENDED))
     for arm in ("greedy", "review"):
@@ -134,10 +149,10 @@ def main():
     for arm in ("tests-a", "tests-b", "fresh-a", "fresh-b"):
         redraft.add_argument("--" + arm, nargs="+", required=True, help="Released retry basenames")
     reference = sub.add_parser("reference")
-    reference.add_argument("dataset", choices=("human", "mbpp", *EXTENDED, "exercises"))
+    reference.add_argument("dataset", choices=("human", "mbpp", *EXTENDED, "exercises", "projects"))
     reference.add_argument("--full", action="store_true", help="Diagnose all reference inputs")
     grade = sub.add_parser("grade")
-    grade.add_argument("dataset", choices=(*IDS, "exercises"))
+    grade.add_argument("dataset", choices=(*IDS, "exercises", "projects"))
     grade.add_argument("--review", action="store_true", help="Accept only boundary-review responses")
     grade.add_argument("--checklist", action="store_true", help="Accept only checklist responses")
     grade.add_argument("files", nargs="+", help="Basenames of released local ledgers, in order")

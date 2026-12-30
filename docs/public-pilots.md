@@ -162,6 +162,54 @@ pinned reference cannot run in the same guest remains unavailable, with
 no replacement. No changes to the original five exercises, defaults,
 engine profile or guest limits.
 
+#### Running the confirmation
+
+The ten exercises have a separate pinned 46-file bundle and 197 test
+methods. Keep the old five-project cache and its ledgers. Provision the
+runtime as described below. Fetching projects is explicit and reuses an
+existing file only after validating its size and SHA-256 digest.
+
+```powershell
+py -3.13 -I -B -S scripts/public_pilot.py fetch-projects
+py -3.13 -I -B -S scripts/public_pilot.py reference projects
+```
+
+The reference step requires the upstream example to pass the exact
+number of tests for every module before evaluating its starter. Expect ten
+rejected starters. Stop on reference failure. Use the printed basename
+from each released session below. Only continue if generation, cleanup
+and independent grading of the first item all worked.
+
+```powershell
+py -3.13 -I -B -S scripts/live.py public projects first
+py -3.13 -I -B -S scripts/public_pilot.py grade projects $firstLedger
+py -3.13 -I -B -S scripts/live.py public projects rest
+$initial = @($firstLedger, $restLedger)
+py -3.13 -I -B -S scripts/public_pilot.py project-notes @initial
+```
+
+If needed, replace `rest` with consecutive `chunk --range START STOP`
+batches covering [1, 10). Record every released basename in order.
+The notes command checks all initial predictions in an isolated guest
+and records immutable, private feedback. It prints only the initial
+success count, the failed module keys and the retry budget. If there
+are no failures, stop and report the ceiling without a retry comparison.
+
+```powershell
+py -3.13 -I -B -S scripts/live.py revise wave1 @initial
+py -3.13 -I -B -S scripts/live.py revise wave2 @initial
+py -3.13 -I -B -S scripts/public_pilot.py confirm --first $waveOne --second $waveTwo
+```
+
+Use repeated `--case` flags for ordered subsets of the failed modules
+when necessary. Pass every recorded basename after its wave flag in
+chronological order. Both waves must originate from the same initial
+ledgers, with identical coverage. The report reassembles policies using
+the fixed order above. It rechecks initial successes in both arms, counts
+whole-module changes, and withholds the net unshown result if either
+retry lacks a complete test inventory. Report the common initial cost
+once and add it to each retry policy for end-to-end comparisons.
+
 ## Fidelity and limitations
 
 The BFCL adapter uses the actual upstream checker bodies from the verified
