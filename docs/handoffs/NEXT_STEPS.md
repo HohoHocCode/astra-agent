@@ -2,6 +2,21 @@
 
 Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
+## Tiếp tục 1.22B và 1.23
+
+1. Xem [kết quả đã đo](../live-results-vi.md) và [hồ sơ xác minh](../verification.md).
+   Kiểm tra đúng phiên bản, hạn mức, nguồn điện và tài nguyên trước mỗi đợt.
+   Nhường phiên khác nếu trùng tải. Không nạp model khi chấm bằng WASI.
+2. Với [10 module mới](../public-pilots.md#running-the-confirmation), chỉ
+   thử lại bài sai, mỗi cách đúng một lần, giữ thứ tự hai lượt đã đăng ký.
+   Dùng các phiên đã nhả tài nguyên. Không lấy kết quả dở dang để tính điểm.
+3. Hoàn tất các so sánh Dev trước khi chọn phương án vào
+   [lần kiểm tra trực tiếp trên Check](../live-method.md#first-live-confirmation-on-check).
+   Tách chi phí đọc, lập kế hoạch, gọi model, chấm và thời gian nạp.
+4. Chạy [đối chứng và thử sửa hàm](../function-repair.md) theo đúng thứ tự.
+   Chỉ xem xét nghiên cứu tối ưu bước chọn ngữ cảnh khi đạt ngưỡng mở rộng.
+   Không để model áp dụng bản sửa hay sửa bộ chấm.
+
 ## Khi còn thiếu RAM
 
 1. Đã có [runtime CPU](../runtime.md) và 430 bài smoke. Làm theo

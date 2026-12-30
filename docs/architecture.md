@@ -8,6 +8,25 @@ per-session authorization and loopback ownership with a scripted responder.
 The signal simulation remains separate so thermal and launch rules can be
 tested without touching a live backend.
 
+### Proposals for Astra functions
+
+In the [function study](function-repair.md), the live engine gets one
+allowlisted definition, a contract and two examples at a time. It can
+return a single function or `KEEP`. The controller releases the engine
+before the separate grader instantiates CPython in WASI. Only visible
+example failures can trigger a retry. Both answer sets are frozen before
+the final evaluation. The public report contains aggregate results and
+the local report retains the proposed text diffs. There is no apply step.
+
+```text
+snapshot + fixed mutation  -> initial request -> released ledger
+                         -> grade examples -> freeze retry set
+                         -> one revision per visible failure -> release
+                         -> recheck examples and undisclosed inputs
+                         -> compare starter, initial answer and revision
+                         -> local diff for review
+```
+
 ### Agent scenario
 
 ```text

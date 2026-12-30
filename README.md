@@ -48,6 +48,23 @@ per task. These are not official leaderboard runs. One MBPP solution passed
 all three base examples and failed all 36 additional strings with punctuation.
 The missing distinction was word boundaries versus whitespace.
 
+### Can a local model recover from a failed implementation?
+
+On five [single-module Python exercises](docs/live-results.md#seeing-tests-and-omitting-a-failed-answer),
+the first answers passed 62 of 97 checks but finished **zero of five** modules.
+With half of each module's tests in view, retries that kept the previous
+answer still finished zero. Replacing it with an omission comment let
+the model finish **two of five**. Reversing the test split recovered
+the same two modules. Two previously passing unshown checks regressed
+on the second split. A [ten-module confirmation](docs/public-pilots.md#running-the-confirmation)
+is registered separately.
+
+The [function repair study](docs/function-repair.md) also exercises six
+functions from this repository in disposable copies. It checks the decision
+to leave working code alone and counts regressions on individual checks.
+To inspect the pinned functions without loading a model or a dataset, run
+`py -3.13 -I -B -S scripts/self_study.py inspect`. Proposals stay local.
+
 ### Can the harness solve more tasks without more inference?
 
 The [CPU routing study](docs/route-results.md) adds a complementary result.

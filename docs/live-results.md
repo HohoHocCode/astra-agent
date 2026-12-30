@@ -313,6 +313,24 @@ real discrepancy. The public tasks may appear in model training data.
 These results are not official leaderboard scores or estimates for the
 entire collections.
 
+### Choosing and combining calls
+
+The next Python groups use frozen release positions 10–19 within each
+category. The pinned AST checker reproduced the per-task judgments below
+from the original released predictions. These are distinct tasks. A
+cross-group difference cannot isolate the effect of the number of calls.
+
+| BFCL V4 group | Passed | Prompt / output tokens | Guarded s | Observed errors |
+| --- | ---: | ---: | ---: | --- |
+| Multiple | 9/10 | 5,085 / 757 | 104.43 | Wrong function name once |
+| Parallel | 7/10 | 2,869 / 1,192 | 112.27 | Wrong call count twice, one unmatched call set |
+| Parallel multiple | 10/10 | 4,625 / 1,274 | 118.65 | None in this sample |
+
+The first no-call control used 271 prompt and 256 output tokens in
+16.86 guarded seconds. It was incomplete, so the local abstention rule
+counted it as a miss. One attempt cannot establish a refusal rate.
+No advertised operation was dispatched.
+
 ### Small Python projects
 
 The five starter modules from [Aider Polyglot](public-pilots.md) use

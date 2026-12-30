@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from astra.ledgers import read_run
+from astra.ledgers import COMPLETION_ONLY, read_run
 from astra.live_metrics import dist, metrics
 from astra.protocol import CONTEXT, MODEL, AstraError, require
 from astra.study_report import paired
@@ -33,7 +33,7 @@ def summary(files, control=None, variants=(), reuse_minimal=False):
         require(operation == "study", "not_study")
         return paired(cases, control, variants, reuse_minimal=reuse_minimal)
     report = metrics(cases)
-    if operation in ("public", "revise", "ask", "cycle"):
+    if operation in COMPLETION_ONLY:
         report["completed"] = report.pop("success")
         report.pop("seconds_per_success")
     return dict(operation=operation, sessions=len(files), startup_s=dist(startup_times),

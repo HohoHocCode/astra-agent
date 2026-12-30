@@ -2,8 +2,8 @@
 
 These are measured separately from Astra's scripted tasks and provider routing
 experiments. No leaderboard submission, hosted model or remote evaluation job.
-The request format is OpenAI-compatible over loopback. The only network stage
-in these scripts is explicit data acquisition with `fetch`.
+The request format is OpenAI-compatible over loopback. Network access in
+these scripts is limited to explicit acquisition with `fetch` or `fetch-projects`.
 
 | Input | Frozen sample | Grading boundary |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ in these scripts is explicit data acquisition with `fetch`.
 | [MBPP+](https://huggingface.co/datasets/evalplus/mbppplus) | Release v0.2.0, first ten of 378, IDs 2, 3, 4, 6, 7, 8, 9, 11, 12 and 14 | Same protocol, including tuple inputs on task 2 and set comparisons on 2 and 7. |
 | EvalPlus follow-up | 20 tasks per collection across the remaining release order | Same generation settings. Verify reference cases separately before grading new outputs. |
 | [Aider Polyglot Python](https://github.com/Aider-AI/polyglot-benchmark/tree/7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f/python/exercises/practice) | grade-school, list-ops, phone-number, simple-linked-list, transpose | One proposed replacement per starter module against 97 upstream unit tests. |
+| Aider Python confirmation | [Ten other modules](#confirming-redrafting-on-ten-different-python-exercises) from the same revision | 197 tests, paired revisions only on the fixed first-pass failures. |
 | [SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified) | Capacity assessment only | The [official harness](https://github.com/SWE-bench/SWE-bench#readme) recommends at least 120 GB free, 16 GB RAM and eight cores on x86-64. Local free space was below the storage recommendation. |
 
 The original BFCL, HumanEval+ and MBPP+ pilots use a fixed release-order prefix. The five Python

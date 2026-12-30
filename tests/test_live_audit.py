@@ -1,12 +1,14 @@
 """Native-ledger joins without starting the engine or reading local data."""
 import json
+import runpy
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from astra import live_audit as module
-from astra.protocol import AstraError
+from astra.protocol import CONTEXT, MODEL, AstraError
 
 
 class AuditTests(unittest.TestCase):
@@ -75,3 +77,24 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("success", out["timing"])
         self.assertNotIn("private answer", json.dumps(out))
         self.assertNotIn("arbitrary message", json.dumps(out))
+
+    def test_function_generation_is_audited_without_claiming_task_success(self):
+        proposal = self.log.with_name(f"improve-{self.stamp}.jsonl")
+        self.log.rename(proposal)
+        data = dict(model=MODEL, context=CONTEXT, startup_including_checks_s=30)
+        results = [dict(rows=self.rows, result=dict(ok=True, reason="ungraded",
+                                                    prediction="ungraded proposal"))]
+        sample = data, results, dict(guard=self.guard, cross_checked=False)
+        with (patch.object(module, "RUNS", self.ledger),
+              patch.object(module, "read_run", return_value=sample)):
+            audit = module.audit(self.base)
+        self.assertEqual(audit["operations"], {"improve": 1})
+        with patch.object(sys, "path", sys.path.copy()):
+            summary = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                         "scripts/live_summary.py"))["summary"]
+        with patch.dict(summary.__globals__, read_run=lambda name: sample):
+            report = summary([proposal.name])["measurements"]
+        self.assertEqual(report["completed"], 1)
+        self.assertNotIn("success", report)
+        self.assertNotIn("seconds_per_success", report)
+        self.assertNotIn("ungraded proposal", json.dumps([report, audit]))

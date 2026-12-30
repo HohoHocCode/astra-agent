@@ -64,6 +64,7 @@ docs/experiment-lifecycle.md
 docs/failure-diagnosis.md
 docs/failure-recovery.md
 docs/failure-taxonomy.md
+docs/function-repair.md
 docs/generalization-benchmark.md
 docs/generalization-metrics.md
 docs/generalization-reliability.md
@@ -395,6 +396,7 @@ tests/test_runtime.py
 tests/test_sandbox_runner.py
 tests/test_sandbox_workspace.py
 tests/test_self_analysis.py
+tests/test_self_flow.py
 tests/test_self_study.py
 tests/test_session.py
 tests/test_storage_workload.py

@@ -119,8 +119,40 @@ năm tệp Python của Aider Polyglot, lần đầu chỉ có 62/97 test qua v�
 không tệp nào hoàn thành. Chỉ thông báo thất bại giúp tăng lên 64/97,
 còn kèm số lượng và tên test trượt thì đạt 62/97. Cả hai vẫn là 0/5 tệp.
 
+Khi model được xem một nửa số phương thức kiểm thử, kết quả còn phụ
+thuộc việc có giữ lời giải sai trong hội thoại hay không.
+
+| Cách chia test | Giữ lời giải cũ | Viết lại từ đầu | Thay đổi ở test không cho xem |
+| --- | --- | --- | --- |
+| A | 0/5 tệp, 73/97 test | 2/5 tệp, 90/97 test | Thêm 9, mất 0 |
+| B | 0/5 tệp, 75/97 test | 2/5 tệp, 79/97 test | Thêm 3, mất 2 |
+
+Cả hai lần đều sửa trọn `list-ops` và `simple-linked-list`. Hai test
+bị mất ở lần B cùng thuộc `phone-number`. Vì vậy cần xác nhận trên
+10 module khác. Ở bước kiểm tra bộ chấm, lời giải tham chiếu đã qua
+197/197 test và chưa mã khởi đầu nào qua đủ test của module tương ứng.
+
+Ở ba nhóm BFCL tiếp theo, Qwen chọn đúng hàm và tham số ở 9/10 bài
+`multiple`, 7/10 bài `parallel` và 10/10 bài `parallel_multiple`. Trong
+nhóm `parallel` có hai lần trả về sai số lượng lời gọi. Bài đầu tiên
+kiểm tra khi nào cần từ chối gọi công cụ chưa trả lời trọn vẹn.
+
 Mã sinh ra được chạy trong các phiên CPython WASI riêng, có giới hạn bộ
 nhớ, thời gian và số phép tính. Các bài gọi công cụ chỉ được chấm về
 hàm và tham số, không thực thi các thao tác mô tả trong đề. Xem
 [nguồn và giới hạn từng bộ](public-pilots.md). Đây là các mẫu thử cục
 bộ, chưa có điểm toàn bộ benchmark hoặc kết quả SWE-bench Verified.
+
+## Thử sửa chính mã nguồn Astra
+
+[Bài thử sáu hàm](function-repair.md) dùng các bản sao trong bộ nhớ.
+Bản gốc đạt 36/36 kiểm tra. Sau khi cài một lỗi ở mỗi bản sao của năm
+hàm, kết quả còn 20/36 và chỉ hàm được giữ nguyên qua đủ các kiểm tra.
+Các số này đo khả năng phát hiện lỗi của bộ chấm. Chưa có điểm tự sửa
+của model trên sáu hàm.
+
+Model chỉ thấy hai ví dụ mỗi hàm. Bốn trường hợp khác được chấm sau khi
+đã cố định hai lượt trả lời. Muốn chuyển sang thử cải tiến thuật toán,
+cần hoàn thành ít nhất bốn hàm, trả lời `KEEP` cho hàm vốn đã đúng và
+không làm mất kiểm tra từng qua ở mã khởi đầu hoặc ở lượt đầu. Mọi bản
+sửa được giữ dưới dạng đề xuất riêng để người dùng xem xét.

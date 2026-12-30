@@ -1,4 +1,32 @@
-# Verification record — 2026-12-28
+# Verification record — 2026-12-30
+
+## Phase 1.22B and 1.23 · Local grading and function proposals
+
+The ten additional Aider Python modules have 197 registered test methods.
+All upstream examples passed the expected counts in CPython WASI. All ten
+starters missed at least one check. The six older revision groups remained
+readable after adding the independent confirmation bundle. Regrading 31
+released BFCL follow-up predictions reproduced every recorded decision.
+
+The [function study](function-repair.md) exercised six pinned definitions.
+The original inputs passed 36/36 checks and the starter copies passed
+20/36. The three negative controls cover a function that matches only its
+two examples, an extra definition and a changed signature.
+
+An explicit CLI rehearsal with fixed replies and real WASI checks completed
+in 178.24 seconds including resource waits. It exercised controls, a first
+batch, visible-only feedback, two retry batches, grading and the creation
+of five private diffs. The sixth function stayed unchanged. The temporary
+root was removed and the six source definitions were unchanged. This was
+a controller integration check. It provides no model accuracy measurement.
+An earlier attempt reached the feedback command and stopped with an
+unspecified CLI error. The rehearsal now reports the error code and waits
+for capacity before each grading stage.
+
+```powershell
+py -3.13 -I -B -S -X utf8 scripts/self_study.py inspect
+py -3.13 -I -B -S -X utf8 tests/test_self_flow.py --with-wasi
+```
 
 ## Phase 1.22 · Local inference and paired routing
 

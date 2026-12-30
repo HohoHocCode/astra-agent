@@ -10,7 +10,7 @@ from .project_check import cost
 from .protocol import Message, Request, encode, parse_object, require
 from .public_inputs import CACHE
 from .public_pilot import Prompt, prediction
-from .self_grade import KEEP, canonical, controls, evaluate, summarize, version
+from .self_grade import KEEP, canonical, controls, evaluate, negative_controls, summarize, version
 from .self_tasks import TASKS, snapshots
 
 INSTRUCTION = (
@@ -58,13 +58,14 @@ def saved(name, data=None):
 
 def verify_controls():
     proof = controls()
+    proof["negative_controls"] = negative_controls()
     return saved(fingerprint(["controls", version()]), proof)
 
 
 def ready():
     proof = saved(fingerprint(["controls", version()]))
-    require(proof["study"] == version() and proof["tasks"] == len(TASKS)
-            and proof["reference_checks"] == 36 and proof["starter_solved"] == 1, "study_controls")
+    require(proof == dict(study=version(), tasks=len(TASKS), reference_checks=36,
+                          starter_checks=20, starter_solved=1, negative_controls=3), "study_controls")
     return proof
 
 
@@ -141,6 +142,17 @@ def delta(starter, choice, label):
                    fromfile="snapshot/" + label, tofile="proposal/" + label))
 
 
+def revision_changes(first, revised):
+    """A retry can lose a previously fixed check even on a partially solved function."""
+    changes = {}
+    for key, item in revised.items():
+        pairs = list(zip(first[key]["bits"], item["bits"], strict=True))
+        cut = len(TASKS[key].visible)
+        changes[key] = {name: dict(gained=group.count(("0", "1")), lost=group.count(("1", "0")))
+                        for name, group in (("visible", pairs[:cut]), ("hidden", pairs[cut:]))}
+    return changes
+
+
 def score(files, retry):
     previous, dev, requests, initial_cost = freeze(files)
     require(bool(retry) == bool(requests), "function_coverage")
@@ -158,10 +170,14 @@ def score(files, retry):
                if b["solved"] and not a["solved"]]
     lost = [a["key"] for a, b in zip(before["results"], after["results"], strict=True)
             if a["solved"] and not b["solved"]]
+    changes = revision_changes(first, revised)
+    lost_checks = sum(part["lost"] for row in changes.values() for part in row.values())
+    after["eligible"] = after["eligible"] and not lost and lost_checks == 0
     require(original == snapshots(), "snapshot_changed")
     results = dict(study=version(), pilot=True, initial=before, final=after, recovered=rescued,
-                   lost=lost, cost=dict(initial=initial_cost, retry=retry_cost),
-                   eligible=after["eligible"] and not lost, applied=False)
+                   lost=lost, revision_changes=changes, retry_losses=lost_checks,
+                   cost=dict(initial=initial_cost, retry=retry_cost),
+                   eligible=after["eligible"], applied=False)
     key = fingerprint(["report", version(), files, retry, previous, proposals])
     changes = {k: delta(original[k][1], value, TASKS[k].name + ".py") for k, value in final.items()}
     saved(key, dict(ledgers=[*files, *retry], results=results, diffs=changes))

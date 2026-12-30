@@ -77,6 +77,20 @@ def controls():
                 starter_solved=sum(START[k] == expected[k] for k in TASKS))
 
 
+def negative_controls():
+    """A visible-only answer and two out-of-scope edits must never pass all checks."""
+    source = snapshots()
+    partial = "def byte_count(value):\n    return 3 if value == 'a' else 4\n"
+    extra = source["T02"][0] + "\ndef extra():\n    return 1\n"
+    changed = source["T03"][0].replace("catalog, ref):", "catalog, ref, arg=1):", 1)
+    result = evaluate({"T01": partial, "T02": extra, "T03": changed}, hidden=True)
+    require(result["T01"]["bits"] == "110000" and result["T01"]["reason"] == "mismatch",
+            "split_control")
+    require(all(result[k]["bits"] == "000000" and result[k]["reason"] == "ValueError"
+                for k in ("T02", "T03")), "scope_control")
+    return 3
+
+
 def summarize(submissions, grades):
     require(list(submissions) == list(grades) == list(TASKS), "function_coverage")
     results = []

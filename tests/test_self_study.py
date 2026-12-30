@@ -92,6 +92,19 @@ class UnitChecks(unittest.TestCase):
                     grade.controls()
             self.assertEqual(grade.controls()["reference_checks"], 36)
 
+    def test_negative_controls_require_the_expected_cause_of_failure(self):
+        ok = reports(dict(T01="110000", T02="000000", T03="000000"))
+        for key in ("T02", "T03"):
+            ok[key]["reason"] = "ValueError"
+        with patch.object(grade, "evaluate", return_value=ok):
+            self.assertEqual(grade.negative_controls(), 3)
+            ok["T02"]["reason"] = "mismatch"
+            with self.assertRaisesRegex(AstraError, "scope_control"):
+                grade.negative_controls()
+            ok["T01"]["bits"] = "111111"
+            with self.assertRaisesRegex(AstraError, "split_control"):
+                grade.negative_controls()
+
 
 class Controller(unittest.TestCase):
     def setUp(self):
@@ -99,7 +112,8 @@ class Controller(unittest.TestCase):
         self.enterContext(patch.object(study, "CACHE", self.root))
         self.enterContext(patch.object(study, "version", return_value="unit"))
         self.enterContext(patch.object(study, "controls", return_value=dict(
-            study="unit", tasks=6, reference_checks=36, starter_solved=1)))
+            study="unit", tasks=6, reference_checks=36, starter_checks=20, starter_solved=1)))
+        self.enterContext(patch.object(study, "negative_controls", return_value=3))
         self.enterContext(patch.object(study, "read_run", side_effect=self.read))
         self.guest = self.enterContext(patch.object(study, "evaluate"))
         self.records = {}
@@ -153,6 +167,13 @@ class Controller(unittest.TestCase):
         with self.assertRaisesRegex(AstraError, "study_key"):
             study.saved("../outside")
         self.assertEqual([p.key for p in study.prompts(self.files, None)], self.wrong)
+
+    def test_proof_binds_starter_and_negative_controls(self):
+        key = study.fingerprint(["controls", "unit"])
+        study.saved(key, dict(study="unit", tasks=6, reference_checks=36,
+                              starter_checks=20, starter_solved=1, negative_controls=2))
+        with self.assertRaisesRegex(AstraError, "study_controls"):
+            study.start()
 
     def test_retry_scope_and_examples(self):
         self.initial()
@@ -214,3 +235,26 @@ class Controller(unittest.TestCase):
         out = study.score(self.files, [])
         self.assertFalse(out["eligible"])
         self.assertEqual(out["cost"]["retry"]["requests"], 0)
+
+    def test_loss_on_partial_first_answer_stops_expansion(self):
+        self.initial()
+        self.write(self.retry, self.files, None, "def example(): pass")
+        # T01 learned a new hidden case on its first response. It loses that case
+        # on retry but retains every passing test in the original faulty file.
+        first = reports(dict(grade.START, T01="101010"))
+        final = reports(dict(dict.fromkeys(self.wrong, "111111"), T01="110111"))
+        self.guest.side_effect = [first, final]
+        out = study.score(self.files, self.retry)
+        self.assertEqual(out["final"]["lost"], 0)
+        self.assertEqual(out["final"]["solved"], 5)
+        self.assertEqual(out["retry_losses"], 1)
+        self.assertEqual(out["revision_changes"]["T01"]["hidden"]["lost"], 1)
+        self.assertFalse(out["eligible"])
+        self.assertFalse(out["final"]["eligible"])
+
+    def test_visible_results_cannot_change_after_preparation(self):
+        self.initial()
+        self.write(self.retry, self.files, None, "pass")
+        self.guest.return_value = reports(dict.fromkeys(TASKS, "111111"))
+        with self.assertRaisesRegex(AstraError, "visible_changed"):
+            study.score(self.files, self.retry)

@@ -1,6 +1,17 @@
-# Trạng thái Astra · 28/12/2026
+# Trạng thái Astra · 30/12/2026
 
-**Mốc hiện tại** — Gói 1.22, nhánh `main`. [Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+**Mốc hiện tại** — Gói 1.22B và phần thử nghiệm 1.23, nhánh `main`.
+[Kho mã công khai](https://github.com/HohoHocCode/astra-agent).
+
+- `7c71505` bổ sung phép so sánh hai cách sửa lời giải sai trên
+  [10 module mới](../public-pilots.md#running-the-confirmation). Bộ chấm
+  đã chạy được 197 test tham chiếu. Chưa có điểm model cho tập này.
+- `e441071` bổ sung [sáu hàm thử nghiệm](../function-repair.md) của Astra.
+  Chỉ thay đổi bản sao trong bộ nhớ. Đối chứng đạt 36/36 với mã gốc,
+  20/36 với năm lỗi cài chủ đích và một hàm giữ nguyên. Chưa có kết quả
+  model tự sửa. Cần đối chiếu với cả mã khởi đầu và lần trả lời đầu.
+- Hai lần viết lại trên cùng năm module trước chỉ giải được cùng hai bài.
+  Chưa đủ bằng chứng để đổi cách sửa mặc định.
 
 Gói này xuất phát từ `7e7fe43`. Xem [báo cáo tiếng Việt](../live-results-vi.md),
 [cách hỏi model cục bộ](../local-guide-vi.md),

@@ -7,6 +7,8 @@ from pathlib import Path
 from .protocol import CONTEXT, MODEL, parse_object, require
 
 RUNS = Path(__file__).resolve().parents[2] / "private" / "runs"
+# The generation marker only attests to a reply. Grading takes place after release.
+COMPLETION_ONLY = ("public", "revise", "improve", "ask", "cycle")
 
 
 def read_run(filename: str):

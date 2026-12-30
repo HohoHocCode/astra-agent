@@ -2,6 +2,11 @@
 
 Gói 1.22 có [hướng dẫn dùng Qwen cục bộ](local-guide-vi.md) và
 [báo cáo trên laptop 6 GB VRAM](live-results-vi.md).
+Gói 1.23 có [bài thử sửa sáu hàm của Astra](function-repair.md).
+Để kiểm tra phiên bản sáu hàm và số lượng ví dụ khi RAM thấp, chạy
+`py -3.13 -I -B -S scripts/self_study.py inspect`. Lệnh này chỉ đọc
+mã nguồn và tạo các bản sao trong bộ nhớ.
+
 Đường chạy `scripts/live.py` cần bản cài riêng đã xác minh. Các lệnh `run.py`
 vẫn chạy trên CPU và không tự mở model. Có thể kiểm tra ngay nghiên cứu
 [chọn lại nhánh và bộ nhớ](route-results.md) bằng ba lệnh sau.

@@ -4,13 +4,12 @@ from __future__ import annotations
 from collections import Counter
 import re
 
-from .ledgers import RUNS, read_run
+from .ledgers import COMPLETION_ONLY, RUNS, read_run
 from .live_metrics import dist, metrics
 from .protocol import parse_object, require
 
 # Fixed labels keep arbitrary exception text and data out of reports.
-OPERATIONS = ("protocol", "public", "revise", "cycle", "ask", "review", "repair", "readonly",
-              "study", "length", "schema")
+OPERATIONS = (*COMPLETION_ONLY, "protocol", "review", "repair", "readonly", "study", "length", "schema")
 ABORTS = ("yield_cpu", "yield_wsl", "yield_gpu", "guard_preflight_one", "guard_preflight_two",
           "guard_startup", "guard_teardown", "incomplete_tool_calls", "guard_turn",
           "worker_timeout", "worker_closed", "guard_cooldown", "missing_monitor")

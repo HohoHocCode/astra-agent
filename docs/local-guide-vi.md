@@ -114,7 +114,24 @@ py -3.13 -I -B -S -X utf8 scripts/live.py repair --mode staged --case checkout
 | 2 | Có bài không đạt hoặc câu trả lời bị cắt. |
 | 3 | Chưa đủ tài nguyên, chưa nạp engine. |
 
-## 5. Phục hồi và bảo mật
+## 5. Thử sửa hàm trong bản sao
+
+Nếu máy chưa đủ RAM để nạp model, lệnh dưới đây chỉ kiểm tra mã nguồn
+và thống kê bộ thử. Kết quả dự kiến gồm sáu hàm, năm thay đổi, 12 ví dụ
+công khai trong lời nhắc và 24 trường hợp chỉ dùng để chấm.
+
+```powershell
+py -3.13 -I -B -S -X utf8 scripts/self_study.py inspect
+```
+
+Với bộ WASI đã chuẩn bị, chạy `scripts/self_study.py controls` để kiểm tra
+đối chứng. Khi có đủ tài nguyên mới dùng `scripts/live.py improve`.
+Tên lệnh này có nghĩa là tạo **đề xuất**. Muốn biết có sửa đúng không,
+cần chấm riêng các phiên đã kết thúc bằng `prepare` rồi `score` theo
+[hướng dẫn sáu hàm](function-repair.md#reproduce-on-windows).
+Các bản diff nằm trong báo cáo cục bộ, không tự áp dụng vào mã nguồn.
+
+## 6. Phục hồi và bảo mật
 
 Đầu ra kỹ thuật nằm trong `private/runs/` và các thư mục phiên riêng của
 launcher. Không đưa các tệp này lên GitHub. Tệp thiếu bản ghi `release`
