@@ -72,3 +72,26 @@ available. Use six paired questions first, same model profile and checks.
 Include question and instructions in the 12 KiB input limit. Separate token
 usage, elapsed time, cold load and additional searches. Do not automatically
 send evidence or proposals to an agent, open an issue or submit a patch.
+
+## Before the first confirmation run
+
+The primary mode is `fast`. Freeze the retrieval and scoring code at
+`f4e9705`. The five arms, questions, labels, split and budgets are unchanged.
+Development identified three empty external searches on the eight public
+questions. Do the additional pages in `standard --no-prose` help with those
+queries? Run the same eight Dev questions against the same two projections.
+Compare exact per-question rankings, fallbacks, verified completeness,
+setup time, peak job memory and stored bytes. Use an additional, separately
+labeled public Check comparison only if at least one external arm gains a
+complete Dev question with zero losses relative to its own fast result.
+Never replace the primary run or select by Check score. The synthetic
+combined arms already have every Dev case, so a further indexing mode
+cannot improve their complete-case count there.
+
+One packet contains the question, instructions, scope, evidence and follow-up
+metadata plus a final LF. Report local raw BPE counts separately. The model
+token gate stays closed until an approved inference experiment. In Distill
+the v0.66.0 CLI prints an additional line delimiter on both output channels
+(`distill` and `expand`). Compare the normalized wire size and remove just
+that one delimiter before checking payload recovery. Preserve every original
+trailing line feed.
