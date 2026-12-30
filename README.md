@@ -10,6 +10,13 @@ loopback service and needs no commercial model quota.
 
 [Hướng dẫn tiếng Việt](docs/START_VI.md) · [Báo cáo thử nghiệm](docs/live-results-vi.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Smoke cases](docs/evaluation.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
 
+**Review a repository offline.** [Astra 1.24](docs/repowise-integration.md)
+prepares a question, source citations, import links and test suggestions for
+manual review. Try `py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Who calls validate_pear?" --format markdown`.
+Repowise is optional. The [paired study](docs/repowise-benchmarks.md) scores
+the exact code excerpts that reach the reviewer.
+[Hướng dẫn đọc mã](docs/repowise-guide-vi.md)
+
 Try the CPU path on Windows with Python 3.13 and Git. No package installation
 is required for these commands.
 

@@ -1,7 +1,7 @@
 # Working on Astra
 
 Preserve the user's approval gates and use Vietnamese for collaboration.
-The current implementation is Phase 1.22, including guarded local inference.
+The repository includes guarded local inference and the optional 1.24 evidence study.
 Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
 
 - Keep tests sequential and run them through `py -3.13 -I -B -S run.py test`.
@@ -97,3 +97,11 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   material. Never open holdout_tasks.json or eval_sealed_holdout.py. Do not run exp14.
 - Keep private paths, personal identity, raw logs and credentials out of tracked files.
 - Update the handoff and verification record when the supported workflow changes.
+- For 1.24, keep the optional CLI separate from the standard library CPU runner.
+  Preserve the source digests, questions, split and evidence checks in
+  [the registered study](docs/repowise-design.md). Never tune on Check.
+  Smoke-test a native fixture brief without optional dependencies. Use separate
+  approval for real acquisitions, index builds and provider experiments.
+  Keep the 1 GiB provider job separate from the 200 MiB core measurement.
+  Never send packets or publish raw samples. Real-model work needs a separate
+  GPU availability signal. Leave the earlier inference studies paused.

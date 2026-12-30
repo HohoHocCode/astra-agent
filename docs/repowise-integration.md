@@ -120,6 +120,26 @@ the fallback counters before attributing a benefit to the provider. The
 Distill pilot accepts eight fixed cases, including three local Git reads.
 The other five use synthetic logs. It never wraps a command from the user.
 
+### Optional text measurement
+
+Add `--detail --save-text` to a registered comparison, or `--save-text` to
+the Distill pilot. This explicitly keeps a local copy of the text under
+`private/repowise/measurements/` and prints an ID and digest. Skip this if
+you do not need the samples. The saved text does not include grading labels.
+Check `prompt_fits` separately. A serialized packet over the input cap is
+not deliverable, even if its evidence fits the selected context profile.
+
+For CPU-only token accounting, place the exact registered `vocab.json`,
+`merges.txt` and `tokenizer.json` under `private/repowise/tokenizer/`.
+Their fingerprints are in [the counter](../src/astra/repo_text.py).
+Use a separate Python 3.13 environment with `tokenizers==0.22.2` already
+installed. Run `python -I -B scripts/count_repo_tokens.py <sample-id>` in
+that environment. Compare the output digest with the recorded input digest.
+The script checks the byte-level BPE round trip and runs under a separate
+200 MiB job. These counts exclude chat formatting, retries and follow-up
+searches. They cannot satisfy the registered model-usage gate. The optional
+counter, private inputs and external provider are unnecessary in standard CI.
+
 ## Isolation, offline restore and rollback
 
 * Before provider work check available RAM (at least 3 GiB), CPU over five
