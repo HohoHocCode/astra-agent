@@ -58,6 +58,30 @@ class RepoContracts(unittest.TestCase):
             self.assertEqual(len({r.key for r in group}), size)
             self.assertEqual(sum(t.split == "dev" for t in group), dev)
             self.assertTrue(all(t.query and t.anchors for t in group))
+
+    def test_history_omits_authors_and_unsupported_rationale(self):
+        self.stub.answers["why"] = {"path": RULE, "origin_story": {
+            "total_commits": 1, "primary_author": "omitted"}, "decisions": []}
+        report = self.tool.inspect("why", RULE)
+        self.assertEqual(report["projection_commits"], 1)
+        self.assertFalse(report["upstream_history"] or report["rationale_verified"])
+        self.assertNotIn("omitted", str(report))
+
+    def test_risk_counts_have_strict_types(self):
+        card = {"dependents_count": 2, "commit_count_total": 1, "primary_owner": "omitted"}
+        self.stub.answers["risk"] = {"targets": {RULE: card}}
+        report = self.tool.inspect("risk", RULE)
+        self.assertEqual(report["direct_dependents"], 2)
+        self.assertTrue(report["projection_only"])
+        self.assertNotIn("omitted", str(report))
+        card["dependents_count"] = True
+        with self.assertRaisesRegex(AstraError, "provider_schema"):
+            self.tool.inspect("risk", RULE)
+
+    def test_unrelated_risk_answer(self):
+        self.stub.answers["risk"] = {"targets": {INTAKE: {}}}
+        with self.assertRaisesRegex(AstraError, "provider_target"):
+            self.tool.inspect("risk", RULE)
         validate_anchors("fixture", sample_files())
 
     def test_reject_wrong_anchor(self):

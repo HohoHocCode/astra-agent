@@ -118,6 +118,8 @@ docs/recovery-transfer-results.md
 docs/regression-detection.md
 docs/repository-intelligence.md
 docs/repowise-design.md
+docs/repowise-guide-vi.md
+docs/repowise-integration.md
 docs/reproducibility.md
 docs/retention-policy.md
 docs/retrieval-evaluation.md

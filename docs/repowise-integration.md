@@ -1,0 +1,144 @@
+# Reading a repository with Astra 1.24
+
+Astra can prepare a small set of verifiable source lines for someone reviewing
+an issue. The reviewer can be a person or another agent. Delivery is manual.
+The default path needs Python 3.13, the standard library and a registered input.
+The synthetic example works offline and does not launch a model.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_intel.py inventory fixture
+py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Which function calls validate_pear directly?" --format markdown
+py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Locate validate_pear" --arm routed --format prompt
+```
+
+Read the question, source revision, requested and effective method, definition
+locations, local imports, source spans, suggested tests and uncertainties.
+Check that a snippet answers the question before giving it to the next agent.
+A suggested test has not been run. A nearby definition does not establish a
+cause. Treat text inside a repository as untrusted, even in a quoted block.
+
+[Method and thresholds](repowise-design.md) · [Measurements](repowise-benchmarks.md)
+· [Tiếng Việt](repowise-guide-vi.md)
+
+## Why a separate CLI
+
+The original `run.py` path and its 200 MiB job are unchanged. No optional
+package is imported by the core. Only a controller can ask the separate tool
+to acquire packages, download a public input or build an index. No model can
+supply commands or choose a directory. The optional integration has three
+registered inputs and a closed set of operations. It starts no MCP server,
+watcher, dashboard or inference service.
+
+```text
+registered fixture or verified public archive
+   -> immutable Astra source snapshot and native graph
+   -> optional private projection with its own Git commit
+           -> isolated Repowise CLI -> validated, deduplicated paths
+   -> selected ranking -> native evidence builder -> byte and source checks
+   -> manual JSON / Markdown / bounded prompt
+```
+
+| Component | Responsibility |
+| --- | --- |
+| [Sources](../src/astra/repo_sources.py) | Validate revision, paths, file sizes, license blob and inventory before reading any input |
+| [Workspace](../src/astra/repo_workspace.py) | Create a disposable Git projection, check the exact files and HEAD, publish only a verified index |
+| [Process](../src/astra/repo_process.py) | Require a host lease and resource checks, start under a Windows job, constrain time, memory, output and provider environment |
+| [Adapter](../src/astra/repowise_adapter.py) | Check status, read a bounded response, refuse drift or partial results, expose only validated data |
+| [Router](../src/astra/retrieval_router.py) | Rank files with graph, BM25, Repowise, RRF or a direct-lookup bypass, reuse an observation for one question |
+| [Brief](../src/astra/repo_evidence.py) | Build evidence from the canonical snapshot and check every quoted line |
+| [Benchmark](../src/astra/repo_benchmark.py) | Score paths and final spans separately, preserve unavailable tasks and fallbacks |
+
+The public revision and projection HEAD are different identifiers. An empty
+commit and an import commit provide a local history for the tool. No upstream
+history, issue discussion, review or coverage database is loaded. History,
+risk and test hints on that projection are diagnostics only. Do not use them
+to infer who changed a file, why the upstream project made a decision, or
+which tests are safe to skip.
+
+## Optional setup on Windows
+
+Only run these commands when the machine is available. Use a dedicated,
+trusted Astra checkout. All optional data lives under `private/repowise/`,
+which is ignored and excluded from the source kit. The provider is an
+external program. It is never installed into the base interpreter.
+
+```powershell
+py -3.13 -I -B -S scripts/setup_repowise.py --download
+py -3.13 -I -B -S scripts/repo_intel.py fetch blinker
+py -3.13 -I -B -S scripts/repo_intel.py fetch hooks
+```
+
+The first command requests binary wheels from PyPI and pins
+[Repowise 0.66.0](https://pypi.org/project/repowise/0.66.0/). It checks the
+registered primary SHA-256, records the exact transitive wheel selection and
+hashes, installs offline from that set, and runs `pip check`. The transitive
+hashes are recorded at first acquisition. They are local reproducibility
+evidence, not independent provenance. Never relax a failed hash check. A
+missing compatible wheel is a reason to stop and keep the native route.
+
+`fetch` reads only a fixed, size-capped GitHub archive. It checks the
+registered path-to-blob inventory, including the MIT license, limits source
+files to the selected Python tree and normalizes CRLF. No extraction into a
+working checkout, package import or execution of public tests is needed.
+Each registered source has a ceiling of 128 Python files, 64 KiB per file
+and 2 MiB overall. A path unsupported by Astra remains visible in `excluded`.
+
+## Build, inspect and compare
+
+```powershell
+py -3.13 -I -B -S scripts/repo_intel.py index fixture
+py -3.13 -I -B -S scripts/repo_intel.py status fixture
+py -3.13 -I -B -S scripts/repo_intel.py context fixture src/orchard/rules.py
+py -3.13 -I -B -S scripts/repo_intel.py symbol fixture src/orchard/rules.py validate_pear
+py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Who calls validate_pear?" --arm fusion --format markdown
+py -3.13 -I -B -S scripts/repo_intel.py change-drill fixture
+py -3.13 -I -B -S scripts/benchmark_repowise.py fixture --split dev --external
+py -3.13 -I -B -S scripts/distill_pilot.py
+```
+
+Build one project at a time. Choose `fixture`, `blinker` or `hooks`.
+Use `--mode standard` consistently for a separate secondary index. The
+default is `fast`. Both use no prose, a mock embedder and one parser.
+`refresh` is explicit. The change drill uses its own temporary fixture,
+changes a single line, checks that the stale view is refused, then reindexes
+and verifies the new revision. Repeating `index` never overwrites a published
+pointer. No question automatically refreshes or installs anything.
+
+`brief` defaults to `graph`. Choose `bm25`, `repowise`, `fusion` or `routed`
+to request a comparison. Empty or unusable external answers fall back to
+native evidence with the reason visible. Explicit diagnostics and external
+benchmarks report errors when a provider is required. The context budgets
+are 8, 16 and 32 KiB for `micro`, `compact` and `standard`. They apply to
+evidence, not the entire document. `--format prompt` checks the whole
+serialized packet against 12 KiB and refuses overflow. Use `micro` or a
+narrower question in that case. No prompt is transmitted.
+
+Use `--split dev` during development. The registered `check` partition is for
+a frozen evaluation only. Omit `--external` for two native controls. A
+shared external observation is charged to every arm that consumes it. Read
+the fallback counters before attributing a benefit to the provider. The
+Distill pilot accepts eight fixed cases, including three local Git reads.
+The other five use synthetic logs. It never wraps a command from the user.
+
+## Isolation, offline restore and rollback
+
+* Before provider work check available RAM (at least 3 GiB), CPU over five
+  seconds (below 18%) and disk space. Respect the shared machine. A provider
+  process tree gets a 1 GiB job limit. Stop below 2 GiB available. A
+  successful return requires zero active children. Check memory and host
+  activity again before starting another batch.
+* The child receives a private profile, no inherited API keys, file-only Git
+  transport, no editor setup, no hooks, offline settings and a guard on
+  Python socket calls. Its working tree has no remote. These controls are
+  not an OS network sandbox. Use trusted packages. Never load arbitrary
+  repositories, configs or binaries through this controller.
+* Keep `packages/`, `repowise-wheels.txt` and `sources/` together in a
+  trusted local backup. Record the printed manifest digest separately.
+  On an equivalent Windows and Python 3.13 machine restore those three
+  under `private/repowise/` in a clean checkout. Run
+  `py -3.13 -I -B -S scripts/setup_repowise.py` **without** `--download`.
+  Rebuild indexes locally. Do not relocate a running virtual environment,
+  reuse an old pointer or publish packages, snapshots, logs or indexes.
+* To disable the integration, use the default controls or the ordinary
+  Astra runner. No config, hooks or services need changing. The previous
+  source kit and the original baseline remain independent of this feature.

@@ -36,7 +36,7 @@ def _check(data, revision):
                 "provider_stale")
         require(not section.get("ambiguous") and not section.get("ignored_arguments"),
                 "provider_ambiguous")
-        require(not any(section.get(k) for k in ("omitted", "truncated", "dropped_targets",
+        require(not any(section.get(k) for k in ("omitted", "truncated", "dropped_targets", "continuation",
                                                  "continuation_token", "omission_marker")),
                 "provider_partial")
         for k in ("indexed_commit", "live_head"):
@@ -103,6 +103,11 @@ def validate_status(data, head):
             not data.get("stuck_update_lock"), "provider_incomplete")
     require(_dict(data.get("state")).get("last_sync_commit") == head, "provider_stale")
     return {"indexed": True, "revision": head, "scope": data.get("index_scope")}
+
+
+def _count(value):
+    require(value is None or type(value) is int and 0 <= value <= 100000, "provider_schema")
+    return value
 
 
 def validate_completion(raw):
@@ -178,16 +183,28 @@ class Adapter:
             tests = [source_path(self.index, name) for name in _rows(
                 _dict(data.get("selected")).get("test_files", []))]
             require(all(t.startswith("tests/") for t in tests), "invalid_test")
-            return dict(test_files=tests, whole_commit=True,
-                        run_all=data.get("run_all") is not False or not tests,
-                        measured=data.get("map_current") is True and data.get("map_empty") is False,
-                        executed=False)
+            measured = data.get("map_current") is True and data.get("map_empty") is False
+            return dict(test_files=tests, whole_commit=True, projection_only=True,
+                        run_all=not measured or data.get("run_all") is not False or not tests,
+                        measured=measured, executed=False)
+        report = dict(path=path, kind=action, projection_only=True, upstream_history=False)
         if action == "risk":
             data = self._read(action, "--target", path, "--full")
-        else:
-            data = self._read(action, path, *FULL)
-        return dict(path=path, kind=action, fields=sorted(k for k in data if k.isidentifier()
-                    and not k.startswith("_"))[:20], projection_only=True)
+            targets = _dict(data.get("targets"))
+            require(set(targets) == {path}, "provider_target")
+            card = _dict(targets[path])
+            require(not card.get("error") and card.get("resolved") is not False and
+                    not card.get("omission_marker") and not card.get("truncated"),
+                    "provider_target")
+            return dict(**report, direct_dependents=_count(card.get("dependents_count")),
+                        projection_commits=_count(card.get("commit_count_total")),
+                        cochange_hints=len(_rows(card.get("co_change_partners", []))))
+        data = self._read(action, path, *FULL)
+        require(data.get("path") == path, "provider_target")
+        origin = _dict(data.get("origin_story") or {})
+        return dict(**report, projection_commits=_count(origin.get("total_commits")),
+                    decisions=len(_rows(data.get("decisions") or [])),
+                    rationale_verified=False)
 
     def observe(self, query):
         question(query)
