@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import ctypes
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -18,6 +19,8 @@ from .repo_provider import VERSION
 from .repo_sources import ROOT
 
 PYTHON = ROOT / "venv" / "Scripts" / "python.exe"
+LOCK = ROOT / "repowise-wheels.txt"
+READY = ROOT / "installed.sha256"
 MIB = 1 << 20
 OUTPUT_LIMIT = 2 * MIB
 
@@ -178,11 +181,18 @@ def _bounded(argv, cwd, env, seconds):
             child.stderr.close()
 
 
+def installed():
+    """An interrupted setup may have created a Python environment with no usable CLI."""
+    return (all(p.resolve() == p and p.is_file() for p in (PYTHON, READY, LOCK))
+            and LOCK.stat().st_size < 131072 and READY.stat().st_size == 64
+            and READY.read_bytes() == hashlib.sha256(LOCK.read_bytes()).hexdigest().encode())
+
+
 def cli(args, cwd, env, seconds=45, *, allow_one=False):
-    require(PYTHON.resolve() == PYTHON and PYTHON.is_file(), "not_installed")
     require(args and args[0] in {"init", "update", "status", "search", "symbol", "context",
                                   "why", "risk", "impacted-tests", "distill", "expand"},
             "unknown_operation")
+    require(installed(), "not_installed")
     argv = [str(PYTHON), "-I", "-B", "-X", "utf8", "-c", _CLI, VERSION, *args]
     code, raw, errors, peak = _bounded(argv, cwd, env, seconds)
     require(not (cwd.parent / "blocked-network").exists(), "provider_network")

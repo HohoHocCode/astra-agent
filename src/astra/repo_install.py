@@ -10,7 +10,7 @@ import tempfile
 import time
 
 from .protocol import AstraError, require
-from .repo_process import PYTHON, _bounded, isolated_env
+from .repo_process import LOCK, PYTHON, READY, _bounded, isolated_env
 from .repo_provider import VERSION
 from .repo_sources import ROOT
 from .repo_workspace import size_bytes
@@ -18,7 +18,6 @@ from .repo_workspace import size_bytes
 WHEELS = ROOT / "packages"
 CACHE = ROOT / "pip-cache"
 VENV = PYTHON.parents[1]
-LOCK = ROOT / "repowise-wheels.txt"
 PRIMARY = "344093d1fba1b36713f651bbf5faddc34e42f0ca2f2ee8cc67bf9c70f793ed50"
 WHEEL = re.compile(r"[A-Za-z0-9_+.]+-[0-9A-Za-z_+.!]+-(?:[A-Za-z0-9_.]+-){2,3}[\w.]+\.whl",
                    re.ASCII)
@@ -43,7 +42,7 @@ def manifest(folder):
 def check_base():
     require(sys.platform == "win32" and sys.version_info[:2] == (3, 13),
             "python_313_windows_required")
-    require(all(p.resolve() == p for p in (ROOT, WHEELS, VENV, LOCK, PYTHON, CACHE)),
+    require(all(p.resolve() == p for p in (ROOT, WHEELS, VENV, LOCK, PYTHON, CACHE, READY)),
             "invalid_cache")
     require((Path(sys.executable).resolve() != PYTHON), "use_base_python")
     require(not ROOT.exists() or size_bytes(ROOT) < 1900 * 1024**2, "storage_budget")
@@ -104,7 +103,12 @@ def install(*, download=False):
                         "--no-index", "--no-compile",
                         "--require-hashes", "--no-deps", "-r", str(LOCK)], WHEELS)
         run("check", [*pip, "--no-cache-dir", "check"])
+    digest = hashlib.sha256(LOCK.read_bytes()).hexdigest()
+    if not READY.exists():
+        with READY.open("xb") as stream:
+            stream.write(digest.encode())
+    require(READY.read_bytes() == digest.encode(), "wheel_mismatch")
     return dict(version=VERSION, wheel_count=len(LOCK.read_bytes().splitlines()),
-                manifest_sha256=hashlib.sha256(LOCK.read_bytes()).hexdigest(),
+                manifest_sha256=digest,
                 peaks_mib=peaks, dependency_check=True, bytes=size_bytes(ROOT),
                 elapsed_s=round(time.monotonic() - started, 2))

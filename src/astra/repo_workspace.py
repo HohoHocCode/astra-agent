@@ -10,7 +10,7 @@ import tempfile
 import time
 
 from .protocol import AstraError, encode, parse_object, require
-from .repo_process import PYTHON, cli, isolated_env
+from .repo_process import cli, installed, isolated_env
 from .repo_provider import PROJECTS, SYNTHETIC, VERSION, project_from_files
 from .repo_sources import ROOT
 from .repowise_adapter import Adapter, validate_completion
@@ -154,7 +154,8 @@ def open_workspace(project, mode):
 
 def prepare(project, mode):
     """Build in place under a new private name. Publish only a verified pointer."""
-    require(PYTHON.is_file(), "not_installed")
+    require(installed(), "not_installed")
+    started = time.monotonic()
     directory = _directory(project, mode)
     directory.mkdir(parents=True, exist_ok=True)
     require(not (directory / "current.json").exists(), "index_exists")
@@ -166,13 +167,14 @@ def prepare(project, mode):
     record = dict(head=head, folder=root.name, version=VERSION)
     with (directory / "current.json").open("xb") as stream:
         stream.write(encode(record))
-    return {**result, "mode": mode, "version": VERSION}
+    return {**result, "mode": mode, "version": VERSION,
+            "including_projection_s": round(time.monotonic() - started, 3)}
 
 
 def change_drill(project, mode):
     """Measure an actual update on a fresh fixture. Never alter a published index."""
     require(project.name == SYNTHETIC and mode in MODES, "unknown_project")
-    require(PYTHON.is_file() and ROOT.resolve() == ROOT, "not_installed")
+    require(installed() and ROOT.resolve() == ROOT, "not_installed")
     require(size_bytes(ROOT) < 1900 * 1024**2, "storage_budget")
     with tempfile.TemporaryDirectory(prefix="drill-", dir=ROOT) as tmp:
         root = Path(tmp).resolve()
@@ -209,9 +211,9 @@ def change_drill(project, mode):
 
 def optional_adapter(project, mode):
     """No auto-install, network fetch, update or indexing from a question."""
-    if not PYTHON.is_file():
-        return None, "not_installed"
     try:
+        if not installed():
+            return None, "not_installed"
         return Adapter(project.index, open_workspace(project, mode)), None
     except AstraError as exc:
         return None, exc.code

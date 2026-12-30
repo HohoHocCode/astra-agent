@@ -94,8 +94,7 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(env["REPOWISE_PARSE_WORKERS"], "1")
 
     def test_missing_provider_does_not_trigger_network(self):
-        with patch("astra.repo_workspace.PYTHON") as binary:
-            binary.is_file.return_value = False
+        with patch("astra.repo_workspace.installed", return_value=False):
             self.assertEqual(optional_adapter(self.project, "fast"), (None, "not_installed"))
 
     def test_reject_unknown_workspace(self):

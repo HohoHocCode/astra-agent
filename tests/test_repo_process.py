@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from astra.protocol import AstraError
 from astra.repo_install import manifest
-from astra.repo_process import _bounded, cli, exclusive
+from astra.repo_process import _bounded, cli, exclusive, installed
 from astra.repo_samples import fixture
 from astra.repo_workspace import change_drill, open_workspace, _directory
 
@@ -25,6 +25,18 @@ class ProvisionTest(unittest.TestCase):
     def test_wrong_primary_rejected(self):
         with self.assertRaisesRegex(AstraError, "wheel_mismatch"):
             manifest(self.root)
+
+    def test_interrupted_environment_never_reports_ready(self):
+        lock, marker = self.root / "lock", self.root / "ready"
+        with patch("astra.repo_process.PYTHON", self.wheel), patch(
+                "astra.repo_process.LOCK", lock), patch("astra.repo_process.READY", marker):
+            self.assertFalse(installed())
+            lock.write_bytes(b"local example")
+            self.assertFalse(installed())
+            marker.write_bytes(sha256(lock.read_bytes()).hexdigest().encode())
+            self.assertTrue(installed())
+            lock.write_bytes(b"other")
+            self.assertFalse(installed())
 
     def test_only_hash_locked_wheels(self):
         dependency = self.root / "example_pkg-1.0-cp313-cp313-win_amd64.whl"
