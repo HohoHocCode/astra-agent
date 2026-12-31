@@ -78,6 +78,8 @@ def brief(project, router, arm, profile="micro", *, variant=DEFAULT_OPTION, trac
         ctx = pack(index, hits, scored, policy, limit, clipped, trace)
         given = FixedInput(index, router.graph, router.query, ranking, ctx)
         out = packet(project, given, arm, profile)
+        # Keep the in-memory v2 object identical to its decoded wire representation.
+        out["imports"] = [list(pair) for pair in out["imports"]]
         # Retain the original signals even for a ranked path with no selected snippets.
         out.update(schema=VERSION, builder=variant, rank_signals=[list(h.reasons) for h in hits])
         over = byte_count(out) + 1 - PROMPT_LIMIT

@@ -59,7 +59,9 @@ def _bounds(node):
         a = min([a, *(d.lineno for d in node.decorator_list)])
     if isinstance(node, DEFS + BLOCK):
         first = node.cases[0].pattern if isinstance(node, ast.Match) else node.body[0]
-        b = max(node.lineno, first.lineno - 1)
+        # A decorator belongs to the child, even when it is the first class member.
+        first_line = min([first.lineno, *(d.lineno for d in getattr(first, "decorator_list", ()))])
+        b = max(node.lineno, first_line - 1)
         if isinstance(node, ast.ExceptHandler) and node.type:
             b = max(b, node.type.end_lineno)
     return a, b
