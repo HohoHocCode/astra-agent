@@ -22,6 +22,12 @@ def parser():
     options = top.add_subparsers(dest="action", required=True)
     options.add_parser("fetch", help="Explicit download of a pinned MIT archive").add_argument(
         "project", choices=tuple(PINS))
+    check = options.add_parser("verify-citations", help="Check a v3 JSON reply on stdin")
+    check.add_argument("project", choices=PROJECTS)
+    check.add_argument("query")
+    check.add_argument("--sha256", required=True, help="Trusted digest from --format request")
+    check.add_argument("--arm", choices=("graph", "bm25"), default="graph")
+    check.add_argument("--recover", action="store_true")
     for name in ("inventory", "index", "refresh", "change-drill", "status", "brief",
                  "search", "context", "symbol", "why", "risk", "impacted-tests"):
         cmd = options.add_parser(name)
@@ -31,11 +37,14 @@ def parser():
         if name in ("search", "brief"):
             cmd.add_argument("query")
         if name == "brief":
-            cmd.add_argument("--builder", choices=("v1", "v2"), default="v1",
-                             help="Opt in to bounded AST excerpts with v2 (micro only)")
+            cmd.add_argument("--builder", choices=("v1", "v2", "v3"), default="v1",
+                             help="v2 statements or v3 numbered blocks (micro only)")
+            cmd.add_argument("--recover", action="store_true",
+                             help="Allow v3 to recover one explicitly named file")
             cmd.add_argument("--arm", choices=ARMS, default="graph")
             cmd.add_argument("--profile", choices=tuple(BUDGETS), default="micro")
-            cmd.add_argument("--format", choices=("json", "markdown", "prompt"), default="json")
+            cmd.add_argument("--format", choices=("json", "markdown", "prompt", "request"),
+                             default="json")
         if name in ("context", "symbol", "why", "risk", "impacted-tests"):
             cmd.add_argument("path", help="One Python file inside the selected snapshot")
         if name == "symbol":
@@ -47,6 +56,13 @@ def parser():
 
 def brief(project, args):
     build = packet
+    if getattr(args, "builder", "v1") == "v3":
+        from astra.context_builder_v3 import build as numbered
+        if args.profile != "micro":
+            raise AstraError("v3_micro_required")
+        return numbered(project, args.query, args.arm, recover=args.recover)[0]
+    if getattr(args, "recover", False) or getattr(args, "format", None) == "request":
+        raise AstraError("v3_required")
     if getattr(args, "builder", "v1") == "v2":
         if args.profile != "micro":
             raise AstraError("v2_micro_required")
@@ -83,7 +99,14 @@ def execute(args):
     project = load_project(args.project)
     if action == "inventory":
         return project.identity()
+    if action == "verify-citations":
+        from astra.repo_citations import REPLY_LIMIT, verify_reply
+        return verify_reply(project, args.query, args.arm, args.sha256,
+                            sys.stdin.buffer.read(REPLY_LIMIT + 1), recover=args.recover)
     if action == "brief":
+        if getattr(args, "builder", "v1") == "v3":
+            from astra.repo_citations import display
+            return display(brief(project, args), args.format)
         return render(brief(project, args), args.format)
     with exclusive():
         if action == "index":

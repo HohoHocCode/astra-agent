@@ -165,12 +165,14 @@ scripts/live_summary.py
 scripts/measure.py
 scripts/public_pilot.py
 scripts/replay_repo_budgets.py
+scripts/repo_ask.py
 scripts/repo_intel.py
 scripts/repowise-win-py313.txt
 scripts/restore_astra.py
 scripts/route_combo.py
 scripts/self_study.py
 scripts/setup_repowise.py
+scripts/verified_context_dev.py
 scripts/wasm_worker.py
 src/astra/__init__.py
 src/astra/_calc_suite.py
@@ -191,12 +193,14 @@ src/astra/context_benchmark.py
 src/astra/context_blinker.py
 src/astra/context_builder.py
 src/astra/context_builder_v2.py
+src/astra/context_builder_v3.py
 src/astra/context_candidates.py
 src/astra/context_cases.py
 src/astra/context_diagnostics.py
 src/astra/context_hooks.py
 src/astra/context_intent.py
 src/astra/context_packing.py
+src/astra/context_recovery.py
 src/astra/context_scoring.py
 src/astra/context_synthetic.py
 src/astra/demo.py
@@ -320,6 +324,7 @@ src/astra/regression_detection.py
 src/astra/relevance.py
 src/astra/replanner.py
 src/astra/repo_benchmark.py
+src/astra/repo_citations.py
 src/astra/repo_distill.py
 src/astra/repo_evidence.py
 src/astra/repo_install.py
@@ -387,6 +392,7 @@ tests/test_context_benchmark.py
 tests/test_context_candidates.py
 tests/test_context_packing.py
 tests/test_context_v2.py
+tests/test_context_v3.py
 tests/test_environment.py
 tests/test_experience_eval.py
 tests/test_experience_quality.py
@@ -434,6 +440,7 @@ tests/test_recovery_transfer_reliability.py
 tests/test_recovery_transfer_runner.py
 tests/test_regression_detection.py
 tests/test_repo_benchmark.py
+tests/test_repo_citations.py
 tests/test_repo_distill.py
 tests/test_repo_intel.py
 tests/test_repo_process.py
