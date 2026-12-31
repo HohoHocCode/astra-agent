@@ -2,7 +2,8 @@
 from dataclasses import replace
 import unittest
 
-from astra.context_benchmark import compare_one, decision, paired
+from astra.context_benchmark import FROZEN, compare_one, decision, paired, study
+from astra.context_builder_v2 import DEFAULT_OPTION
 from astra.context_cases import Case, dataset
 from astra.context_diagnostics import baseline_trace, classify, grade, oracle, percentile, summarize
 from astra.protocol import AstraError
@@ -17,6 +18,13 @@ def run_rows(n=16, ok=6, bpe=1000, p95=10):
 
 
 class StudyDecisionTests(unittest.TestCase):
+    def test_confirmation_constraints_precede_source_access(self):
+        self.assertEqual(FROZEN, "no-intent")
+        self.assertEqual(DEFAULT_OPTION, FROZEN)
+        for kwargs in (dict(controls=True, counter=len), dict(counter=None)):
+            with self.assertRaisesRegex(AstraError, "confirmation_locked"):
+                study("check", lambda: None, **kwargs)
+
     def test_development_two_gains(self):
         base = run_rows()
         candidate = dict(run_rows(ok=8), gains=["a", "b"])

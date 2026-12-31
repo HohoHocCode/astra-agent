@@ -6,7 +6,7 @@ import json
 from statistics import median
 from time import perf_counter_ns
 
-from .context_builder_v2 import brief
+from .context_builder_v2 import DEFAULT_OPTION, brief
 from .context_cases import PUBLIC, dataset
 from .context_diagnostics import PROMPT_LIMIT, baseline_trace, grade, oracle, summarize
 from .context_scoring import POLICIES
@@ -16,8 +16,8 @@ from .retrieval_router import Router
 
 RANKERS = ("bm25", "graph")
 ALL = ("C0", *POLICIES)
-# Filled from a complete measured Dev pass. Check is unavailable until then.
-FROZEN = None
+# Chosen on the 16 public Dev questions at 2d2abe9, before confirmation.
+FROZEN = "no-intent"
 
 
 def paired(rows, control):
@@ -111,7 +111,8 @@ def compare_one(project, case, arm, variants, guard, counter=None, samples=None,
 def study(split, guard, *, counter=None, save=None, detail=False, controls=False):
     require(split in ("dev", "check", "synthetic"), "unknown_split")
     if split == "check":
-        require(FROZEN in POLICIES and not controls and counter is not None,
+        require(FROZEN == DEFAULT_OPTION and FROZEN in POLICIES and not controls
+                and counter is not None,
                 "confirmation_locked")
         variants = ("C0", FROZEN)
     else:

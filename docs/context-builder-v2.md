@@ -6,6 +6,22 @@ Astra 1.25 introduces an opt-in Python statement selector behind
 [consumer guide](context-builder-guide-vi.md) or the
 [paired study](context-builder-results.md).
 
+## Frozen choice for 1.25
+
+The [registered rule](context-builder-design.md) selected `no-intent` on
+public Dev at `2d2abe9`. BM25 C0 covered all required lines in 4/16 questions
+and 19/59 individual lines. The chosen arm covered 10/16 and 43/59 with
+six gains and no losses. Its raw BPE total fell from 41,957 to 39,175.
+The measured p95 went from 11.60 to 43.90 ms. All 352 final Dev packets
+matched the bytes at `836cd45`. Source and case digests are locked in
+[the registry](../src/astra/context_cases.py).
+
+`--builder v2` uses global incremental coverage (P3), local static
+relations and an overlap penalty. It retains identifiers, quoted text and
+lexical terms. The analyzer can still show the detected intents. This
+choice disables the role and test-file bonuses based on those intents.
+The ordinary `brief` command still uses Graph and v1.
+
 ## From question to verified excerpt
 
 ```text
@@ -93,6 +109,15 @@ network request is needed. Use `--save-text` only for an explicit private
 audit. It writes local samples via the existing 1.24 private cache.
 The returned sample IDs and digests refer to packets, excluding grading
 labels. `--detail` includes task scores and should remain local.
+
+With those tables, the fixed Check command compares only C0 with the
+frozen arm on each native ranking. It cannot run without `--tokens`.
+For an independent reproduction on the same revision use the following
+command. Reproduction after seeing Check is not a new blind evaluation.
+
+```powershell
+python -I -B scripts/benchmark_context.py check --tokens
+```
 
 Each v2 packet has the full ordered rank signals, even when a path was
 dropped from evidence. The `replay` function takes the project, complete

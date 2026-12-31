@@ -16,7 +16,7 @@ from .repo_provider import Observation, source_path
 from .retrieval_router import ARMS, Ranking
 
 VERSION = "astra.repo-brief.v2"
-DEFAULT_OPTION = "C4"
+DEFAULT_OPTION = "no-intent"
 PROMPT_LIMIT = 12 * 1024
 
 
