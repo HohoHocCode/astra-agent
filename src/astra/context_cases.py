@@ -13,6 +13,23 @@ from .repo_sources import load_project
 
 GROUPS = ("definition", "caller", "dependency", "bug", "impact", "test")
 PUBLIC = ("blinker", "hooks")
+PINS = {
+    "synthetic.dev": (
+        "6d28869be2a5e4d27a2e2aa476e177737bf8ab20cbb5d6f1aa610087bccc349f",
+        "de6671bbd1f57e837d72e82bab4d8447af26fcedb244d754e29c30c756509d6a"),
+    "blinker.dev": (
+        "c5586d44e9925a97855c92a72ac589d1bcb04570a1996c9d27f057edef73797f",
+        "9a6624f42674cd19cac0ce25c618034e37753f6279583b27835740ad4e5d8d7e"),
+    "blinker.check": (
+        "c5586d44e9925a97855c92a72ac589d1bcb04570a1996c9d27f057edef73797f",
+        "04a76e8ec2a575a0a1bf441554c1b315618082f9a72989f1323c5de634e85fe2"),
+    "hooks.dev": (
+        "700609670403e0712f91e7034afc5d41826e55bfa1d40b5c675d9e11996f6627",
+        "31638b45b8e7aeecd4e7fe3822fa1e375d7b13f52464ae069a5b2c55caa5957a"),
+    "hooks.check": (
+        "700609670403e0712f91e7034afc5d41826e55bfa1d40b5c675d9e11996f6627",
+        "559858dd03f2f5228cdf672d3fdb3198db62bd56fe78ce15d3ca3ae7675d82c4"),
+}
 
 
 @dataclass(frozen=True)
@@ -68,6 +85,10 @@ def dataset(name, split):
             all(n == expected // 6 for n in counts.values())), "case_groups")
     for c in cases:
         c.validate(project.index)
+    raw = json.dumps([vars(c) for c in cases], ensure_ascii=False,
+                     sort_keys=True, separators=(",", ":")).encode()
+    require(PINS[name + "." + split] == (project.index.digest, hashlib.sha256(raw).hexdigest()),
+            "register_changed")
     return project, cases
 
 
@@ -87,9 +108,8 @@ def registration():
                 require(c.required not in old, "duplicate_target")
                 old.add(c.required)
                 queries.add(norm(c.query))
-            raw = json.dumps([vars(c) for c in cases], ensure_ascii=False,
-                             sort_keys=True, separators=(",", ":")).encode()
-            result[name + "." + split] = dict(
+            label = name + "." + split
+            result[label] = dict(
                 count=len(cases), groups=dict(sorted(Counter(c.group for c in cases).items())),
-                snapshot=project.index.digest, register_sha256=hashlib.sha256(raw).hexdigest())
+                snapshot=project.index.digest, register_sha256=PINS[label][1])
     return result
