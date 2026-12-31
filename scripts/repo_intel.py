@@ -31,6 +31,8 @@ def parser():
         if name in ("search", "brief"):
             cmd.add_argument("query")
         if name == "brief":
+            cmd.add_argument("--builder", choices=("v1", "v2"), default="v1",
+                             help="Opt in to bounded AST excerpts with v2 (micro only)")
             cmd.add_argument("--arm", choices=ARMS, default="graph")
             cmd.add_argument("--profile", choices=tuple(BUDGETS), default="micro")
             cmd.add_argument("--format", choices=("json", "markdown", "prompt"), default="json")
@@ -44,16 +46,21 @@ def parser():
 
 
 def brief(project, args):
+    build = packet
+    if getattr(args, "builder", "v1") == "v2":
+        if args.profile != "micro":
+            raise AstraError("v2_micro_required")
+        from astra.context_builder_v2 import brief as build
     query = question(args.query)
     native = Router(project.index, query)
     if args.arm in ("graph", "bm25") or (args.arm == "routed" and
             direct(project.index, query, native.select("graph").hits)):
-        return packet(project, native, args.arm, args.profile)
+        return build(project, native, args.arm, args.profile)
     provider, reason = optional_adapter(project, args.mode)
     if provider:
         try:
             with exclusive():
-                return packet(project, Router(project.index, query, provider), args.arm, args.profile)
+                return build(project, Router(project.index, query, provider), args.arm, args.profile)
         except AstraError as exc:
             if exc.code not in ("cpu_busy", "memory_busy", "runtime_busy", "storage_low",
                                 "host_unknown", "windows_required"):
@@ -64,7 +71,7 @@ def brief(project, args):
         def observe(self, prompt):
             return Observation(project.index.digest, prompt, (), reason)
 
-    return packet(project, Router(project.index, query, Unavailable()), args.arm, args.profile)
+    return build(project, Router(project.index, query, Unavailable()), args.arm, args.profile)
 
 
 def execute(args):

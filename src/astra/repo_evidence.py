@@ -100,11 +100,17 @@ def render(report, fmt="json"):
         result.extend([fence + syntax, value, fence, ""])
 
     quote(report["question"])
+    if report.get("schema") == "astra.repo-brief.v2":
+        result.extend([f"Builder `{report['builder']}` · partial source excerpts",
+                       "Focus labels are navigation hints. Check the cited lines.", ""])
     result.extend(["## Source evidence", ""])
     for row in rows:
         result.extend(["### " + row["path"], "", "Ranking signals " + ", ".join(row["reasons"]), ""])
         for span in row["snippets"]:
             result.extend([f"`{row['path']}:{span['start']}-{span['end']}`", ""])
+            if "focus" in span:
+                result.extend([f"Focus at line {span['focus']} · {span['role']} · "
+                               f"`{span.get('symbol', 'module')}`", ""])
             quote(span["text"], "python")
     result.extend(["## Definitions and local imports", ""])
     result.extend(f"- `{r['name']}` at `{r['path']}:{r['line']}`" for r in report["definitions"])

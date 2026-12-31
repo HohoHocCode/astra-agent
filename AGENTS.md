@@ -105,3 +105,9 @@ Start with docs/handoffs/CURRENT_STATE.md and docs/handoffs/NEXT_STEPS.md.
   Keep the 1 GiB provider job separate from the 200 MiB core measurement.
   Never send packets or publish raw samples. Real-model work needs a separate
   GPU availability signal. Leave the earlier inference studies paused.
+- For 1.25, preserve the v1 packet bytes and the Graph default. Keep
+  v2 optional. Read [the fixed-ranking protocol](docs/context-builder-design.md).
+  Keep the independent labels out of selection. Use synthetic and public
+  Dev inputs for development. Do not tune on Check or load registered
+  archives in the dependency-free suite. Smoke-test the v2 CLI, its replay
+  and its fallback without external packages. Keep raw samples private.

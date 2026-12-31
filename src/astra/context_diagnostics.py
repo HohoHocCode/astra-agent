@@ -2,44 +2,13 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
 import math
 
 from .context_builder import _merge, _spans, byte_count
+from .context_builder_v2 import FixedInput, PROMPT_LIMIT
 from .protocol import require
 from .repo_evidence import packet, verify
 from .task_analyzer import analyze
-
-PROMPT_LIMIT = 12 * 1024
-
-
-@dataclass(frozen=True)
-class Given:
-    """Expose a fixed ranking to the old packet writer. No evidence is synthesized."""
-    router: object
-    ranking: object
-    value: dict
-
-    @property
-    def index(self):
-        return self.router.index
-
-    @property
-    def query(self):
-        return self.router.query
-
-    @property
-    def graph(self):
-        return self.router.graph
-
-    def select(self, arm):
-        require(arm == self.ranking.requested, "sample_mismatch")
-        return self.ranking
-
-    def context(self, arm, profile):
-        require(arm == self.ranking.requested and profile == self.value["profile"],
-                "sample_mismatch")
-        return self.value
 
 
 def positions(evidence):
@@ -64,7 +33,8 @@ def oracle(project, case, router, ranking):
     if size <= 8192:
         ctx = dict(profile="micro", limit=8192, bytes=size, evidence=entries,
                    omitted=[], status="partial")
-        report = packet(project, Given(router, ranking, ctx), ranking.requested)
+        view = FixedInput(router.index, router.graph, router.query, ranking, ctx)
+        report = packet(project, view, ranking.requested)
         fits = byte_count(report) + 1 <= PROMPT_LIMIT
     return dict(eligible=True, witness=fits, lower_bytes=lower)
 
@@ -76,12 +46,19 @@ def baseline_trace(index, query, hits, context):
     offered, budget = set(), set()
     dropped = {(o["path"], o["start"], o["end"]) for o in context["omitted"]}
     for p in paths:
+        # Definitions exist as raw options before v1 filters and caps them at three.
+        for symbol in index.symbols[p]:
+            offered.update((p, n) for n in range(symbol.start, symbol.end + 1))
         for ranges in _spans(index, p, terms):
-            for a, b in ranges + list(index.imports[p]):
+            for a, b in ranges:
                 for n in range(a, b + 1):
                     offered.add((p, n))
                     if (p, *ranges[0]) in dropped:
                         budget.add((p, n))
+            for a, b in index.imports[p]:
+                for n in range(a, b + 1):
+                    offered.add((p, n))
+                    budget.add((p, n))
     return dict(offered=offered, budget=budget, ranked=set(paths))
 
 
