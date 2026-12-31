@@ -35,6 +35,7 @@ docs/benchmark-selection.md
 docs/candidate-strategies.md
 docs/context-builder-design.md
 docs/context-builder-guide-vi.md
+docs/context-builder-results.md
 docs/context-builder-v2.md
 docs/context-selection.md
 docs/decisions/0001-local-first.md

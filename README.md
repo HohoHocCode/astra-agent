@@ -10,7 +10,20 @@ loopback service and needs no commercial model quota.
 
 [Hướng dẫn tiếng Việt](docs/START_VI.md) · [Báo cáo thử nghiệm](docs/live-results-vi.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Smoke cases](docs/evaluation.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
 
-**Review a repository offline.** [Astra 1.24](docs/repowise-integration.md)
+**Review a repository offline.** [Context Builder v2](docs/context-builder-v2.md)
+selects Python statements from the same ranked files within a 12 KiB
+prompt. On [24 new questions](docs/context-builder-results.md) from two
+public projects, BM25 with v2 delivered all required lines **14 times**,
+up from six with v1. It gained ten questions and lost two. The two losses
+keep v2 opt-in. This test measures citations before any model sees them.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Who calls validate_pear?" --arm bm25 --builder v2 --format markdown
+```
+
+[Hướng dẫn trích mã](docs/context-builder-guide-vi.md) · [Study design](docs/context-builder-design.md)
+
+**Original workflow.** [Astra 1.24](docs/repowise-integration.md)
 prepares a question, source citations, import links and test suggestions for
 manual review. Try `py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Who calls validate_pear?" --format markdown`.
 Repowise is optional. The [paired study](docs/repowise-benchmarks.md) scores

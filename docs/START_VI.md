@@ -1,5 +1,18 @@
 # Chạy Astra trên Windows
 
+Gói 1.25 có [hướng dẫn trích mã](context-builder-guide-vi.md) và
+[kết quả so sánh](context-builder-results.md). Chạy ngay ví dụ này để
+đọc cả lời gọi hàm và phần định nghĩa mà không cần cài thêm gói nào.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Hàm nào gọi validate_pear?" --arm bm25 --builder v2 --format markdown
+```
+
+Với cùng thứ hạng BM25, v2 đưa đủ bằng chứng vào 14/24 câu mới trên
+hai thư viện công khai, tăng từ 6/24. Hai câu từng đạt lại thiếu dòng.
+Vì vậy v2 chỉ bật khi chỉ định. Bỏ cả `--arm` và `--builder` để dùng
+Graph và v1 như cũ. Phép đo này chưa đánh giá khả năng sửa lỗi của model.
+
 Gói 1.24 có [hướng dẫn đọc mã và chuyển bằng chứng](repowise-guide-vi.md)
 và [kết quả đo](repowise-benchmarks.md). Dùng thử ngay trên bộ mẫu bằng
 `py -3.13 -I -B -S scripts/repo_intel.py brief fixture "Hàm nào gọi validate_pear?" --format markdown`.

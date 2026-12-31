@@ -2,15 +2,24 @@
 
 Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
-## Ưu tiên 1.24
+## Sau 1.25
+
+1. Dùng [ví dụ tiếng Việt](../context-builder-guide-vi.md) khi cần đọc
+   mã trên CPU. Giữ v2 tùy chọn vì có hai câu Check bị mất bằng chứng.
+   Không dùng lại Check để chỉnh trọng số, đặt quy tắc hoặc chọn model.
+2. Nếu tiếp tục nghiên cứu, dùng Dev để thử bảo toàn định nghĩa và các
+   dòng kiểm thử cần thiết trong cùng giới hạn byte. Đăng ký câu hỏi
+   mới trước khi đánh giá. Đo riêng lợi ích với người đọc hoặc model.
+3. Chỉ thử model khi chủ máy báo có tài nguyên và duyệt phạm vi.
+   Giữ các thí nghiệm 1.22B và 1.23 đang tạm dừng.
+
+## Quy trình tùy chọn của 1.24
 
 1. Bắt đầu bằng [ví dụ chỉ đọc](../repowise-guide-vi.md) và kiểm tra
    [trạng thái xác minh](../verification.md). Giữ các phiên bản nguồn,
    câu hỏi, tập Dev và Check theo [đăng ký](../repowise-design.md).
-2. [Kết quả CPU](../repowise-benchmarks.md) cho thấy BM25 đã lấy đủ file
-   nhưng còn thiếu dòng cần thiết. Đề xuất thử cách chọn đoạn trích trên
-   câu Dev mới, giữ nguyên thứ hạng và giới hạn 12 KiB cho cả đầu vào.
-   Đăng ký tập xác nhận mới trước khi kết luận. Giữ Graph mặc định.
+2. Phép so sánh đoạn trích đã thực hiện trong [gói 1.25](../context-builder-results.md).
+   Giữ riêng câu hỏi, điểm số và kết quả của [gói 1.24](../repowise-benchmarks.md).
 3. Dùng [các bước tùy chọn](../repowise-integration.md) khi máy đủ RAM
    và CPU. Không chạy song song với tác vụ nặng khác. Nếu phiên ngoài
    dừng, không tính lần dở dang vào điểm và không tăng hạn mức.

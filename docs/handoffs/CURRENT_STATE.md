@@ -1,5 +1,19 @@
 # Trạng thái Astra · 31/12/2026
 
+## Gói 1.25 · Chọn đoạn trích trên cùng danh sách file
+
+Nhánh `feature/context-builder-v2` bắt đầu từ `c2ba6cc` của 1.24.
+[Thiết kế](../context-builder-design.md) và bộ câu hỏi đã được khóa trước
+khi chọn cấu hình. Dev chọn `no-intent` tại `2d2abe9`. Đã chốt cấu hình
+ở `be715b9` trước khi đo Check đúng một lần. Xem [kết quả](../context-builder-results.md),
+[hướng dẫn sử dụng](../context-builder-guide-vi.md) và [kiểm tra CPU](../verification.md).
+
+BM25 đưa đủ dòng vào 14/24 câu Check với v2, tăng từ 6/24. Graph tăng từ
+5/24 lên 10/24. Cả hai mất hai câu cũ nên giữ mặc định Graph và v1.
+Đã kiểm tra lại 976 bản bàn giao, gồm cả Dev và bộ mẫu. Gói này không
+gọi model hay Repowise, không chạy mã nguồn của hai thư viện. Giữ các
+thử nghiệm GPU trước đó ở trạng thái tạm dừng.
+
 ## Gói 1.24 · Bàn giao bằng chứng mã nguồn
 
 Nhánh `feature/repowise-integration` xuất phát từ `6e754dd`. Astra tạo
