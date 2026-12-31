@@ -47,8 +47,10 @@ def _prepare(index, query, graph, ranking, variant, trace):
         source_path(index, hit.path)
     policy = POLICIES[variant]
     intent = interpret(query)
-    units, clipped = collect(index, hits, intent)
-    scored = score(units, graph, hits, intent, policy)
+    skipped = {}
+    units, clipped = collect(index, hits, intent, sparse=trace is None,
+                             graph=graph if policy.relations else None, skipped=skipped)
+    scored = score(units, graph, hits, intent, policy, skipped=sum(skipped.values()))
     if trace is not None:
         trace.update(ranked={h.path for h in hits}, budget=set(),
                      offered={(u.path, n) for u in units for n in range(u.start, u.end + 1)},

@@ -39,7 +39,18 @@ def windows(u):
     return tuple(dict.fromkeys(tuple(sorted(set(r))) for r in proposals))
 
 
-def offers(index, hits, scored):
+class _LineView:
+    """Split once per selected file for a single packing pass, then discard."""
+    def __init__(self, index, hits):
+        self.sources = {h.path: index.files[h.path].split("\n") for h in hits}
+
+    def lines(self, path, start, end):
+        rows = self.sources[path]
+        require(1 <= start <= end <= len(rows), "invalid_range")
+        return "\n".join(rows[start - 1:end])
+
+
+def offers(index, hits, scored, use_cost=True):
     orders = {h.path: i for i, h in enumerate(hits)}
     seen, per_path = set(), defaultdict(int)
     chosen = []
@@ -53,7 +64,7 @@ def offers(index, hits, scored):
             continue
         seen.add(key)
         per_path[u.path] += 1
-        cost = byte_count(_merge(index, u.path, variants[0], ()))
+        cost = byte_count(_merge(index, u.path, variants[0], ())) if use_cost else 0
         chosen.append(Offer(item, variants, cost, orders[u.path]))
     return chosen
 
@@ -91,18 +102,23 @@ def _entry(index, hit, plans):
 
 def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
     require(2 <= limit <= 8192, "evidence_budget")
-    remaining = offers(index, hits, scored)
+    lines = _LineView(index, hits)
+    remaining = dict(enumerate(offers(lines, hits, scored, policy.packing in ("P2", "P3"))))
     by_path = {h.path: h for h in hits}
     used, planned = {}, defaultdict(list)
+    sizes, current = {}, 2
+    order = []
     counts, served, covered = defaultdict(int), defaultdict(int), set()
     short, dropped, selections = False, 0, 0
     peak = scored[0].score if scored else 0
     if trace is not None:
         trace["choices"] = []
     while remaining and selections < MAX_PICKS:
-        pick = max(range(len(remaining)), key=lambda i:
-                   _priority(remaining[i], policy, covered, counts, served))
-        offer = remaining.pop(pick)
+        if not order:
+            # No priority changes between two successful additions. Break ties by initial rank.
+            order = sorted(remaining, key=lambda i:
+                           (_priority(remaining[i], policy, covered, counts, served), -i))
+        offer = remaining.pop(order.pop())
         item = offer.match
         u = item.unit
         path = u.path
@@ -112,15 +128,19 @@ def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
         if item.score * 5 < peak and selections >= 4:
             continue
         # Stop paying for weak signals after the most useful excerpts have been included.
-        if item.score * 2 < peak and byte_count(list(used.values())) > 5400:
+        if item.score * 2 < peak and current > 5400:
             continue
+        # Bytes of every other file are unchanged. JSON arrays use exactly one comma per join.
+        fixed = current - sizes.get(path, 0) + int(bool(used) and path not in used)
         for level, spans in enumerate(offer.variants):
             proposals = planned[path] + [(item, spans)]
-            entry = _entry(index, by_path[path], proposals)
-            trial = {**used, path: entry}
-            if byte_count(list(trial.values())) <= limit:
+            entry = _entry(lines, by_path[path], proposals)
+            size = byte_count(entry)
+            if fixed + size <= limit:
                 short |= level > 0
-                used = trial
+                used[path], sizes[path], current = entry, size, fixed + size
+                if policy.packing in ("P0", "P3"):
+                    order.clear()
                 planned[path] = proposals
                 selections += 1
                 counts[path] += 1
@@ -138,5 +158,5 @@ def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
     data = dict(profile="micro", limit=8192, bytes=byte_count(rows), evidence=rows,
                 sampled=True, narrowed=short, rejected_for_size=dropped,
                 scan_clipped=list(clipped), status="partial" if rows else "no_match")
-    require(data["bytes"] <= limit, "evidence_budget")
+    require(data["bytes"] == current <= limit, "evidence_budget")
     return data

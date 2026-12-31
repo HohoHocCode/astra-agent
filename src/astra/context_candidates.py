@@ -67,7 +67,13 @@ def _bounds(node):
     return a, b
 
 
-def statements(index, path, intent):
+def _needles(intent):
+    """Necessary substrings only. The tokenizer can reduce a terminal 'ies' to 'y'."""
+    words = {w[:-1] if w.endswith("y") and len(w) >= 3 else w for w in intent.words}
+    return tuple(sorted(words | intent.identifiers | {q.casefold() for q in intent.quotes}))
+
+
+def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), skipped=None):
     """One bounded pass per file. A truncated scan is observable in the result."""
     require(path in index.symbols, "path_not_available")
     body = index.files[path]
@@ -76,7 +82,8 @@ def statements(index, path, intent):
     except (SyntaxError, ValueError, RecursionError):
         raise AstraError("invalid_syntax") from None
     lines = body.split("\n")
-    records = []
+    records, count = [], 0
+    keys = _needles(intent) if sparse else ()
     stack = [(tree, "", None, len(lines), None)]
     while stack:
         node, owner, head, stop, guard = stack.pop()
@@ -88,12 +95,23 @@ def statements(index, path, intent):
                 head, stop, guard = (a, b), node.end_lineno, None
             # A long string, signature or chained expression must not monopolize the packet.
             for start in range(a, b + 1, MAX_BLOCK_LINES):
-                if len(records) >= MAX_UNITS:
+                if count >= MAX_UNITS:
                     return records, True
                 end = min(b, start + MAX_BLOCK_LINES - 1)
-                raw = "\n".join(lines[start-1:end])
+                raw = lines[start-1] if start == end else "\n".join(lines[start-1:end])
                 if not raw.strip():
                     continue
+                count += 1
+                if sparse:
+                    # Keep both ends of resolved calls, including aliases with no lexical hit.
+                    text = raw.casefold()
+                    if not any(w in text for w in keys):
+                        possible = edge_lines and any(n in edge_lines for n in range(start, end + 1))
+                        if not possible and not (targets and isinstance(node, DEFS)
+                                                and node.name.casefold() in targets):
+                            if skipped is not None:
+                                skipped[path] = skipped.get(path, 0) + 1
+                            continue
                 names = frozenset(w.casefold() for w in WORD.findall(raw))
                 calls = frozenset(w.casefold() for w in CALL.findall(raw))
                 if role in ("class", "definition"):
@@ -105,17 +123,28 @@ def statements(index, path, intent):
             if isinstance(node, BLOCK):
                 guard = (a, b)
         # No expression recursion. Statements in cases, exceptions and else branches survive.
-        children = [c for c in ast.iter_child_nodes(node) if isinstance(
-            c, (ast.stmt, ast.ExceptHandler, ast.match_case))]
-        stack.extend((child, owner, head, stop, guard) for child in reversed(children))
+        if isinstance(node, DEFS + BLOCK + (ast.Module, ast.match_case)):
+            children = [c for c in ast.iter_child_nodes(node) if isinstance(
+                c, (ast.stmt, ast.ExceptHandler, ast.match_case))]
+            stack.extend((child, owner, head, stop, guard) for child in reversed(children))
     return records, False
 
 
-def collect(index, hits, intent):
+def collect(index, hits, intent, *, sparse=False, graph=None, skipped=None):
     units = []
     clipped = []
+    edges = {h.path: set() for h in hits[:5]}
+    targets = {p: set() for p in edges}
+    if graph is not None and sparse:
+        for p in edges:
+            for dest, symbol, line in graph.callees[p]:
+                if dest in targets:
+                    edges[p].add(line)
+                    targets[dest].add(symbol.casefold())
     for hit in hits[:5]:
-        rows, truncated = statements(index, hit.path, intent)
+        rows, truncated = statements(index, hit.path, intent, sparse=sparse,
+                                     edge_lines=edges[hit.path], targets=targets[hit.path],
+                                     skipped=skipped)
         units.extend(rows)
         if truncated:
             clipped.append(hit.path)

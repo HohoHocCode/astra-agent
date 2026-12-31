@@ -77,10 +77,11 @@ def _role(u, kinds):
     return bonus
 
 
-def score(units, graph, hits, intent, policy):
+def score(units, graph, hits, intent, policy, *, skipped=0):
     require(policy in POLICIES.values(), "unknown_builder")
     freq = Counter(w for u in units for w in u.words)
-    weight = {word: min(10, 2 + int(log2((1 + len(units)) / (1 + n))))
+    population = len(units) + skipped  # All statements count, including zero-overlap rows.
+    weight = {word: min(10, 2 + int(log2((1 + population) / (1 + n))))
               for word, n in freq.items()}
     order = {h.path: i for i, h in enumerate(hits[:5])}
     marked, destinations = (relation_cues(graph, hits, units, intent)
