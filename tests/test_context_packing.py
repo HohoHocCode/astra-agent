@@ -1,10 +1,11 @@
 """Budget and ranking properties on in-memory code only."""
+from collections import defaultdict
 import unittest
 
 from astra.context_builder import byte_count
 from astra.context_candidates import collect
 from astra.context_intent import interpret
-from astra.context_packing import pack, windows
+from astra.context_packing import _next, _priority, offers, pack, windows
 from astra.context_scoring import POLICIES, Policy, relation_cues, score
 from astra.dependency_graph import Graph
 from astra.protocol import AstraError
@@ -41,6 +42,19 @@ def quoted(ctx):
 
 
 class ContextScoreTests(unittest.TestCase):
+    def test_skipped_statements_still_contribute_to_weights(self):
+        files = {**SAMPLE, A: SAMPLE[A] + "\n" + "total = 0\n" * 180}
+        index, hits, units, intent = candidates(files)
+        graph = Graph(index)
+        skipped = {}
+        subset, _ = collect(index, hits, intent, sparse=True, graph=graph, skipped=skipped)
+        n = sum(skipped.values())
+        self.assertGreaterEqual(n, 180)
+        self.assertEqual(len(subset) + n, len(units))
+        for policy in POLICIES.values():
+            self.assertEqual(score(units, graph, hits, intent, policy),
+                             score(subset, graph, hits, intent, policy, skipped=n))
+
     def test_alias_relationship(self):
         index, hits, units, intent = candidates()
         marked, targets = relation_cues(Graph(index), hits, units, intent)
@@ -90,6 +104,26 @@ class ContextScoreTests(unittest.TestCase):
 
 
 class ContextPackingTests(unittest.TestCase):
+    def test_lazy_priority_matches_stable_rescan(self):
+        body = "def buy():\n" + "    reserve_stock(1)\n" * 8
+        index, hits, units, intent = candidates({A: body, B: body})
+        for policy in POLICIES.values():
+            rows = score(units, Graph(index), hits, intent, policy)
+            pool = offers(index, hits, rows)
+            remaining = list(pool)
+            counts, served, covered = defaultdict(int), defaultdict(int), set()
+            for n, chosen in enumerate(_next(pool, policy, covered, counts, served)):
+                expected = max(remaining, key=lambda x: _priority(x, policy, covered,
+                                                                  counts, served))
+                self.assertIs(chosen, expected)
+                remaining.remove(expected)
+                if n % 3 != 1:  # Only accepted excerpts affect subsequent priorities.
+                    unit = chosen.match.unit
+                    counts[unit.path] += 1
+                    served[unit.path, unit.owner] += 1
+                    covered.update(chosen.match.coverage)
+            self.assertFalse(remaining)
+
     def test_call_and_definition_survive(self):
         data = selection()
         self.assertIn("def reserve_stock", quoted(data))

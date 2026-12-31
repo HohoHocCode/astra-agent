@@ -73,7 +73,28 @@ def _needles(intent):
     return tuple(sorted(words | intent.identifiers | {q.casefold() for q in intent.quotes}))
 
 
-def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), skipped=None):
+def _forms(words):
+    # All possible raw spellings of a term after the analyzer's terminal s/ies rules.
+    possible = set(words)
+    for w in words:
+        if len(w) >= 3:
+            possible.add(w + "s")
+            if w.endswith("y"):
+                possible.add(w[:-1] + "ies")
+    return {s: w for s in possible for w in tokens(s) if w in words}
+
+
+_CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
+_TERMS = re.compile(r"[^\W_]+")
+
+
+def _overlap(raw, forms):
+    text = _CAMEL.sub(" ", raw).casefold()
+    return frozenset(forms[w] for w in _TERMS.findall(text) if w in forms)
+
+
+def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), skipped=None,
+               forms=None):
     """One bounded pass per file. A truncated scan is observable in the result."""
     require(path in index.symbols, "path_not_available")
     body = index.files[path]
@@ -84,6 +105,8 @@ def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), 
     lines = body.split("\n")
     records, count = [], 0
     keys = _needles(intent) if sparse else ()
+    if forms is None:
+        forms = _forms(intent.words)
     stack = [(tree, "", None, len(lines), None)]
     while stack:
         node, owner, head, stop, guard = stack.pop()
@@ -112,13 +135,13 @@ def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), 
                             if skipped is not None:
                                 skipped[path] = skipped.get(path, 0) + 1
                             continue
-                names = frozenset(w.casefold() for w in WORD.findall(raw))
-                calls = frozenset(w.casefold() for w in CALL.findall(raw))
+                names = frozenset(map(str.casefold, WORD.findall(raw)))
+                calls = frozenset(map(str.casefold, CALL.findall(raw))) if "(" in raw else frozenset()
                 if role in ("class", "definition"):
                     calls = calls - {node.name.casefold()}
                 label = "call" if calls and role == "statement" else role
                 records.append(Unit(path, owner, head, stop, guard, start, end, label,
-                                    frozenset(tokens(raw)) & intent.words, names, calls,
+                                    _overlap(raw, forms), names, calls,
                                     any(q in raw for q in intent.quotes)))
             if isinstance(node, BLOCK):
                 guard = (a, b)
@@ -135,6 +158,7 @@ def collect(index, hits, intent, *, sparse=False, graph=None, skipped=None):
     clipped = []
     edges = {h.path: set() for h in hits[:5]}
     targets = {p: set() for p in edges}
+    forms = _forms(intent.words)
     if graph is not None and sparse:
         for p in edges:
             for dest, symbol, line in graph.callees[p]:
@@ -144,7 +168,7 @@ def collect(index, hits, intent, *, sparse=False, graph=None, skipped=None):
     for hit in hits[:5]:
         rows, truncated = statements(index, hit.path, intent, sparse=sparse,
                                      edge_lines=edges[hit.path], targets=targets[hit.path],
-                                     skipped=skipped)
+                                     skipped=skipped, forms=forms)
         units.extend(rows)
         if truncated:
             clipped.append(hit.path)

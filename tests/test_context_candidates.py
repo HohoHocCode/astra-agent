@@ -1,11 +1,12 @@
 """Tests for lexical intent and bounded statement extraction."""
 import unittest
 
-from astra.context_candidates import MAX_UNITS, collect, statements
+from astra.context_candidates import MAX_UNITS, _forms, _overlap, collect, statements
 from astra.context_intent import interpret
 from astra.protocol import AstraError
 from astra.relevance import Hit
 from astra.repository_index import RepositoryIndex
+from astra.task_analyzer import tokens
 
 PATH = "src/warehouse.py"
 
@@ -54,6 +55,24 @@ class IntentTests(unittest.TestCase):
 
 
 class StructureTests(unittest.TestCase):
+    def test_local_term_map_respects_the_analyzer(self):
+        query = "categories flags parties class glass status chỉ_số dữ_liệu Straße teaBox"
+        terms = frozenset(tokens(query))
+        forms = _forms(terms)
+        for raw in ("sendCategories(flags)", "party;parties;partys", "glass class mass",
+                    "status = statuses", "Straße CHỈ_SỐ dữ_liệu", "teaBox 111 thé",
+                    "flagsExtra 123class hidden_categories_xx", "zz", "SS"):
+            with self.subTest(raw=raw):
+                self.assertEqual(_overlap(raw, forms), terms.intersection(tokens(raw)))
+
+    def test_sparse_scan_keeps_inflections_quotes_and_camel_case(self):
+        src = "categories = 1\nsendBox = 2\nnote = 'đã trả'\nother = 0"
+        idx = RepositoryIndex({PATH: src})
+        q = interpret("category box 'đã trả'")
+        sparse, _ = statements(idx, PATH, q, sparse=True)
+        self.assertEqual([u.start for u in sparse], [1, 2, 3])
+        self.assertTrue(sparse[-1].literal)
+
     def test_decorated_async_method(self):
         body = "class Shop:\n    @classmethod\n    async def reserve(cls):\n        return 7"
         rows = units(body)

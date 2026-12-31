@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from heapq import heapify, heappop, heappush
 
 from .context_builder import _merge, byte_count
 from .protocol import require
@@ -85,6 +86,26 @@ def _priority(offer, policy, covered, counts, served):
     return ((item.score + bonus - penalty) / (1 + offer.cost / 2200),)
 
 
+def _next(choices, policy, covered, counts, served):
+    """Lazy maximum with stable ties. Every key is an upper bound until recomputed."""
+    def key(i):
+        values = _priority(choices[i], policy, covered, counts, served)
+        return (*(-v for v in values), i)
+
+    queue = [key(i) for i in range(len(choices))]
+    heapify(queue)
+    while queue:
+        old = heappop(queue)
+        i = old[-1]
+        if queue and policy.packing in ("P0", "P3"):
+            # Coverage only grows. A path count or an owner penalty only increases.
+            new = key(i)
+            if new > queue[0]:
+                heappush(queue, new)
+                continue
+        yield choices[i]
+
+
 def _entry(index, hit, plans):
     """Merge first, then charge for the actual serialized spans including provenance."""
     item = _merge(index, hit.path, [span for _, spans in plans for span in spans], hit.reasons)
@@ -103,22 +124,18 @@ def _entry(index, hit, plans):
 def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
     require(2 <= limit <= 8192, "evidence_budget")
     lines = _LineView(index, hits)
-    remaining = dict(enumerate(offers(lines, hits, scored, policy.packing in ("P2", "P3"))))
+    remaining = offers(lines, hits, scored, policy.packing in ("P2", "P3"))
     by_path = {h.path: h for h in hits}
     used, planned = {}, defaultdict(list)
     sizes, current = {}, 2
-    order = []
     counts, served, covered = defaultdict(int), defaultdict(int), set()
     short, dropped, selections = False, 0, 0
     peak = scored[0].score if scored else 0
     if trace is not None:
         trace["choices"] = []
-    while remaining and selections < MAX_PICKS:
-        if not order:
-            # No priority changes between two successful additions. Break ties by initial rank.
-            order = sorted(remaining, key=lambda i:
-                           (_priority(remaining[i], policy, covered, counts, served), -i))
-        offer = remaining.pop(order.pop())
+    for offer in _next(remaining, policy, covered, counts, served):
+        if selections >= MAX_PICKS:
+            break
         item = offer.match
         u = item.unit
         path = u.path
@@ -139,8 +156,6 @@ def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
             if fixed + size <= limit:
                 short |= level > 0
                 used[path], sizes[path], current = entry, size, fixed + size
-                if policy.packing in ("P0", "P3"):
-                    order.clear()
                 planned[path] = proposals
                 selections += 1
                 counts[path] += 1
