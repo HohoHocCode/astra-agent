@@ -1,5 +1,72 @@
 # Verification record — 2026-12-31
 
+## Phase 1.25 · Context Builder v2
+
+The [registered study](context-builder-design.md) uses new questions on
+two pinned Python projects. `2d2abe9` selected the candidate on Dev and
+`be715b9` froze it before a single Check run. The [results](context-builder-results.md)
+show a gain in complete BM25 evidence from 6/24 to 14/24. Two paired
+losses failed the recommendation rule. Graph and v1 remain the defaults.
+The study used no GPU, model invocation, upstream code execution or live
+provider query.
+
+### Source and packet checks
+
+* The 101 focused standard-library tests passed at `be715b9`. They cover
+  statement boundaries, scoring, stable selection, escaped and multibyte
+  budgets, byte-exact reproduction and refusal of altered evidence.
+* Independent readback of 976 saved prompts checked packet and evidence
+  sizes, digests, rankings, source lines, counts and raw Qwen BPE.
+  All 352 optimized public Dev packets matched the earlier implementation.
+  The readback peaked at 114.99 MiB in the 200 MiB job. Samples stay private.
+* The [CLI examples](context-builder-guide-vi.md) at `8be01f3` verified
+  `intake.py` line 4 and `rules.py` line 1 on the Vietnamese fixture,
+  `_utilities.py` line 60 in Blinker and `_impl.py` line 126 in
+  pyproject-hooks. The prompts used 2,359, 4,685 and 8,510 UTF-8 bytes.
+  Markdown, detailed analysis and byte-exact v2 replay all agreed.
+  Default and explicit v1 prompt bytes agreed for all three queries.
+* `scripts/replay_repo_budgets.py` recovered all 100 archived v1 Dev
+  prompts byte for byte before comparing micro, compact and standard
+  budgets. These included 60 fixture prompts and 20 for each public
+  project. Replay never contacts a provider.
+
+### Local Windows regression checks
+
+At `8be01f3` the two sequential suites ran with CPython 3.13 and
+`ResourceWarning` treated as an error.
+
+```powershell
+py -3.13 -I -B -S -W error::ResourceWarning scripts/measure.py test
+py -3.13 -I -B -S -W error::ResourceWarning run.py test
+```
+
+| Entry point | Passed | Seconds | Peak job MiB | Children remaining |
+| --- | ---: | ---: | ---: | ---: |
+| `scripts/measure.py test` | 1,151/1,151 | 338.912 | 147.53 of 200 | 0 |
+| `run.py test` | 1,151/1,151 | 345.930 | unmeasured | unmeasured |
+
+The test names and order agreed. The measured parent working set peaked
+at 75.65 MiB. All 430 scripted smoke cases passed separately. Local runs
+of the [Windows workflow](../.github/workflows/cpu.yml) also checked
+the protocol and agent, cross-process resume, controlled editing, worker,
+checkout, planning, storage, analysis, sandbox, generalization, recovery
+transfer and route controls. The retrieval command verified 216 comparisons,
+selected Graph and met its targets. R05 used four calls and produced
+no writes.
+
+A host-level monitor interrupted an earlier measured suite and a separate
+experience comparison when available RAM fell below 2 GiB. We excluded
+the incomplete runs and restarted each affected step after fresh
+admission. None of these checks repeated the 1.25 confirmation.
+
+### Recovery
+
+The source allowlist covers 434 files, including the new guides, study,
+scripts and tests. The optional archives, tokenizer tables, model files
+and raw runs stay outside Git and the offline package. Use the
+[recovery guide](recovery-guide-vi.md) and an independently retained
+reference to check the bundle.
+
 ## Phase 1.24 · Repository evidence
 
 The [registered comparison](repowise-design.md) starts at `6e754dd`.
