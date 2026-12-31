@@ -111,6 +111,12 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(rows[3].guard, (3, 3))
         self.assertEqual(rows[-1].role, "call")
 
+    def test_visit_all_branches_once_in_order(self):
+        body = ("try:\n    for item in items:\n        if item:\n            act()\n"
+                "        else:\n            fail()\n    else:\n        done()\n"
+                "except* ValueError:\n    raise\nelse:\n    ok()\nfinally:\n    close()")
+        self.assertEqual([u.start for u in units(body)], [1, 2, 3, 4, 6, 8, 9, 10, 12, 14])
+
     def test_match_cases(self):
         rows = units("match units:\n    case 1:\n        reserve()\n    case _:\n        raise KeyError")
         self.assertEqual([u.start for u in rows], [1, 3, 5])

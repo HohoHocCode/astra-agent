@@ -11,6 +11,8 @@ from .protocol import require
 SHORT_SCOPE = 26
 PER_FILE = 24
 MAX_PICKS = 18
+# Even a standalone, one-digit focused snippet must carry these fields.
+MIN_FOCUS = byte_count(dict(start=1, end=1, text="", focus=1, role=""))
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +123,21 @@ def _entry(index, hit, plans):
     return item
 
 
+def _cannot_add(lines, offer, previous, slack):
+    """Bound only isolated insertions. Merging existing spans may recover metadata bytes."""
+    u = offer.match.unit
+    if slack >= MIN_FOCUS + len(u.role) + len(lines.sources[u.path][u.start - 1]):
+        return False  # A character count is only a lower bound on encoded size.
+    if previous:
+        # Every narrower variant is contained in the first. A touching range, even
+        # a shared header, needs the full merge and exact byte calculation.
+        for a, b in offer.variants[0]:
+            for span in previous["snippets"]:
+                if a <= span["end"] + 1 and b >= span["start"] - 1:
+                    return False
+    return True
+
+
 def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
     require(2 <= limit <= 8192, "evidence_budget")
     lines = _LineView(index, hits)
@@ -149,7 +166,9 @@ def pack(index, hits, scored, policy, limit, clipped=(), trace=None):
             continue
         # Bytes of every other file are unchanged. JSON arrays use exactly one comma per join.
         fixed = current - sizes.get(path, 0) + int(bool(used) and path not in used)
-        for level, spans in enumerate(offer.variants):
+        variants = (() if _cannot_add(lines, offer, used.get(path), limit - current)
+                    else offer.variants)
+        for level, spans in enumerate(variants):
             proposals = planned[path] + [(item, spans)]
             entry = _entry(lines, by_path[path], proposals)
             size = byte_count(entry)

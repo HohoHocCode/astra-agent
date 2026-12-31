@@ -49,6 +49,16 @@ class BuilderV2Tests(unittest.TestCase):
         self.assertIn(("src/orchard/intake.py", 4), seen)
         self.assertIn(("src/orchard/rules.py", 1), seen)
 
+    def test_packet_rejects_equal_size_damage_after_selection(self):
+        ctx = brief(self.project, self.router, "bm25")["context"]
+        span = ctx["evidence"][0]["snippets"][0]
+        span["text"] = span["text"].replace("pear", "lime")
+        self.assertIn("lime", span["text"])
+        with patch("astra.context_builder_v2.pack", return_value=ctx):
+            with self.assertRaisesRegex(AstraError, "evidence_mismatch"):
+                brief(self.project, self.router, "bm25")
+
+
     def test_markdown_discloses_partial_input(self):
         data = brief(self.project, self.router, "graph")
         md = render(data, "markdown")

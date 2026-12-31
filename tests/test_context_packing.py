@@ -1,6 +1,7 @@
 """Budget and ranking properties on in-memory code only."""
 from collections import defaultdict
 import unittest
+from unittest.mock import patch
 
 from astra.context_builder import byte_count
 from astra.context_candidates import collect
@@ -104,6 +105,15 @@ class ContextScoreTests(unittest.TestCase):
 
 
 class ContextPackingTests(unittest.TestCase):
+    def test_isolated_focus_bound_matches_unconditional_serialization(self):
+        files = {A: "def reserve_stock():\n" + "    hold()\n" * 33,
+                 B: "\n\n\n".join(f"def hold_{n}():\n    return 'đã giữ'" for n in range(7))}
+        for limit in (2, 90, 175, 260, 390, 660, 768, 1024, 1500):
+            with self.subTest(limit=limit):
+                current = selection(files, "hold reserve_stock", limit=limit)
+                with patch("astra.context_packing._cannot_add", return_value=False):
+                    self.assertEqual(current, selection(files, "hold reserve_stock", limit=limit))
+
     def test_lazy_priority_matches_stable_rescan(self):
         body = "def buy():\n" + "    reserve_stock(1)\n" * 8
         index, hits, units, intent = candidates({A: body, B: body})

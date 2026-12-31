@@ -122,8 +122,8 @@ def score(units, graph, hits, intent, policy, *, skipped=0):
                 value = max(1, value // 2)
             if u.role == "import" and "dependency" not in kinds:
                 value = max(1, value - 5)
-            bonus = _role(u, kinds)
-            if u.path.startswith("tests/") and kinds & {"test", "impact"}:
+            bonus = _role(u, kinds) if kinds else 0
+            if kinds and u.path.startswith("tests/") and kinds & {"test", "impact"}:
                 bonus += 7
             if bonus:
                 reasons.append("intent")

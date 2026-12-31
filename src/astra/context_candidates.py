@@ -12,6 +12,18 @@ from .task_analyzer import tokens
 
 BLOCK = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith,
          ast.Match, ast.Try, ast.TryStar, ast.ExceptHandler)
+SCOPES = frozenset(DEFS)
+GUARDS = frozenset(BLOCK)
+COMPOSITE = SCOPES | GUARDS
+LOOPS_AND_IF = (ast.If, ast.While, ast.For, ast.AsyncFor)
+ROLES = {
+    **dict.fromkeys(BLOCK, "condition"),
+    **dict.fromkeys((ast.Try, ast.TryStar, ast.ExceptHandler, ast.Raise), "error"),
+    **dict.fromkeys((ast.Import, ast.ImportFrom), "import"),
+    **dict.fromkeys((ast.Assign, ast.AnnAssign, ast.AugAssign), "assign"),
+    ast.FunctionDef: "definition", ast.AsyncFunctionDef: "definition", ast.ClassDef: "class",
+    ast.Assert: "assert", ast.Return: "return",
+}
 MAX_UNITS = 1536
 MAX_BLOCK_LINES = 18
 CALL = re.compile(r"\b([^\W\d]\w*)\s*\(")
@@ -34,33 +46,31 @@ class Unit:
 
 
 def kind(node):
-    if isinstance(node, DEFS):
-        return "class" if isinstance(node, ast.ClassDef) else "definition"
-    if isinstance(node, (ast.Import, ast.ImportFrom)):
-        return "import"
-    if isinstance(node, (ast.Try, ast.TryStar, ast.ExceptHandler, ast.Raise)):
-        return "error"
-    if isinstance(node, BLOCK):
-        return "condition"
-    if isinstance(node, ast.Assert):
-        return "assert"
-    if isinstance(node, ast.Return):
-        return "return"
-    if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
-        return "assign"
     if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
         return "doc"
-    return "statement"
+    return ROLES.get(type(node), "statement")
+
+
+def _children(node):
+    """Statement lists in AST field order, without walking expressions or arguments."""
+    if isinstance(node, ast.Match):
+        return node.cases
+    if isinstance(node, (ast.Try, ast.TryStar)):
+        return node.body + node.handlers + node.orelse + node.finalbody
+    if isinstance(node, LOOPS_AND_IF):
+        return node.body + node.orelse
+    return node.body
 
 
 def _bounds(node):
     a, b = node.lineno, node.end_lineno
-    if isinstance(node, DEFS):
-        a = min([a, *(d.lineno for d in node.decorator_list)])
-    if isinstance(node, DEFS + BLOCK):
+    if type(node) in SCOPES and node.decorator_list:
+        a = node.decorator_list[0].lineno
+    if type(node) in COMPOSITE:
         first = node.cases[0].pattern if isinstance(node, ast.Match) else node.body[0]
         # A decorator belongs to the child, even when it is the first class member.
-        first_line = min([first.lineno, *(d.lineno for d in getattr(first, "decorator_list", ()))])
+        decorators = getattr(first, "decorator_list", ())
+        first_line = decorators[0].lineno if decorators else first.lineno
         b = max(node.lineno, first_line - 1)
         if isinstance(node, ast.ExceptHandler) and node.type:
             b = max(b, node.type.end_lineno)
@@ -110,10 +120,11 @@ def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), 
     stack = [(tree, "", None, len(lines), None)]
     while stack:
         node, owner, head, stop, guard = stack.pop()
-        if isinstance(node, (ast.stmt, ast.ExceptHandler)):
+        cls = type(node)
+        if cls not in (ast.Module, ast.match_case):
             a, b = _bounds(node)
             role = kind(node)
-            if isinstance(node, DEFS):
+            if cls in SCOPES:
                 owner = (owner + "." + node.name if owner else node.name)[-128:]
                 head, stop, guard = (a, b), node.end_lineno, None
             # A long string, signature or chained expression must not monopolize the packet.
@@ -130,7 +141,7 @@ def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), 
                     text = raw.casefold()
                     if not any(w in text for w in keys):
                         possible = edge_lines and any(n in edge_lines for n in range(start, end + 1))
-                        if not possible and not (targets and isinstance(node, DEFS)
+                        if not possible and not (targets and cls in SCOPES
                                                 and node.name.casefold() in targets):
                             if skipped is not None:
                                 skipped[path] = skipped.get(path, 0) + 1
@@ -143,13 +154,12 @@ def statements(index, path, intent, *, sparse=False, edge_lines=(), targets=(), 
                 records.append(Unit(path, owner, head, stop, guard, start, end, label,
                                     _overlap(raw, forms), names, calls,
                                     any(q in raw for q in intent.quotes)))
-            if isinstance(node, BLOCK):
+            if cls in GUARDS:
                 guard = (a, b)
-        # No expression recursion. Statements in cases, exceptions and else branches survive.
-        if isinstance(node, DEFS + BLOCK + (ast.Module, ast.match_case)):
-            children = [c for c in ast.iter_child_nodes(node) if isinstance(
-                c, (ast.stmt, ast.ExceptHandler, ast.match_case))]
-            stack.extend((child, owner, head, stop, guard) for child in reversed(children))
+            elif cls not in SCOPES:
+                continue
+        for child in reversed(_children(node)):
+            stack.append((child, owner, head, stop, guard))
     return records, False
 
 

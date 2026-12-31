@@ -11,7 +11,7 @@ from .context_packing import pack
 from .context_scoring import POLICIES, score
 from .protocol import parse_object, require
 from .relevance import Hit, Search
-from .repo_evidence import packet, render, verify
+from .repo_evidence import packet, render
 from .repo_provider import Observation, source_path
 from .retrieval_router import ARMS, Ranking
 
@@ -79,6 +79,8 @@ def brief(project, router, arm, profile="micro", *, variant=DEFAULT_OPTION, trac
             trace["budget"].clear()
         ctx = pack(index, hits, scored, policy, limit, clipped, trace)
         given = FixedInput(index, router.graph, router.query, ranking, ctx)
+        # packet verifies the snapshot, reasons, byte count and every source span.
+        # Only envelope metadata changes below. Preserve the verified evidence verbatim.
         out = packet(project, given, arm, profile)
         # Keep the in-memory v2 object identical to its decoded wire representation.
         out["imports"] = [list(pair) for pair in out["imports"]]
@@ -86,7 +88,6 @@ def brief(project, router, arm, profile="micro", *, variant=DEFAULT_OPTION, trac
         out.update(schema=VERSION, builder=variant, rank_signals=[list(h.reasons) for h in hits])
         over = byte_count(out) + 1 - PROMPT_LIMIT
         if over <= 0:
-            verify(index, ctx, ranking)
             return out
         if not ctx["evidence"]:
             break
