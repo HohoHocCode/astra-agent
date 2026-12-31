@@ -10,6 +10,20 @@ loopback service and needs no commercial model quota.
 
 [Hướng dẫn tiếng Việt](docs/START_VI.md) · [Báo cáo thử nghiệm](docs/live-results-vi.md) · [Architecture](docs/architecture.md) · [Test evidence](docs/verification.md) · [Smoke cases](docs/evaluation.md) · [Roadmap](docs/handoffs/NEXT_STEPS.md)
 
+**Can a local model back up its answers?** [Astra 1.26](docs/context-v3-results.md)
+gives each source passage an ID and resolves the model's selections against a
+fresh snapshot. On six new questions, Qwen4 Boost returned three fully
+supported answers with v3, up from zero with v2 under a strict citation
+rule. Factual accuracy fell from five answers to three. V3 stays opt-in.
+
+Preview a question without loading a model or downloading anything.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_ask.py fixture "Who calls validate_pear?" --arm bm25 --recover
+```
+
+[Check citations offline](docs/context-v3-guide-vi.md) · [Evaluation design](docs/context-v3-design.md)
+
 **Review a repository offline.** [Context Builder v2](docs/context-builder-v2.md)
 selects Python statements from the same ranked files within a 12 KiB
 prompt. On [24 new questions](docs/context-builder-results.md) from two

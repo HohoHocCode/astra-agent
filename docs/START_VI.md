@@ -1,5 +1,17 @@
 # Chạy Astra trên Windows
 
+Gói 1.26 cho phép [đọc mã theo dòng và kiểm tra trích dẫn](context-v3-guide-vi.md).
+Lệnh sau chỉ xem trước, không nạp model.
+
+```powershell
+py -3.13 -I -B -S scripts/repo_ask.py fixture "Hàm nào gọi validate_pear?" --arm bm25 --recover
+```
+
+Trong [sáu câu thử bằng Qwen4 Boost](context-v3-results.md), v3 có ba câu
+đúng kèm trích dẫn đạt yêu cầu. V2 có nhiều câu đúng về nội dung hơn.
+V3 vẫn là tùy chọn cho người muốn đối chiếu từng khối mã. Kể cả khi vị
+trí trích dẫn đã được xác nhận, người đọc cần kiểm tra lập luận.
+
 Gói 1.25 có [hướng dẫn trích mã](context-builder-guide-vi.md) và
 [kết quả so sánh](context-builder-results.md). Chạy ngay ví dụ này để
 đọc cả lời gọi hàm và phần định nghĩa mà không cần cài thêm gói nào.

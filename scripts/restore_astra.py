@@ -39,6 +39,8 @@ docs/context-builder-results.md
 docs/context-builder-v2.md
 docs/context-selection.md
 docs/context-v3-design.md
+docs/context-v3-guide-vi.md
+docs/context-v3-results.md
 docs/decisions/0001-local-first.md
 docs/decisions/0002-runtime-supervision.md
 docs/decisions/0003-multi-file-changes.md

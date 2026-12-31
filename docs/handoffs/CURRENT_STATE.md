@@ -1,5 +1,19 @@
 # Trạng thái Astra · 31/12/2026
 
+## Gói 1.26 · Kiểm tra trích dẫn của Qwen4 Boost
+
+Nhánh `feature/verified-context` xuất phát từ `cbde15e`. Đăng ký
+[tiêu chí và mã kiểm tra của sáu câu mới](../context-v3-design.md)
+tại `4fbe097`. Mã chạy thử là `309b5c1`. Xem [hướng dẫn tiếng Việt](../context-v3-guide-vi.md),
+[kết quả theo cặp](../context-v3-results.md) và [biên bản kiểm tra](../verification.md).
+
+Đã chạy 12 lượt thật và đối soát ba lần giải phóng model. Cả hai cách
+đều đưa vào 18/23 dòng. V3 đạt 3/6 câu đúng có trích dẫn hợp lệ, v2 đạt
+0/6. Nếu chỉ xét nội dung, v3 mất B2 và H2, còn 3/6 so với 5/6 ở v2.
+Thời gian giảm 44,1% và tổng token giảm 2,5%. Giữ Graph và v1 mặc định,
+v2 và v3 tùy chọn. Không mở rộng thử nghiệm hay sửa thuật toán theo
+sáu câu này. Các nghiên cứu 1.22B và 1.23 vẫn tạm dừng.
+
 ## Gói 1.25 · Chọn đoạn trích trên cùng danh sách file
 
 Nhánh `feature/context-builder-v2` bắt đầu từ `c2ba6cc` của 1.24.

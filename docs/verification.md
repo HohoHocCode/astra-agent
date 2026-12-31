@@ -1,5 +1,42 @@
 # Verification record — 2026-12-31
 
+## Phase 1.26 · Numbered evidence and source-checked citations
+
+The [pre-registration](context-v3-design.md) at `4fbe097` precedes the
+candidate at `309b5c1`. [Six paired local questions](context-v3-results.md)
+gave v3 three fully supported answers and v2 zero under the all-citations
+rule. V3 lost two answers on facts. Keep the default Graph and v1.
+
+### Local verification on Windows
+
+- CPython 3.13 ran the complete suite twice at `309b5c1` in the same
+  order, with `ResourceWarning` treated as an error. The measured pass
+  ran 1,170 tests in 376.370 s, peaked at 149.21 MiB in the 200 MiB job
+  and left no children. Direct `run.py test` passed 1,170 in 393.904 s.
+  The 19 new tests cover UTF-8 sizes, physical line endings, ambiguity,
+  source changes, invalid replies, no implicit dispatch and release errors.
+- The [fixture CLI](context-v3-guide-vi.md) resolved `E02` and `E03` to
+  `intake.py` 3–4 and `rules.py` 1–2. The preview and request agreed on
+  2,013 UTF-8 bytes. Unknown and repeated IDs, oversized input and a
+  changed request digest were rejected.
+- A second CPU readback checked both rankers with all three methods on 24
+  synthetic and 16 public Dev questions. The 12 aggregate rows matched
+  and the six previous BM25 v2 inputs were byte-identical. No old Check
+  question entered selection or evaluation.
+- Three live releases covered 12/12 turns. Rebuilding the 12 requests
+  reproduced their wire hashes and 1,452 physical positions. Independent
+  scoring and telemetry checks are described in the results. The
+  private harness used the same v3 request and verifier as `repo_ask.py`.
+  That CLI's actual startup path was tested with a simulated backend.
+- The Windows workflow commands for the protocol, agent, doctor, session
+  resume, supervised edits, isolated worker, checkout, retrieval, planner,
+  memory and storage, self-analysis, sandbox, transfer and routing passed
+  on the candidate. The benchmark passed 430 scripted cases. Source-kit
+  checks run on the release commit to include the documentation and updated
+  file inventory.
+
+The following historical records apply to their own commits.
+
 ## Phase 1.25 · Context Builder v2
 
 The [registered study](context-builder-design.md) uses new questions on

@@ -2,6 +2,19 @@
 
 Các bước dưới đây là kế hoạch, chưa phải quyền thực thi.
 
+## Sau 1.26
+
+1. Dùng [luồng đọc mã](../context-v3-guide-vi.md) khi cần dẫn chứng.
+   Giữ bước kiểm tra thủ công sau khi xác nhận vị trí. Chưa giao cho
+   model tự sửa lỗi hay tự áp dụng bản vá.
+2. [Sáu cặp mới](../context-v3-results.md) đã chốt kết quả. Không dùng
+   chúng để chỉnh trọng số, thêm ngoại lệ hoặc chọn lại phiên bản.
+   Nếu mở nghiên cứu khác, nên kiểm tra trên Dev xem việc giữ đủ thân hàm,
+   điều kiện và thao tác đi kèm có cải thiện câu trả lời không.
+3. Chỉ triển khai một giai đoạn mới khi đã duyệt thiết kế, bộ câu hỏi
+   độc lập, ngưỡng quyết định và tài nguyên. Không khởi động lại các thử
+   nghiệm cũ cùng lúc.
+
 ## Sau 1.25
 
 1. Dùng [ví dụ tiếng Việt](../context-builder-guide-vi.md) khi cần đọc
